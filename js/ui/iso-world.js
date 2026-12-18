@@ -37,9 +37,9 @@
   }
 
   /* ---------- Rhein, Spielweg, Gelände ---------- */
-  const RIVER = [[[1700, 690], [1500, 715], [1390, 815], [1250, 895]], [[1250, 895], [1110, 975], [1000, 1010], [860, 1070]]];
-  const riverPts = [];
-  RIVER.forEach(seg => { for (let i = 0; i <= 30; i++) riverPts.push(bez(seg, i / 30)); });
+  /* Rhein entlang der Vorderkante (Gaßnerallee-Ufer), Hafenbecken hinter dem Werksgelände */
+  const riverPts = resample([[560, 1120], [900, 1035], [1200, 1010], [1660, 1000]], 20);
+  const inBasin = (x, y) => x >= 1150 && y >= 478 && y < 600;
   function distRiver(x, y) { let d = Infinity; for (let i = 0; i + 1 < riverPts.length; i++) d = Math.min(d, segDist(x, y, riverPts[i], riverPts[i + 1])); return d; }
 
   const roadPts = [];
@@ -50,14 +50,15 @@
   });
   const nearRoad = (x, y, d) => roadPts.some(p => Math.abs(p[0] - x) < d && Math.abs(p[1] - y) < d && Math.hypot(p[0] - x, p[1] - y) < d);
 
-  const SITES = [[940, 440, 1600, 800], [1340, 350, 1600, 440], [760, 800, 1240, 1000]];
+  const SITES = [[880, 600, 1600, 920], [760, 872, 880, 935]];
+  const CITY = [1290, 330, 1600, 478];
   const inSite = (x, y) => SITES.some(r => x >= r[0] && x < r[2] && y >= r[1] && y < r[3]);
   const TER = [];
   for (let j = 0; j < NY; j++) {
     TER.push([]);
     for (let i = 0; i < NX; i++) {
       const x = i * G + G / 2, y = j * G + G / 2, d = distRiver(x, y);
-      TER[j].push(d < 72 ? 'water' : inSite(x, y) ? 'concrete' : d < 94 ? 'sand' : 'grass');
+      TER[j].push(d < 70 || inBasin(x, y) ? 'water' : inSite(x, y) ? 'concrete' : x >= CITY[0] && y >= CITY[1] && y < CITY[3] ? 'city' : d < 92 ? 'sand' : 'grass');
     }
   }
   const terrain = (x, y) => { const i = Math.floor(x / G), j = Math.floor(y / G); return i >= 0 && j >= 0 && i < NX && j < NY ? TER[j][i] : 'out'; };
@@ -77,6 +78,9 @@
         P.diamond(cx, cy, 32, h < 0.5 ? '#c3c0b0' : '#bebbaa');
         P.line(cx - 15, cy - 1, cx - 1, cy - 8, '#acaa98');
         if (h > 0.8) P.px(cx + 4, cy + 1, '#a8a594');
+      } else if (t === 'city') {
+        P.diamond(cx, cy, 32, h < 0.5 ? '#d3c9b6' : '#cdc3af');
+        P.line(cx - 15, cy - 1, cx - 1, cy - 8, '#bdb29c'); P.line(cx + 1, cy - 8, cx + 15, cy - 1, '#bdb29c');
       } else if (t === 'sand') {
         P.diamond(cx, cy, 32, '#dcc890');
         for (let k = 0; k < 4; k++) P.px(cx + Math.round((hash(i * 5 + k, j) - 0.5) * 18), cy + Math.round((hash(i, j * 5 + k) - 0.5) * 6), '#c8b37a');
@@ -104,11 +108,13 @@
     S.forEach(([x, y]) => P.diamond(x, y, 28, '#6b5236'));
     S.forEach(([x, y]) => P.diamond(x, y, 20, '#e2cf9c'));
     S.forEach(([x, y], i) => { const h = hash(i, 7); if (h < 0.18) P.px(x - 4 + ((h * 50) | 0) % 9, y - 2 + ((h * 90) | 0) % 4, '#cdb985'); });
-    // Kraftwerkallee (Asphalt)
-    const A = resample([[770, 800], [980, 790], [1200, 796], [1380, 772]], 4).map(p => proj(p[0], p[1]));
-    A.forEach(([x, y]) => P.diamond(x, y, 24, '#5f6469'));
-    A.forEach(([x, y]) => P.diamond(x, y, 16, '#80858a'));
-    A.forEach(([x, y], i) => { if (i % 6 < 2) P.px(x, y, '#f4f1e6'); });
+    // Straßen der Aue (Asphalt): Gaßnerallee am Ufer, Kraftwerkallee, Mühlenstraße am Hafenbecken
+    [[[890, 912], [1600, 912]], [[900, 862], [1110, 862], [1122, 820], [1125, 612]], [[900, 612], [1600, 612]]].forEach(line => {
+      const A = resample(line, 4).map(p => proj(p[0], p[1]));
+      A.forEach(([x, y]) => P.diamond(x, y, 24, '#5f6469'));
+      A.forEach(([x, y]) => P.diamond(x, y, 16, '#80858a'));
+      A.forEach(([x, y], i) => { if (i % 6 < 2) P.px(x, y, '#f4f1e6'); });
+    });
   }
 
   /* ---------- Bauteile ---------- */
@@ -146,6 +152,8 @@
     bld(P, add, x, y, w, w, h, o.color || '#dfe4e8', {
       dz: o.dz || 0, noOcc: o.noOcc, after: b => {
         if (o.bands) bands(P, b, [3, 9], '#c0392b');
+        if (o.stripes) bands(P, b, [8, 22, 40, 60, 80].filter(k => k < h - 4), o.stripes);
+        if (o.top) bands(P, b, [0, 2, 4], o.top);
         P.rect(b.l[0] + 1, b.t[1] + 1, b.r[0] - b.l[0] - 2, 1, '#555');
         if (o.steam !== false) STACKS.push([(b.t[0] + b.f[0]) / 2, b.t[1], hash(x, y)]);
       }
@@ -163,183 +171,165 @@
     P.line(x - 4, y - 4, x + 3, y - 12, c); P.line(x + 4, y - 4, x - 3, y - 12, c);
   }
 
-  /* ---------- Kulisse ---------- */
+  /* ---------- Kulisse (Anordnung nach Luftbild-Skizze der KMW, Stand 12/2026) ---------- */
   function scenery(P, add) {
-    /* GuD-Kraftwerk (Kraftwerk 3) */
-    bld(P, add, 960, 460, 150, 80, 22, '#9fb0bf', { win: { rows: 2, color: '#4f6b82', step: 5 } });
-    bld(P, add, 1000, 475, 60, 40, 6, '#b8c6d1', { lift: 22, dz: 2, noOcc: true });
-    bld(P, add, 1120, 462, 44, 64, 40, '#c9d1d8', { win: { rows: 1, color: '#6c8296' } });
-    chimney(P, add, 1175, 478, 10, 66, { bands: true });
-    chimney(P, add, 1178, 512, 8, 48, { steam: false });
-    label(1060, 500, 66, 'GuD-Kraftwerk');
-    hot(960, 460, 1190, 540, 66, 'GuD-Kraftwerk (Kraftwerk 3)', 'Gas-und-Dampfturbinen-Anlage mit rund 400 MW, seit 2001 auf der Ingelheimer Aue in Betrieb.');
+    /* Hafen (Containerterminal) – linkes Ende am Rhein */
+    const cc = ['#c0392b', '#2e86c1', '#d4ac0d', '#27ae60', '#8e44ad', '#e67e22', '#7f8c8d', '#e84393'];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
+      const x = 886 + c * 26, y = 772 + r * 18;
+      if (hash(c, r + 40) < 0.12) continue;
+      const lv = 1 + Math.floor(hash(c + 9, r) * 3);
+      for (let k = 0; k < lv; k++) bld(P, add, x, y, 22, 12, 5, cc[Math.floor(hash(c * 3 + k, r * 5) * 8)], { lift: k * 5, dz: k, noOcc: k > 0 });
+    }
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+      const x = 770 + c * 26, y = 880 + r * 16;
+      if (nearRoad(x + 11, y + 6, 28) || hash(c + 3, r + 70) < 0.1) continue;
+      const lv = 1 + Math.floor(hash(c + 19, r) * 3);
+      for (let k = 0; k < lv; k++) bld(P, add, x, y, 22, 12, 5, cc[Math.floor(hash(c * 7 + k, r * 3) * 8)], { lift: k * 5, dz: k, noOcc: k > 0 });
+    }
+    bld(P, add, 888, 862, 6, 6, 30, '#e0a100', { noOcc: true });
+    bld(P, add, 962, 862, 6, 6, 30, '#e0a100', { noOcc: true });
+    bld(P, add, 888, 862, 80, 6, 4, '#f1b400', { lift: 30, dz: 80, noOcc: true });
+    label(925, 815, 16, 'Hafen');
+    hot(765, 765, 970, 930, 30, 'Hafen / Containerterminal', 'Containerhafen auf der Ingelheimer Aue, seit 2011 in Betrieb (Frankenbach).');
 
-    /* Müllheizkraftwerk */
-    bld(P, add, 960, 570, 90, 70, 30, '#b3a18a', { win: { rows: 1, color: '#7a6a57', step: 6 } });
-    bld(P, add, 1050, 575, 55, 60, 44, '#c4b49e', { win: { rows: 3, color: '#7a6a57', gap: 8 } });
-    chimney(P, add, 1118, 592, 10, 82, { bands: true });
-    label(1035, 605, 82, 'Müllheizkraftwerk');
-    hot(960, 570, 1130, 640, 80, 'Müllheizkraftwerk', 'Drei Verbrennungslinien, rund 350.000 t Abfall pro Jahr. An das GuD-Kraftwerk gekoppelt, liefert Dampf ins Mainzer Fernwärmenetz.');
+    /* Müllheizkraftwerk (grüne Fassade) */
+    bld(P, add, 985, 700, 70, 120, 26, '#8fbf9a', { win: { rows: 2, color: '#5f8f6a', step: 5, gap: 9 } });
+    bld(P, add, 1055, 715, 45, 80, 36, '#a7cfa8', { win: { rows: 3, color: '#5f8f6a', gap: 9 } });
+    bld(P, add, 990, 740, 40, 50, 6, '#c9d8cc', { lift: 26, dz: 2, noOcc: true });
+    chimney(P, add, 1104, 750, 10, 84, { color: '#dfe8ee' });
+    label(1040, 760, 36, 'MHKW');
+    hot(985, 700, 1114, 820, 84, 'Müllheizkraftwerk (MHKW)', 'Drei Verbrennungslinien, rund 350.000 t Abfall pro Jahr. Mit dem Kraftwerk 3 gekoppelt, liefert Dampf ins Mainzer Fernwärmenetz.');
 
-    /* BHKW (Kraftwerk 5) – Projekt ① */
-    bld(P, add, 960, 690, 160, 52, 14, '#8aa3b8', { win: { rows: 1, color: '#4f6b82', step: 3 } });
-    for (let i = 0; i < 10; i++) chimney(P, add, 966 + i * 15, 696, 5, 30, { dz: 400, noOcc: true, steam: i % 3 === 0, color: '#d3d9de' });
-    label(1040, 716, 34, '1 BHKW');
-    hot(960, 690, 1120, 742, 30, '① Blockheizkraftwerk (BHKW)', 'Kraftwerk 5: zehn Gasmotoren, 100 MW Strom und 90 MW Fernwärme. Einzelne Motoren lassen sich in wenigen Minuten starten.');
+    /* KMW-Verwaltung vor dem MHKW */
+    bld(P, add, 1000, 868, 70, 38, 18, '#7cc8b8', { win: { rows: 2, color: '#3f7f73', step: 3, gap: 6 } });
+    hot(1000, 868, 1070, 906, 18, 'Kraftwerke Mainz-Wiesbaden AG', 'Verwaltung an der Kraftwerkallee.');
 
-    /* Wärmespeicher */
-    [[1165, 745], [1200, 710], [1235, 675]].forEach(([x, y]) => {
+    /* Wärmespeicher hinter dem MHKW */
+    [[995, 650, 11, 34], [1050, 640, 11, 34], [1025, 688, 11, 34], [1090, 660, 7, 28]].forEach(([x, y, r, hh]) => {
       const [cx, cy] = proj(x, y);
       OCC.push([x - 30, y - 30, x + 30, y + 30]);
-      add(x + y + 20, () => P.cylinder(cx, cy, 8, 46, '#e3eaf0', { band: 12 }));
+      add(x + y + 25, () => P.cylinder(cx, cy, r, hh, '#e7efe9', { band: 10, bandColor: '#b9cfc0' }));
     });
-    label(1200, 710, 50, '3 Wärmespeicher');
-    hot(1140, 650, 1260, 770, 50, 'Drei Wärmespeicher', 'Puffern die Wärme der KWK-Anlagen auf der Aue über mehrere Stunden.');
+    label(1040, 660, 36, 'Wärmespeicher');
+    hot(970, 615, 1110, 712, 40, 'Wärmespeicher', 'Große Tanks puffern die Wärme der KWK-Anlagen auf der Aue über mehrere Stunden.');
 
-    /* Großwärmepumpe – Projekt ⑤ */
-    bld(P, add, 1220, 465, 70, 55, 16, '#d5e3db', {
-      after: b => [0.3, 0.55, 0.8].forEach(s => {
-        const x = b.l[0] + (b.r[0] - b.l[0]) * s, y = (b.t[1] + b.f[1]) / 2 + (s - 0.55) * 3;
-        P.ellipse(x, y, 4, 2, '#5f8a77'); P.ellipse(x, y, 3, 1, '#cfe3d9'); P.px(x, y, '#3b5c4d');
-      })
-    });
-    label(1255, 492, 18, '5 Wärmepumpe');
-    hot(1220, 465, 1290, 520, 18, '⑤ Großwärmepumpe', 'In Planung: 30 MW Wärme, hebt Wasser von rund 30 °C auf 125 °C – u. a. mit Abwärme des Rechenzentrums.');
+    /* MuFu */
+    bld(P, add, 1145, 762, 75, 75, 18, '#b9c0c6', { win: { rows: 3, color: '#6c7a86', step: 4, gap: 7 }, after: b => P.poly([b.t, b.r, b.f, b.l], '#7fae6e') });
+    label(1182, 800, 20, 'MuFu');
+    hot(1140, 760, 1220, 840, 26, 'MuFu', 'Gebäude auf dem KMW-Betriebsgelände zwischen MHKW und Kraftwerk 3.');
 
-    /* Motorenkraftwerk (Baustelle) – Projekt ② */
-    bld(P, add, 1320, 460, 115, 70, 3, '#a8a294', { flat: true });
-    bld(P, add, 1335, 470, 50, 50, 12, '#cfd6db', { lift: 3, dz: 2, noOcc: true });
-    add(1320 + 115 + 460 + 70 + 3, () => {
-      const C = [proj(1325, 465), proj(1430, 465), proj(1430, 525), proj(1325, 525)], H = 22, c = '#e67e22';
-      C.forEach(([x, y]) => P.line(x, y - 3, x, y - 3 - H, c));
-      [H, H / 2].forEach(k => C.forEach((p, i) => { const q = C[(i + 1) % 4]; P.line(p[0], p[1] - 3 - k, q[0], q[1] - 3 - k, c); }));
+    /* KMW Campus – Projekt ⑥ (zwischen MuFu und Rechenzentrum) */
+    bld(P, add, 1150, 852, 62, 48, 14, '#d8c59a', { roof: [7, '#b5543c'], win: { rows: 1, color: '#7a6a4a', step: 4 } });
+    bld(P, add, 1218, 852, 44, 48, 18, '#e4ebf0', { win: { rows: 2, color: '#5aa0cf', step: 3, gap: 6 } });
+    label(1205, 876, 20, '6 Campus');
+    hot(1150, 852, 1262, 900, 28, '⑥ KMW Campus', 'Neuer Standort mit rund 16.000 m², davon 2.500 m² Werkstatt und 1.500 m² Verwaltung, erwartet 2027.');
+
+    /* Motorenkraftwerk – Projekt ② (Baufeld hinter MuFu) */
+    bld(P, add, 1145, 630, 125, 110, 2, '#cdb98a', { flat: true, outline: false });
+    bld(P, add, 1165, 650, 60, 50, 12, '#cfd6db', { lift: 2, dz: 2, noOcc: true });
+    add(1145 + 125 + 630 + 110 + 3, () => {
+      const C = [proj(1160, 645), proj(1255, 645), proj(1255, 725), proj(1160, 725)], H = 22, c = '#e67e22';
+      C.forEach(([x, y]) => P.line(x, y - 2, x, y - 2 - H, c));
+      [H, H / 2].forEach(k => C.forEach((p, i) => { const q = C[(i + 1) % 4]; P.line(p[0], p[1] - 2 - k, q[0], q[1] - 2 - k, c); }));
+      for (let k = 0; k < 6; k++) { const [x, y] = proj(1240 + (k % 3) * 8, 700 + Math.floor(k / 3) * 12); P.px(x, y, '#a8925f'); }
     });
-    bld(P, add, 1452, 470, 8, 8, 70, '#f1c40f', {
-      after: b => {
+    bld(P, add, 1262, 700, 8, 8, 72, '#f1c40f', {
+      noOcc: true, after: b => {
         const x = b.t[0], y = b.t[1];
-        P.rect(x - 40, y - 2, 52, 2, '#d4a20b'); P.rect(x - 2, y - 6, 3, 4, '#2c3e50');
-        P.line(x - 30, y, x - 30, y + 18, '#2c3e50'); P.rect(x - 32, y + 18, 5, 3, '#2c3e50');
-        for (let k = 0; k < 66; k += 6) P.line(b.l[0] + 1, b.l[1] + k, b.f[0], b.f[1] + k + 2, '#b38f09');
+        P.rect(x - 46, y - 2, 58, 2, '#d4a20b'); P.rect(x - 2, y - 6, 3, 4, '#2c3e50');
+        P.line(x - 34, y, x - 34, y + 20, '#2c3e50'); P.rect(x - 36, y + 20, 5, 3, '#2c3e50');
+        for (let k = 0; k < 68; k += 6) P.line(b.l[0] + 1, b.l[1] + k, b.f[0], b.f[1] + k + 2, '#b38f09');
       }
     });
-    label(1380, 495, 28, '2 Motorenkraftwerk');
-    hot(1320, 460, 1460, 530, 70, '② Motorenkraftwerk (im Bau)', 'Rund 54 MW Strom aus 12 wasserstofffähigen Gasmotoren, geplant für 2027.');
+    label(1205, 680, 24, '2 Motorenkraftwerk');
+    hot(1145, 630, 1270, 740, 70, '② Motorenkraftwerk (im Bau)', 'Rund 54 MW Strom aus 12 wasserstofffähigen Gasmotoren, geplant für 2027.');
 
-    /* Umspannwerk */
-    [[1488, 462], [1488, 492], [1520, 470]].forEach(([x, y]) => bld(P, add, x, y, 22, 18, 9, '#7f8c8d', { win: { rows: 1, color: '#c0c6c8', step: 2 } }));
-    add(1585 + 470 + 30, () => mast(P, ...proj(1585, 470)));
-    add(1585 + 530 + 30, () => mast(P, ...proj(1585, 530)));
-    hot(1480, 455, 1600, 540, 30, 'Umspannwerk', 'Hier geht der Strom der Aue ins Netz von Mainz und Wiesbaden.');
+    /* Kraftwerk 3 (GuD) mit zwei Schornsteinen und Silos */
+    bld(P, add, 1330, 650, 90, 80, 34, '#d7dde2', { win: { rows: 3, color: '#8796a3', step: 5, gap: 10 } });
+    bld(P, add, 1320, 732, 115, 56, 20, '#c2cad1', { win: { rows: 2, color: '#7d8c99', step: 4, gap: 9 } });
+    bld(P, add, 1345, 660, 50, 40, 6, '#b4bcc3', { lift: 34, dz: 2, noOcc: true });
+    chimney(P, add, 1295, 700, 12, 104, { color: '#e4e9ec', stripes: '#b8c3ca' });
+    chimney(P, add, 1372, 622, 10, 92, { color: '#e9eee5', top: '#7cb342' });
+    [[1300, 805], [1322, 812], [1345, 800]].forEach(([x, y]) => { const [cx, cy] = proj(x, y); OCC.push([x - 15, y - 15, x + 15, y + 15]); add(x + y + 12, () => P.cylinder(cx, cy, 5, 30, '#c9d0d6')); });
+    label(1380, 700, 36, 'Kraftwerk 3');
+    hot(1290, 620, 1440, 820, 118, 'Kraftwerk 3 (GuD)', 'Gas-und-Dampfturbinen-Anlage mit rund 400 MW, seit 2001 auf der Ingelheimer Aue in Betrieb.');
 
-    /* Batteriespeicher – Projekt ③ */
-    for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) bld(P, add, 1200 + c * 32, 585 + r * 22, 28, 14, 8, '#4f95c4', { win: { rows: 1, color: '#2f6a91', step: 2 } });
-    label(1290, 610, 10, '3 Batteriespeicher');
-    hot(1200, 585, 1390, 622, 10, '③ Batteriespeicher', '22 MW Leistung, 60 MWh Kapazität in 12 Containern, geplant für 2027.');
-
-    /* KMW Campus – Projekt ⑥ */
-    bld(P, add, 1400, 558, 70, 60, 16, '#d8c59a', { roof: [8, '#b5543c'], win: { rows: 1, color: '#7a6a4a', step: 4 } });
-    bld(P, add, 1480, 562, 45, 45, 30, '#e4ebf0', { win: { rows: 4, color: '#5aa0cf', step: 3, gap: 6 } });
-    label(1460, 590, 34, '6 KMW Campus');
-    hot(1400, 558, 1525, 618, 34, '⑥ KMW Campus', 'Neuer Standort mit rund 16.000 m², davon 2.500 m² Werkstatt und 1.500 m² Verwaltung, erwartet 2027.');
-
-    /* Rechenzentrum Green Rocks – Projekt ④ */
+    /* Rechenzentrum Green Rocks – Projekt ④ (am Rheinufer) */
     const fac = ['#ef6c57', '#ffb703', '#4cc9f0', '#95e06c', '#b392f0'];
-    bld(P, add, 1370, 365, 70, 70, 48, '#eef2f5', {
+    bld(P, add, 1280, 845, 62, 58, 30, '#eef2f5', {
       after: b => [[b.l, b.f], [b.f, b.r]].forEach(([a, z], side) => {
         const len = Math.abs(z[0] - a[0]);
-        for (let s = 1, k = 0; s < len - 1; s += 3, k++) {
-          const x = a[0] + Math.sign(z[0] - a[0]) * s, y = a[1] + (z[1] - a[1]) * s / len;
+        for (let q = 1, k = 0; q < len - 1; q += 3, k++) {
+          const x = a[0] + Math.sign(z[0] - a[0]) * q, y = a[1] + (z[1] - a[1]) * q / len;
           P.rect(x, y + 3, 2, b.H - 6, side ? PX.shade(fac[k % 5], 0.8) : fac[k % 5]);
         }
       })
     });
-    bld(P, add, 1450, 370, 60, 65, 40, '#cfd8de', { win: { rows: 6, color: '#8aa0b0', step: 2, gap: 5 } });
-    bld(P, add, 1520, 375, 60, 60, 34, '#cfd8de', { win: { rows: 5, color: '#8aa0b0', step: 2, gap: 5 } });
-    label(1470, 400, 52, '4 Green Rocks');
-    hot(1370, 365, 1580, 435, 50, '④ Rechenzentrum Green Rocks', 'Gemeinsam mit Green Mountain: 80 MW Anschlussleistung. Gekühlt mit Rheinwasser, die Abwärme geht in die Fernwärme.');
+    bld(P, add, 1350, 848, 55, 55, 12, '#cfd8de', { win: { rows: 2, color: '#8aa0b0', step: 2, gap: 5 } });
+    bld(P, add, 1412, 852, 40, 50, 3, '#b8b2a4', { flat: true });
+    add(1412 + 40 + 852 + 50 + 4, () => { const C = [proj(1415, 855), proj(1450, 855), proj(1450, 900), proj(1415, 900)]; C.forEach(([x, y]) => P.line(x, y - 3, x, y - 18, '#e67e22')); C.forEach((p, i) => { const q = C[(i + 1) % 4]; P.line(p[0], p[1] - 18, q[0], q[1] - 18, '#e67e22'); }); });
+    label(1330, 875, 32, '4 Green Rocks');
+    hot(1280, 845, 1452, 905, 46, '④ Rechenzentrum Green Rocks', 'Gemeinsam mit Green Mountain: drei Gebäude, 80 MW Anschlussleistung. Gekühlt mit Rheinwasser, die Abwärme geht in die Fernwärme.');
 
-    /* Containerterminal */
-    const cc = ['#c0392b', '#2e86c1', '#d4ac0d', '#27ae60', '#8e44ad', '#e67e22', '#7f8c8d'];
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) {
-      const x = 900 + c * 28, y = 820 + r * 18, hsh = hash(c, r + 40);
-      if (hsh < 0.15) continue;
-      const lv = 1 + Math.floor(hash(c + 9, r) * 3);
-      for (let k = 0; k < lv; k++) bld(P, add, x, y, 24, 12, 5, cc[Math.floor(hash(c * 3 + k, r * 5) * 7)], { lift: k * 5, dz: k, noOcc: k > 0, outline: true });
-    }
-    bld(P, add, 1135, 815, 6, 6, 40, '#e0a100', { noOcc: true });
-    bld(P, add, 1135, 868, 6, 6, 40, '#e0a100', { noOcc: true });
-    bld(P, add, 1135, 815, 6, 59, 4, '#f1b400', { lift: 40, dz: 80, noOcc: true });
-    label(1010, 860, 22, 'Containerterminal');
-    hot(890, 810, 1150, 900, 40, 'Containerterminal', 'Containerhafen auf der Ingelheimer Aue (Frankenbach), seit 2011 in Betrieb.');
+    /* Batteriespeicher – Projekt ③ (rechts neben Kraftwerk 3) */
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 2; c++) bld(P, add, 1462 + c * 32, 735 + r * 17, 28, 13, 8, '#4f95c4', { win: { rows: 1, color: '#2f6a91', step: 2 } });
+    label(1495, 790, 12, '3 Batteriespeicher');
+    hot(1460, 735, 1525, 840, 10, '③ Batteriespeicher', '22 MW Leistung, 60 MWh Kapazität in 12 Containern, geplant für 2027.');
 
-    /* Wassersport */
-    bld(P, add, 790, 935, 44, 30, 10, '#ecdfc2', { roof: [7, '#2e86c1'] });
-    hot(790, 935, 834, 965, 16, 'Wassersport', 'Auf der Aue haben auch Wassersportvereine ihre Bootshäuser.');
+    /* BHKW (Kraftwerk 5) – Projekt ① */
+    bld(P, add, 1482, 636, 70, 72, 24, '#d4e3ec', { win: { rows: 3, color: '#7fa6c0', step: 3, gap: 7 } });
+    chimney(P, add, 1564, 646, 14, 80, { color: '#dfe7ec', stripes: '#c4d0d8' });
+    label(1517, 672, 26, '1 BHKW');
+    hot(1480, 630, 1585, 715, 96, '① Blockheizkraftwerk (BHKW)', 'Kraftwerk 5: zehn Gasmotoren, 100 MW Strom und 90 MW Fernwärme. Die Abgase werden über einen Sammelkamin abgeführt.');
 
-    /* Kaiserbrücke */
-    [655, 705, 755].forEach(y => bld(P, add, 1552, y, 10, 10, 12, '#8b8f94', { noOcc: true }));
-    bld(P, add, 1548, 610, 18, 220, 3, '#59616a', {
-      lift: 12, dz: 40, noOcc: true, after: b => {
-        const n = 90;
-        for (let i = 0; i <= n; i++) {
-          const s = i / n, x = b.l[0] + (b.f[0] - b.l[0]) * s, y = b.l[1] + (b.f[1] - b.l[1]) * s, a = Math.round(11 * Math.abs(Math.sin(Math.PI * 3 * s)));
-          P.px(x, y - a, '#3d444b'); P.px(x, y - a - 1, '#6b7580');
-          if (i % 6 === 0) P.line(x, y - a, x, y, '#4a525b');
-        }
+    /* Großwärmepumpe – Projekt ⑤ */
+    bld(P, add, 1470, 856, 62, 46, 16, '#d5e3db', {
+      after: b => [0.3, 0.55, 0.8].forEach(q => {
+        const x = b.l[0] + (b.r[0] - b.l[0]) * q, y = (b.t[1] + b.f[1]) / 2 + (q - 0.55) * 3;
+        P.ellipse(x, y, 4, 2, '#5f8a77'); P.ellipse(x, y, 3, 1, '#cfe3d9'); P.px(x, y, '#3b5c4d');
+      })
+    });
+    label(1500, 878, 20, '5 Wärmepumpe');
+    hot(1470, 856, 1532, 902, 18, '⑤ Großwärmepumpe', 'In Planung: 30 MW Wärme, hebt Wasser von rund 30 °C auf 125 °C – u. a. mit Abwärme des Rechenzentrums.');
+
+    /* Umspannwerk */
+    [[1548, 760], [1548, 790]].forEach(([x, y]) => bld(P, add, x, y, 20, 18, 9, '#7f8c8d', { win: { rows: 1, color: '#c0c6c8', step: 2 } }));
+    add(1580 + 780 + 30, () => mast(P, ...proj(1580, 780)));
+    add(1580 + 850 + 30, () => mast(P, ...proj(1580, 850)));
+    hot(1545, 755, 1600, 860, 34, 'Umspannwerk', 'Hier geht der Strom der Aue ins Netz von Mainz und Wiesbaden.');
+
+    /* Hafenbrücke über das Becken */
+    bld(P, add, 1168, 470, 16, 140, 3, '#6b737b', {
+      lift: 10, dz: 40, noOcc: true, after: b => {
+        for (let i = 0; i <= 40; i++) { const q = i / 40, x = b.l[0] + (b.f[0] - b.l[0]) * q, y = b.l[1] + (b.f[1] - b.l[1]) * q; P.px(x, y - 3, '#3d444b'); }
       }
     });
-    label(1560, 840, 14, 'Kaiserbrücke');
-    hot(1540, 610, 1570, 830, 26, 'Kaiserbrücke', 'Die Eisenbahnbrücke über den Rhein; ihre Pfeiler stehen auf der Anlandung.');
+    [505, 545].forEach(y => bld(P, add, 1172, y, 8, 8, 10, '#8b8f94', { noOcc: true }));
+    label(1176, 520, 16, 'Hafenbecken', { bg: '#1f5f8c', border: '#0e3550' });
 
-    /* Wiesbaden-Biebrich am Gegenufer */
-    bld(P, add, 1400, 925, 110, 40, 18, '#efe3c4', {
-      win: { rows: 2, color: '#8aa7bd', step: 4, gap: 6 }, after: b => {
-        const x = (b.t[0] + b.f[0]) / 2, y = (b.t[1] + b.f[1]) / 2;
-        P.ellipse(x, y - 2, 7, 5, '#3f7d62'); P.ellipse(x - 1, y - 3, 4, 3, '#6aa58a'); P.px(x, y - 9, '#d4ac0d');
-      }
-    });
-    [[1530, 870], [1575, 925], [1300, 960], [1560, 975]].forEach(([x, y]) => { if (terrain(x + 15, y + 15) === 'grass' || terrain(x + 15, y + 15) === 'sand') bld(P, add, x, y, 30, 26, 10, '#f3e6cf', { roof: [7, '#b5543c'], win: { rows: 1, color: '#8aa7bd' } }); });
-    label(1455, 945, 24, 'Wiesbaden-Biebrich');
-    hot(1290, 860, 1600, 1000, 24, 'Wiesbaden-Biebrich', 'Gegenüber der Aue auf der hessischen Rheinseite; Schloss Biebrich am Ufer.');
-
-    /* Rhein */
-    label(1180, 930, -4, 'Rhein', { bg: '#1f5f8c', border: '#0e3550' });
-
-    /* Mainz (linke Ecke) */
-    let first = null;
-    [[20, 600], [20, 660], [70, 640], [20, 720], [75, 700], [20, 790], [130, 640], [20, 520], [70, 560]].forEach(([x, y], i) => {
-      if (nearRoad(x + 15, y + 13, 48)) return;
-      bld(P, add, x, y, 32, 26, 10 + (i % 3) * 5, ['#f3e6cf', '#e9d8bd', '#f0dccd'][i % 3], { roof: [7, i % 2 ? '#b5543c' : '#8c3b2a'], win: { rows: 2, color: '#7f9db3' } });
-      first = first || [x, y];
-    });
-    if (first) label(first[0] + 16, first[1] + 13, 22, 'Mainz');
-
-    /* Windkraft und Solar auf freien Flächen */
-    const free = (w, h, x0, y0, x1, y1) => {
-      for (let y = y0; y <= y1 - h; y += 20) for (let x = x0; x <= x1 - w; x += 20) {
-        let ok = true;
-        for (let yy = y; yy <= y + h && ok; yy += 20) for (let xx = x; xx <= x + w && ok; xx += 20) if (terrain(xx, yy) !== 'grass' || nearRoad(xx, yy, 40) || OCC.some(r => xx > r[0] && xx < r[2] && yy > r[1] && yy < r[3])) ok = false;
-        if (ok) return [x, y];
-      }
-      return null;
-    };
-    const wind = [];
-    for (let k = 0; k < 3; k++) {
-      const p = free(40, 40, 1150, 0, 1600, 330);
-      if (!p) break;
-      wind.push(p);
-      OCC.push([p[0] - 30, p[1] - 30, p[0] + 70, p[1] + 70]);
-      const [sx, sy] = proj(p[0] + 20, p[1] + 20);
-      add(p[0] + p[1] + 40, () => { P.rect(sx - 1, sy - 44, 3, 44, '#f4f6f7'); P.rect(sx + 1, sy - 44, 1, 44, '#c9d1d6'); P.rect(sx - 2, sy - 46, 5, 3, '#dfe4e8'); });
-      TURBINES.push([sx, sy - 45]);
+    /* Rhein und Uferbäume entlang der Gaßnerallee */
+    label(1120, 985, -2, 'Rhein', { bg: '#1f5f8c', border: '#0e3550' });
+    for (let x = 885; x < 1600; x += 16) {
+      const y = 928 + Math.round(hash(x, 3) * 6);
+      if (terrain(x, y) === 'water') continue;
+      const [sx, sy] = proj(x, y);
+      add(x + y, () => P.tree(sx, sy, 3 + Math.floor(hash(x, 4) * 2), hash(x, 5) * 0.6));
     }
-    if (wind.length) { label(wind[0][0] + 20, wind[0][1] + 20, 52, 'Windkraft'); hot(wind[0][0], wind[0][1], wind[0][0] + 40, wind[0][1] + 40, 52, 'Windkraft', 'KMW betreibt Wind- und Solarparks in der Region – hier symbolisch auf der Karte.'); }
-    const sol = free(140, 70, 0, 300, 1000, 1000);
-    if (sol) {
-      for (let r = 0; r < 3; r++) bld(P, add, sol[0], sol[1] + r * 24, 140, 12, 3, '#2b4d7a', { win: { rows: 1, color: '#7fa6d6', step: 3 } });
-      label(sol[0] + 70, sol[1] + 30, 8, 'Solar');
-      hot(sol[0], sol[1], sol[0] + 140, sol[1] + 70, 8, 'Solarpark', 'Photovoltaik – Teil des erneuerbaren Erzeugungsmix der KMW.');
-    }
+
+    /* Mainz hinter dem Hafenbecken: Dom und Altstadt */
+    const SAND = '#b5603f';
+    bld(P, add, 1440, 392, 110, 36, 20, SAND, { roof: [9, '#4f5a63'], win: { rows: 1, color: '#5a2e22', step: 6 } });   // Langhaus
+    bld(P, add, 1478, 372, 30, 76, 22, SAND, { roof: [9, '#4f5a63'], dz: 2 });   // Querhaus
+    bld(P, add, 1408, 388, 34, 44, 26, SAND, { roof: [8, '#4f5a63'] });   // Westchor
+    bld(P, add, 1416, 396, 20, 26, 22, '#a9583a', { lift: 26, dz: 3, noOcc: true, after: b => { const x = (b.t[0] + b.f[0]) / 2, y = b.t[1] + 2; P.poly([[x - 6, y + 4], [x, y - 14], [x + 6, y + 4]], '#5a6670'); P.poly([[x, y - 14], [x + 6, y + 4], [x, y + 6]], '#46515a'); P.px(x, y - 15, '#d4ac0d'); } });   // großer Westturm
+    bld(P, add, 1552, 396, 22, 28, 34, SAND, { dz: 3, after: b => { const x = (b.t[0] + b.f[0]) / 2, y = b.t[1] + 2; P.poly([[x - 5, y + 3], [x, y - 10], [x + 5, y + 3]], '#5a6670'); } });   // Ostturm
+    [[1544, 384], [1544, 424]].forEach(([x, y]) => bld(P, add, x, y, 8, 8, 30, SAND, { dz: 4, noOcc: true, after: b => { const x0 = (b.t[0] + b.f[0]) / 2; P.poly([[x0 - 3, b.t[1] + 4], [x0, b.t[1] - 6], [x0 + 3, b.t[1] + 4]], '#5a6670'); } }));
+    label(1490, 410, 50, 'Mainzer Dom', { bg: '#7a2f1e', border: '#3a140b', color: '#ffe8d6' });
+    hot(1400, 370, 1580, 450, 60, 'Mainzer Dom', 'Der Hohe Dom St. Martin – Wahrzeichen der Stadt Mainz aus rotem Sandstein. Auf der Karte symbolisch hinter dem Hafenbecken.');
+    const HOUSES = [[1300, 410, '#f3e6cf', '#b5543c'], [1336, 440, '#e9d8bd', '#8c3b2a'], [1300, 445, '#f0dccd', '#b5543c'], [1372, 442, '#efe1c6', '#7a4a3a'], [1580, 340, '#f3e6cf', '#8c3b2a'], [1535, 345, '#e9d8bd', '#b5543c'], [1410, 448, '#f0dccd', '#8c3b2a'], [1585, 445, '#efe1c6', '#b5543c']];
+    HOUSES.forEach(([x, y, w, r], i) => { if (!nearRoad(x + 14, y + 12, 40)) bld(P, add, x, y, 28, 24, 12 + (i % 3) * 5, w, { roof: [7, r], win: { rows: 2, color: '#7f9db3' } }); });
+    label(1330, 420, 26, 'Mainz');
   }
 
   /* ---------- Spielfelder ---------- */
@@ -405,13 +395,13 @@
     trees(P, add);
     objs.sort((a, b) => a.d - b.d || a.i - b.i).forEach(o => o.f());
     placeLabels(P);
-    SHIP_PATH = riverPts.filter(p => p[0] < 1470 && p[1] < 985 && terrain(p[0], p[1]) === 'water');
+    SHIP_PATH = resample([[880, 985], [1600, 975]], 20).filter(p => terrain(p[0], p[1]) === 'water');
   }
 
   /** Schilder so verschieben, dass sie weder Spielfelder noch einander verdecken. */
   function placeLabels(P) {
     const NB = B.list.map(n => { const [x, y] = proj(n.x, n.y), big = n.gate || n.key === 'start' || n.key === 'ziel'; return [x - 14, y - (big ? 34 : 24), x + 14, y + 7]; });
-    const placed = TURBINES.map(([x, y]) => [x - 14, y - 14, x + 14, y + 48]);
+    const placed = [];
     const onMap = (sx, sy) => { const d = (sx - OX) / K, u = (sy - OY) * 2 / K, x = (u + d) / 2, y = (u - d) / 2; return x > 10 && y > 10 && x < B.W - 10 && y < B.H - 10; };
     const hit = (a, b) => a[0] < b[2] + 2 && a[2] > b[0] - 2 && a[1] < b[3] + 2 && a[3] > b[1] - 2;
     const size = (t, sc) => [P.textWidth(t, sc) + 4 * sc + 2, 9 * sc + 2];
@@ -429,7 +419,10 @@
     }
     const spiral = [[0, 0]];
     for (let r = 8; r <= 160; r += 8) for (let a = 0; a < 16; a++) spiral.push([Math.round(Math.cos(a * Math.PI / 8) * r * 1.6), Math.round(Math.sin(a * Math.PI / 8) * r * 0.7)]);
+    const hb = HOT.map(o => o.box);
+    placed.push(...hb);
     ZONES.forEach(([t, x, y]) => { const [sx, sy] = proj(x, y); put(sx, sy - 8, t, { scale: 2, bg: '#8a6136', border: '#3d2a14', color: '#ffeccc' }, spiral); });
+    placed.splice(0, hb.length);
     const down = [];
     for (let dy = 0; dy <= 64; dy += 4) [0, -18, 18, -36, 36].forEach(dx => down.push([dx, dy]));
     for (let dy = -4; dy >= -40; dy -= 4) [0, -18, 18].forEach(dx => down.push([dx, dy]));

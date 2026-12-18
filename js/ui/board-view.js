@@ -21,8 +21,8 @@
   }
 
   function milestones(p) {
-    const n = p.gatesPassed.length;
-    return h('span', { class: 'stars', title: n + ' von 3 Meilensteinen', 'aria-label': n + ' von 3 Meilensteinen' }, '★'.repeat(n) + '☆'.repeat(3 - n));
+    const n = p.gatesPassed.length, max = new Set(Object.values(B.GATES).map(g => g.id)).size;
+    return h('span', { class: 'stars', title: n + ' von ' + max + ' Meilensteinen', 'aria-label': n + ' von ' + max + ' Meilensteinen' }, '★'.repeat(n) + '☆'.repeat(max - n));
   }
 
   /* ---------- Karte mit Kamera ---------- */

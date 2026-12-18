@@ -54,13 +54,13 @@ test('Brett: Felder überlappen nicht, Kanten nicht zu lang, alles im Raster', (
 });
 
 test('Brett: Meilensteine, 6 Projektfelder mit eindeutiger projektId', () => {
-  assert.deepEqual(B.list.filter(n => n.gate).map(n => n.id).sort(), ['g1', 'g2', 'gl', 'gx']);
+  assert.deepEqual(B.list.filter(n => n.gate).map(n => n.id).sort(), ['g1', 'g2', 'g4', 'gl', 'gx']);
   const pj = B.list.filter(n => n.key === 'projekt');
   assert.equal(pj.length, 6);
   assert.equal(new Set(pj.map(n => n.projektId)).size, 6);
 });
 
-test('Brett: jede Route vom Start ins Ziel passiert alle drei Meilenstein-IDs', () => {
+test('Brett: jede Route vom Start ins Ziel passiert alle vier Meilenstein-IDs', () => {
   const routes = [[0, 0, 0], [0, 0, 1], [0, 1, 0], [1, 1, 1], [1, 0, 1]];
   for (const r of routes) {
     const gates = new Set(); let id = B.START; let ci = 0; let guard = 0;
@@ -69,7 +69,7 @@ test('Brett: jede Route vom Start ins Ziel passiert alle drei Meilenstein-IDs', 
       id = n.next[n.next.length > 1 ? r[ci++] : 0];
     }
     assert.equal(id, B.ZIEL);
-    assert.deepEqual([...gates].sort(), ['m1', 'm2', 'm3']);
+    assert.deepEqual([...gates].sort(), ['m1', 'm2', 'm3', 'm4']);
   }
 });
 
@@ -119,8 +119,18 @@ test('Meilenstein m3 gilt für beide Lanes (Fachlaufbahn und Teamleitung)', () =
   place(p, 'gl'); assert.equal(E.mustStop(s, p), false);
 });
 
+test('Meilenstein 4 steht direkt vor dem Ruhestand', () => {
+  assert.deepEqual(B.nodes.g4.next, ['ziel']);
+  assert.equal(B.nodes.g4.gate.id, 'm4');
+  const s = newGame(); const p = s.players[0];
+  place(p, 'R5');
+  walk(s, p, 10);
+  assert.equal(p.node, 'g4');
+});
+
 test('Ziel stoppt und wird nicht überschritten', () => {
   const s = newGame(); const p = s.players[0];
+  p.gatesPassed.push('m4');
   place(p, 'R6');
   walk(s, p, 10);
   assert.equal(p.node, 'ziel');
@@ -316,7 +326,7 @@ test('Simulation: 40 Zufallsspiele mit 1 bis 4 Personen terminieren konsistent',
     assert.equal(s.phase, 'DONE', 'Seed ' + seed + ' terminiert nicht');
     s.players.forEach(p => {
       assert.ok(p.finished && p.k >= 0 && p.r >= 0);
-      assert.deepEqual(p.gatesPassed.sort(), ['m1', 'm2', 'm3'], 'Alle Meilensteine müssen bestanden sein');
+      assert.deepEqual(p.gatesPassed.sort(), ['m1', 'm2', 'm3', 'm4'], 'Alle Meilensteine müssen bestanden sein');
     });
     maxRounds = Math.max(maxRounds, s.round); totalRounds += s.round;
   }

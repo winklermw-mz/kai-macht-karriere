@@ -263,7 +263,7 @@
     ereignis: 'Lebensereignis wie im Original: Hochzeit, Eigenheim, Nachwuchs, Glück und Pech. Bonus, Malus, vor/zurück oder aussetzen.',
     projekt: 'Ein echtes KMW-Bauvorhaben mit KI-Herausforderung. Gute Entscheidung = Projekt abgeschlossen (+3 Kompetenz, Projektkarte).',
     zahltag: 'Zahltag: Dein Know-how zahlt sich aus (+1 Kompetenz).',
-    gate: 'Pflicht-Stopp (Abschluss, Festanstellung, Karrieresprung) mit 2 Fragen. Mindestens 1 richtig, sonst Wiederholung im nächsten Zug.',
+    gate: 'Pflicht-Stopp (Abschluss, Festanstellung, Karrieresprung, Wissensübergabe vor dem Ruhestand) mit 2 Fragen. Mindestens 1 richtig, sonst Wiederholung im nächsten Zug.',
     ziel: 'Ruhestand = Feierabend. Wer ankommt, erhält Bonus-Kompetenz (3 / 2 / 1). Das Spiel endet, wenn alle da sind.'
   };
 

@@ -44,7 +44,9 @@
     m3x: { id: 'm3', titel: 'Meilenstein 3', untertitel: 'Karrieresprung zur Fachexpertin / zum Fachexperten',
            pick: c => c.phase === 'experte' || ['architektur', 'ml', 'rag'].some(t => tag(c, t)) },
     m3l: { id: 'm3', titel: 'Meilenstein 3', untertitel: 'Karrieresprung zur Teamleitung',
-           pick: c => c.phase === 'fuehrung' || c.thema === 'strategie' }
+           pick: c => c.phase === 'fuehrung' || c.thema === 'strategie' },
+    m4:  { id: 'm4', titel: 'Meilenstein 4', untertitel: 'Wissensübergabe vor dem Ruhestand',
+           pick: c => c.phase === 'ruhestand' || tag(c, 'wissen') || tag(c, 'regeln') }
   };
 
   /* ---------- Kurven ---------- */
@@ -110,6 +112,7 @@
   addNode('q', 740, 385, 'zahltag', null);
   addNode('f3', 1380, 300, 'weg', 'projekt');
   addNode('m4', 560, 160, 'weg', null);
+  addNode('g4', 215, 68, 'gate', 'ruhestand', { gate: GATES.m4 });
   addNode('ziel', 110, 110, 'ziel', 'ruhestand');
 
   lane('A', 'start', 'g1', [[260, 950], [480, 950]], 'wp.ezt$pwz', 'ausbildung');
@@ -122,7 +125,9 @@
   lane('C', 'q', 'f3', [[900, 320], [1080, 380]], 'we.t$zw.p', 'projekt');
   lane('P1', 'f3', 'm4', [[1480, 190], [1330, 105], [1080, 95], [820, 120]], 'zejw.tjp$zwejz', 'projekt');
   lane('P2', 'f3', 'm4', [[1290, 235], [1110, 245], [900, 255], [700, 220]], 'wje.zjt$pzw.ej', 'projekt');
-  lane('R', 'm4', 'ziel', [[450, 95], [300, 60], [190, 70]], 'e$wtz.e', 'ruhestand');
+  lane('R', 'm4', 'g4', [[450, 95], [330, 62]], 'e$wtze', 'ruhestand');
+  nodes.g4.next = ['ziel'];
+  roads.push('M215 68 L160 85 L110 110');
 
   /* Projektfelder: je Lane drei reale KMW-Vorhaben (siehe js/content/karriere-szenarien.js) */
   const PROJEKTE = { P1: ['bhkw', 'motorenkraftwerk', 'batteriespeicher'], P2: ['green-rocks', 'grosswaermepumpe', 'campus'] };

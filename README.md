@@ -17,7 +17,7 @@ Technik: reines HTML/CSS/Vanilla-JS, kein Framework, kein Build, kein Hosting.
 - **Lebensereignisse** (Hochzeit, Hausbau, Nachwuchs, …) wirken auf Kompetenz/Risiko oder verschieben die Figur.
 - **Projektfelder** zeigen reale KMW-Bauvorhaben (BHKW, Motorenkraftwerk, Batteriespeicher, Green Rocks,
   Großwärmepumpe, KMW Campus) mit Fakten und einer KI-Herausforderung; Erfolg = Projektkarte + Kompetenz.
-- **Meilensteine** (Abschlussprüfung, Festanstellung nach Probezeit, Karrieresprung): 2 Fragen, mind. 1 richtig
+- **Meilensteine** (Abschlussprüfung, Festanstellung nach Probezeit, Karrieresprung, Wissensübergabe vor dem Ruhestand): 2 Fragen, mind. 1 richtig
   zum Bestehen (+1 K), sonst im nächsten Zug erneut.
 - **Wertung:** Kompetenz (K) − Risiko (R); Zielbonus 3/2/1 für die ersten drei im Ruhestand; Projekte werden zusätzlich ausgewiesen.
 
@@ -42,11 +42,12 @@ Die Karte ist eine Pixel-Diorama der Ingelheimer Aue (schematisch, nicht maßst�
 
 - `js/ui/pixel.js` – Raster-Grundformen ohne Kantenglättung: Raute, Quader mit Drei-Ton-Schattierung, Satteldach,
   Zylinder, Bäume, Pixelschrift 3×5, Feldsymbole 7×7.
-- `js/ui/iso-world.js` – Projektion, Gelände (Wiese, Beton, Sand, Rhein, Erdkante), Spielweg, Anlagen der KMW
-  (GuD-Kraftwerk, Müllheizkraftwerk, BHKW ①, Wärmespeicher, Großwärmepumpe ⑤, Motorenkraftwerk ② als Baustelle,
-  Batteriespeicher ③, KMW Campus ⑥, Green Rocks ④, Umspannwerk), Containerterminal, Kaiserbrücke, Biebrich, Mainz,
-  Windkraft, Solar; dazu die bewegte Ebene (Dampf, Schiffe, Rotoren, Wasserglitzern, Figuren). Schilder werden
-  automatisch so platziert, dass sie keine Felder verdecken.
+- `js/ui/iso-world.js` – Projektion, Gelände (Wiese, Beton, Sand, Rhein, Hafenbecken, Erdkante), Spielweg und die Aue nach
+  Luftbild-Skizze: am Rhein von links Hafen (Containerterminal), MHKW mit Wärmespeichern dahinter und KMW-Verwaltung davor,
+  MuFu, Campus ⑥, Rechenzentrum Green Rocks ④ am Ufer, dahinter Motorenkraftwerk ② (Baufeld) und Kraftwerk 3, rechts
+  Batteriespeicher ③, BHKW ①, Großwärmepumpe ⑤ und Umspannwerk; hinter dem Hafenbecken (mit Hafenbrücke) Mainz mit Dom.
+  Straßen: Gaßnerallee, Kraftwerkallee, Mühlenstraße. Dazu die bewegte Ebene (Dampf, Schiffe, Wasserglitzern, Figuren).
+  Schilder werden automatisch so platziert, dass sie keine Felder verdecken.
 - `js/ui/board-view.js` – Kamera: folgt der aktiven Figur, Ziehen zum Verschieben, Mausrad/`+`/`−` zum Zoomen (1×–4×),
   ⌖ zentriert. Tooltips beim Überfahren von Feldern und Gebäuden.
 
@@ -75,5 +76,6 @@ node --test test/engine.test.js
 
 - Projektfakten aus kmw-ag.de, Stand 18.12.2026 – vor Veröffentlichung gegenprüfen.
 - Projekt-Herausforderungen und KMW-Strategie-Fragen sind fiktive Platzhalter.
+- Lage von BHKW und Großwärmepumpe auf der Karte angenommen (nicht in der Skizze); Mainz/Dom symbolisch hinter dem Hafenbecken.
 - Kein Speicherstand; Layout für Desktop/Querformat optimiert (Karte per Touch verschiebbar).
 - Einige Kartenpools (Strategie, Szenario, Praxis) sind kleiner als die Zahl der Felder → Wiederholungen.
