@@ -47,7 +47,7 @@ Die Karte ist eine Pixel-Diorama der Ingelheimer Aue (schematisch, nicht maßst�
   MuFu, Campus ⑥, Rechenzentrum Green Rocks ④ am Ufer, dahinter Motorenkraftwerk ② (Baufeld) und Kraftwerk 3, rechts
   Batteriespeicher ③, BHKW ①, Großwärmepumpe ⑤ und Umspannwerk; hinten das Hafenbecken mit Hafenbrücke. Mainz mit Dom am linken Rand neben dem Start; am Ziel ein Schrebergarten.
   Straßen: Gaßnerallee, Kraftwerkallee, Mühlenstraße. Dazu die bewegte Ebene (Dampf, Schiffe, Wasserglitzern, Figuren).
-  Kleine Phasenschilder stehen neben ihrem Abschnitt; alle Schilder werden automatisch so platziert, dass sie keine Felder verdecken.
+  Der Spielweg liegt halbtransparent in der Farbe der jeweiligen Lebensphase über der Wiese; die Felder sind schlichte Farbplättchen (Legende unten links auf der Karte, per ? ein-/ausblendbar). Kleine Phasenschilder stehen neben ihrem Abschnitt; alle Schilder werden automatisch so platziert, dass sie keine Felder verdecken.
 - `js/ui/board-view.js` – Kamera: folgt der aktiven Figur, Ziehen zum Verschieben, Mausrad/`+`/`−` zum Zoomen (1×–4×),
   ⌖ zentriert. Tooltips beim Überfahren von Feldern und Gebäuden.
 

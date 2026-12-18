@@ -34,9 +34,16 @@
     const tip = h('div', { class: 'iso-tip', hidden: true, role: 'tooltip' });
     const cam = { scale: 2, tx: 0, ty: 0, follow: true, inited: false };
     const btn = (label, title, fn) => h('button', { type: 'button', title, 'aria-label': title, onclick: e => { e.stopPropagation(); fn(); } }, label);
+    const LEG = [['wissen', 'Wissen (KI allgemein)'], ['strategie', 'KMW-Strategie'], ['szenario', 'Szenario'], ['praxis', 'Praxis'], ['ereignis', 'Lebensereignis'],
+      ['projekt', 'Projekt (Nr. = Gebäude)'], ['zahltag', 'Zahltag +1 K'], ['gate', 'Meilenstein'], ['weg', 'Weg (ohne Aktion)']];
+    const legend = h('div', { class: 'map-legend', role: 'region', 'aria-label': 'Legende der Spielfelder' },
+      h('b', null, 'Felder'),
+      h('ul', null, LEG.map(([k, t]) => h('li', null, h('span', { class: 'chip', style: { background: W.COL[k] } }), t))),
+      h('p', null, 'Wegfarbe = Lebensphase (siehe Schilder)'));
     const tools = h('div', { class: 'map-tools' },
-      btn('−', 'Herauszoomen', () => zoom(-1)), btn('+', 'Hineinzoomen', () => zoom(1)), btn('⌖', 'Aktive Figur zentrieren', () => { cam.follow = true; focus(true); }));
-    wrap.append(stage, tools, tip);
+      btn('−', 'Herauszoomen', () => zoom(-1)), btn('+', 'Hineinzoomen', () => zoom(1)), btn('⌖', 'Aktive Figur zentrieren', () => { cam.follow = true; focus(true); }),
+      btn('?', 'Legende ein-/ausblenden', () => { legend.hidden = !legend.hidden; }));
+    wrap.append(stage, tools, legend, tip);
     wrap.tabIndex = 0;
 
     W.drawStatic(cs.getContext('2d'));
@@ -76,7 +83,7 @@
     /* Ziehen, Zoomen per Mausrad, Tastatur */
     let drag = null;
     wrap.addEventListener('pointerdown', e => {
-      if (e.target.closest('.map-tools')) return;
+      if (e.target.closest('.map-tools') || e.target.closest('.map-legend')) return;
       drag = { x: e.clientX, y: e.clientY, tx: cam.tx, ty: cam.ty, moved: false };
       wrap.setPointerCapture(e.pointerId);
     });

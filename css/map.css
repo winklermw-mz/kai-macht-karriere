@@ -77,3 +77,16 @@
 .drift { animation: drift 14s ease-in-out infinite alternate; }
 @keyframes drift { from { transform: translate(-14px, 10px); } to { transform: translate(14px, -10px); } }
 @media (prefers-reduced-motion: reduce) { .puff, .drift { animation: none; } }
+
+/* ---------- Legende auf der Karte ---------- */
+.map-legend {
+  position: absolute; left: 10px; bottom: 10px; z-index: 2; cursor: default;
+  background: rgba(13, 27, 42, .88); color: #f4f1e6; border: 3px solid #0d1b2a; box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
+  padding: .45rem .6rem; font-size: .8rem; line-height: 1.25;
+}
+.map-legend b { display: block; color: #ffd166; margin-bottom: .25rem; }
+.map-legend ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto auto; gap: .2rem .9rem; }
+.map-legend li { display: flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.map-legend .chip { width: 12px; height: 12px; border: 2px solid #0d1b2a; outline: 1px solid rgba(255, 255, 255, .5); flex: none; }
+.map-legend p { margin: .35rem 0 0; color: #c9d3da; font-size: .75rem; }
+.map-legend[hidden] { display: none; }
