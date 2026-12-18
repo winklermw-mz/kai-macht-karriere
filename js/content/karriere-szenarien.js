@@ -58,7 +58,7 @@
         O('Unterschreiben, sie sieht professionell aus.', 0, 2, 'Überzeugende Form ersetzt keine belegte Grundlage.'),
         O('Quellen und Annahmen nachfordern und gemeinsam durchgehen.', 2, 0, 'Richtig: Verantwortung bleibt bei den Menschen, die entscheiden.'),
         O('Die Vorlage pauschal ablehnen, weil KI beteiligt war.', 1, 0, 'Du verschenkst Qualität und signalisierst, dass KI-Nutzung unerwünscht ist.')] },
-    { id: 'KS-008', typ: 'szenario', thema: 'allgemein', phase: 'ruhestand', dummy: true, tags: ['rag', 'wissen'],
+    { id: 'KS-008', typ: 'szenario', thema: 'allgemein', phase: 'mentoring', dummy: true, tags: ['rag', 'wissen'],
       titel: 'Die Übergabe',
       text: 'Kurz vor deinem Ruhestand soll dein Wissen über eine Anlage in eine KI-Wissensdatenbank. Der Kollege schlägt vor, alle deine Mails einfach hineinzukippen.',
       optionen: [
@@ -92,10 +92,24 @@
       text: 'Beim Austausch mit anderen Teamleitungen nimmst du gute Praxis zur KI-Einführung mit.', effekt: { k: 2 } },
     { id: 'KE-009', typ: 'ereignis', phase: 'projekt', dummy: false, tags: ['bonus'], titel: 'Rückenwind vom Vorstand',
       text: 'Dein Projekt wird als Leuchtturm gefeiert. Du ziehst zwei Felder vor.', effekt: { move: 2 } },
-    { id: 'KE-010', typ: 'ereignis', phase: 'ruhestand', dummy: false, tags: ['leben'], titel: 'Enkelkind',
+    { id: 'KE-010', typ: 'ereignis', phase: 'mentoring', dummy: false, tags: ['leben'], titel: 'Enkelkind',
       text: 'Die Familie wächst. Beim Vorlesen merkst du, was dir wirklich wichtig ist, und gehst es etwas ruhiger an.', effekt: { skip: 1 } },
-    { id: 'KE-011', typ: 'ereignis', phase: 'ruhestand', dummy: false, tags: ['bonus'], titel: 'Mentoring',
+    { id: 'KE-011', typ: 'ereignis', phase: 'mentoring', dummy: false, tags: ['bonus'], titel: 'Mentoring',
       text: 'Du gibst dein Wissen an die Azubis weiter. Das Team dankt es dir.', effekt: { k: 2 } },
+
+    { id: 'KE-012', typ: 'ereignis', phase: 'weiterbildung', dummy: false, tags: ['bonus'], titel: 'Weiterbildung bestanden',
+      text: 'Berufsbegleitend hast du deinen Abschluss geschafft – mit KI als Lernpartner, aber eigenem Kopf. Glückwunsch!', effekt: { k: 2 } },
+    { id: 'KE-013', typ: 'ereignis', phase: 'weiterbildung', dummy: false, tags: ['leben'], titel: 'Prüfungsstress',
+      text: 'Abendkurs, Projekt und Familie gleichzeitig: Du nimmst dir eine Runde Auszeit.', effekt: { skip: 1 } },
+    { id: 'KE-014', typ: 'ereignis', phase: 'mentoring', dummy: false, tags: ['bonus'], titel: 'Tandem mit einer Auszubildenden',
+      text: 'Sie zeigt dir neue KI-Tools, du zeigst ihr die Anlage. Beide lernen dazu.', effekt: { k: 1 } },
+    { id: 'KS-010', typ: 'szenario', thema: 'allgemein', phase: 'weiterbildung', dummy: true, tags: ['lernen', 'qualitaet'],
+      titel: 'Die Hausarbeit',
+      text: 'Für deine Weiterbildung schreibst du eine Hausarbeit. Ein Kollege rät dir, sie komplett von einer KI schreiben zu lassen.',
+      optionen: [
+        O('KI für Gliederung und Feedback nutzen, Inhalt selbst erarbeiten, Quellen prüfen und die Nutzung offenlegen, wo verlangt.', 2, 0, 'Genau so: KI als Werkzeug, die Leistung bleibt deine.'),
+        O('Komplett generieren lassen und abgeben.', 0, 2, 'Riskant: Täuschung, mögliche Fehler und erfundene Quellen.'),
+        O('KI grundsätzlich meiden.', 0, 0, 'Geht, aber du verschenkst eine gute Lernhilfe.')] },
 
     /* ---------- Projekte (Fakten: kmw-ag.de, Stand 18.12.2026) ---------- */
     { id: 'PJ-001', typ: 'projekt', projektId: 'bhkw', thema: 'allgemein', phase: 'projekt', dummy: true, tags: ['projekt'],

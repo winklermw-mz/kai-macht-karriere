@@ -247,7 +247,7 @@
         }
       },
         h('h2', { class: 'card-title' }, 'Willkommen bei Feierabend 4.0'),
-        h('p', { class: 'q' }, 'Du beginnst deine Karriere bei der KMW: von der Ausbildung oder dem Studium über Festanstellung und Teamleitung bis zu großen Projekten und dem Ruhestand. Auf jedem Abschnitt begleiten dich Fragen und Probleme rund um KI. Sammle Kompetenz, vermeide Risiko und komm gut in den Feierabend.'),
+        h('p', { class: 'q' }, 'Du beginnst deine Karriere bei der KMW: von der Ausbildung oder dem Studium über Festanstellung, Fachlaufbahn oder Teamleitung, Weiterbildung und große Projekte bis zum Mentoring und dem Ruhestand. Auf jedem Abschnitt begleiten dich Fragen und Probleme rund um KI. Sammle Kompetenz, vermeide Risiko und komm gut in den Feierabend.'),
         h('label', { class: 'field-label', for: 'pcount' }, 'Wer spielt?'), count,
         h('div', { class: 'name-rows' }, rows),
         h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, 'Spiel starten')));

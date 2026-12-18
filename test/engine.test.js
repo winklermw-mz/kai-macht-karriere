@@ -139,12 +139,12 @@ test('Ziel stoppt und wird nicht überschritten', () => {
 
 test('Ereignis-Bewegung: vorwärts stoppt an Abzweigung, rückwärts folgt dem Verlauf', () => {
   const s = newGame(); const p = s.players[0];
-  place(p, 'C8');
+  place(p, 'C4');
   const fw = E.moveSimple(s, p, 5);
   assert.equal(p.node, 'f3');                // Abzweigung: Stopp
-  assert.deepEqual(fw.path, ['C9', 'f3']);
+  assert.deepEqual(fw.path, ['C5', 'f3']);
   const bw = E.moveSimple(s, p, -2);
-  assert.equal(bw.to, 'C8'.replace('8', '8'));
+  assert.equal(bw.to, 'C4');
   const s2 = newGame(); const q = s2.players[0];
   E.stepTo(s2, q, 'S1'); E.stepTo(s2, q, 'S2');
   E.moveSimple(s2, q, -5);
@@ -168,8 +168,8 @@ test('Phasenkarten: bevorzugt passende Lebensphase, sonst allgemeine, nie fremde
     const c = E.drawForPhase(s, 'szenario', null, 'festanstellung');
     assert.ok(!c.phase || c.phase === 'alle' || c.phase === 'festanstellung', 'fremde Phase: ' + c.id + ' ' + c.phase);
   }
-  const first = E.drawForPhase(newGame(), 'ereignis', null, 'ruhestand');
-  assert.equal(first.phase, 'ruhestand');
+  const first = E.drawForPhase(newGame(), 'ereignis', null, 'mentoring');
+  assert.equal(first.phase, 'mentoring');
 });
 
 test('Feldauflösung: Projektfeld liefert die passende Projektkarte', () => {

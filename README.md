@@ -2,7 +2,7 @@
 
 Browserbasiertes Lernspiel für alle Mitarbeitenden der Kraftwerke Mainz-Wiesbaden (KMW).
 Du durchläufst eine KMW-Karriere – Ausbildung oder Studium, Festanstellung, Fachlaufbahn oder Teamleitung,
-Projekte – bis zum Ruhestand. In jeder Lebensphase begleiten dich KI-Fragen, Szenarien und Praxisfälle.
+Weiterbildung, Projekte, Mentoring – bis zum Ruhestand im Schrebergarten. In jeder Lebensphase begleiten dich KI-Fragen, Szenarien und Praxisfälle.
 
 Technik: reines HTML/CSS/Vanilla-JS, kein Framework, kein Build, kein Hosting.
 **Start: `index.html` per Doppelklick öffnen** (läuft über `file://`). Hot-Seat für 1–4 Personen.
@@ -47,7 +47,7 @@ Die Karte ist eine Pixel-Diorama der Ingelheimer Aue (schematisch, nicht maßst�
   MuFu, Campus ⑥, Rechenzentrum Green Rocks ④ am Ufer, dahinter Motorenkraftwerk ② (Baufeld) und Kraftwerk 3, rechts
   Batteriespeicher ③, BHKW ①, Großwärmepumpe ⑤ und Umspannwerk; hinten das Hafenbecken mit Hafenbrücke. Mainz mit Dom am linken Rand neben dem Start; am Ziel ein Schrebergarten.
   Straßen: Gaßnerallee, Kraftwerkallee, Mühlenstraße. Dazu die bewegte Ebene (Dampf, Schiffe, Wasserglitzern, Figuren).
-  Schilder werden automatisch so platziert, dass sie keine Felder verdecken.
+  Kleine Phasenschilder stehen neben ihrem Abschnitt; alle Schilder werden automatisch so platziert, dass sie keine Felder verdecken.
 - `js/ui/board-view.js` – Kamera: folgt der aktiven Figur, Ziehen zum Verschieben, Mausrad/`+`/`−` zum Zoomen (1×–4×),
   ⌖ zentriert. Tooltips beim Überfahren von Feldern und Gebäuden.
 
@@ -57,7 +57,7 @@ Die nummerierten Projektfelder ①–⑥ entsprechen den nummerierten Gebäuden.
 
 Inhalte liegen als JS-Dateien in `js/content/` (kein JSON, damit `file://` funktioniert).
 Karten mit `dummy: true` zeigen ein „Platzhalter"-Badge – beim Ersetzen durch echte Inhalte entfernen.
-Optional `phase:` setzen (`ausbildung`, `studium`, `festanstellung`, `experte`, `fuehrung`, `projekt`, `ruhestand`),
+Optional `phase:` setzen (`ausbildung`, `studium`, `festanstellung`, `experte`, `fuehrung`, `weiterbildung`, `projekt`, `mentoring`, `ruhestand`),
 damit Karten bevorzugt in der passenden Lebensphase erscheinen.
 
 Prüfen: `node tools/validate-content.js`

@@ -29,7 +29,9 @@
     festanstellung:{ label: 'Festanstellung', color: '#2f6fdd' },
     experte:       { label: 'Fachlaufbahn',   color: '#7b45c9' },
     fuehrung:      { label: 'Teamleitung',    color: '#c2245f' },
+    weiterbildung: { label: 'Weiterbildung',  color: '#0f9d8a' },
     projekt:       { label: 'Projekte',       color: '#b45309' },
+    mentoring:     { label: 'Mentoring',      color: '#8d6e63' },
     ruhestand:     { label: 'Ruhestand',      color: '#c9a227' }
   };
 
@@ -46,7 +48,7 @@
     m3l: { id: 'm3', titel: 'Meilenstein 3', untertitel: 'Karrieresprung zur Teamleitung',
            pick: c => c.phase === 'fuehrung' || c.thema === 'strategie' },
     m4:  { id: 'm4', titel: 'Meilenstein 4', untertitel: 'Wissensübergabe vor dem Ruhestand',
-           pick: c => c.phase === 'ruhestand' || tag(c, 'wissen') || tag(c, 'regeln') }
+           pick: c => c.phase === 'ruhestand' || c.phase === 'mentoring' || tag(c, 'wissen') || tag(c, 'regeln') }
   };
 
   /* ---------- Kurven ---------- */
@@ -110,6 +112,7 @@
   addNode('gx', 640, 330, 'gate', 'experte', { gate: GATES.m3x });
   addNode('gl', 680, 460, 'gate', 'fuehrung', { gate: GATES.m3l });
   addNode('q', 740, 385, 'zahltag', null);
+  addNode('w', 1110, 425, 'weg', 'weiterbildung');
   addNode('f3', 1380, 300, 'weg', 'projekt');
   addNode('m4', 560, 160, 'weg', null);
   addNode('g4', 215, 68, 'gate', 'ruhestand', { gate: GATES.m4 });
@@ -122,10 +125,11 @@
   lane('L', 'g2', 'gl', [[250, 540], [420, 500], [570, 480]], 'tzwpe$zt', 'fuehrung');
   nodes.gx.next = ['q'];
   nodes.gl.next = ['q'];
-  lane('C', 'q', 'f3', [[900, 320], [1080, 380]], 'we.t$zw.p', 'projekt');
+  lane('W', 'q', 'w', [[790, 460], [890, 512], [1010, 520], [1090, 478]], 'tw.ez$pwtz', 'weiterbildung');
+  lane('C', 'w', 'f3', [[1200, 420], [1300, 368]], 'we$tz', 'projekt');
   lane('P1', 'f3', 'm4', [[1480, 190], [1330, 105], [1080, 95], [820, 120]], 'zejw.tjp$zwejz', 'projekt');
   lane('P2', 'f3', 'm4', [[1290, 235], [1110, 245], [900, 255], [700, 220]], 'wje.zjt$pzw.ej', 'projekt');
-  lane('R', 'm4', 'g4', [[450, 95], [330, 62]], 'e$wtze', 'ruhestand');
+  lane('R', 'm4', 'g4', [[450, 95], [330, 62]], 'e$wtze', 'mentoring');
   nodes.g4.next = ['ziel'];
   roads.push('M215 68 L160 85 L110 110');
 

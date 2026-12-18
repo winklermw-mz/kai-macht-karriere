@@ -14,7 +14,9 @@
   const COL = { wissen: '#2f6fdd', strategie: '#00897b', szenario: '#c76a12', praxis: '#7b45c9', ereignis: '#c2245f', projekt: '#7a5446', zahltag: '#2e8b3a', gate: '#ffb703', start: '#4a6882', ziel: '#ffd166', weg: '#efe0b4' };
   const PROJECTS = { bhkw: 1, motorenkraftwerk: 2, batteriespeicher: 3, 'green-rocks': 4, grosswaermepumpe: 5, campus: 6 };
   const PROJECT_NAMES = { bhkw: 'Blockheizkraftwerk (BHKW)', motorenkraftwerk: 'Motorenkraftwerk', batteriespeicher: 'Batteriespeicher', 'green-rocks': 'Rechenzentrum Green Rocks', grosswaermepumpe: 'Großwärmepumpe', campus: 'KMW Campus' };
-  const ZONES = [['Ausbildung & Studium', 420, 882], ['Festanstellung', 440, 722], ['Karrieresprung', 360, 262], ['Projekte', 1290, 95], ['Ruhestand', 300, 40]];
+  /* Phasenschilder: [Text, Lane, Phase] – stehen am Anfang des jeweiligen Abschnitts */
+  const ZONES = [['Ausbildung', 'A', 'ausbildung', 0.6], ['Studium', 'S', 'studium', 0.5], ['Festanstellung', 'F', 'festanstellung', 0.72], ['Fachlaufbahn', 'X', 'experte', 0.5],
+    ['Teamleitung', 'L', 'fuehrung', 0.15, 60], ['Weiterbildung', 'W', 'weiterbildung', 0.5], ['Projekte', 'C', 'projekt', 0.6], ['Mentoring', 'R', 'mentoring', 0.4]];
 
   /* ---------- Hilfen ---------- */
   function hash(a, b) { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
@@ -396,7 +398,6 @@
       const [sx, sy] = proj(x, y);
       if (nodeS.some(([nx, ny]) => Math.abs(nx - sx) < 13 && sy - ny > -4 && sy - ny < 28)) continue;
       if (LABELS.some(([lx, ly]) => Math.abs(lx - sx) < 40 && sy - ly > 0 && sy - ly < 40)) continue;
-      if (ZONES.some(([t, zx, zy]) => { const [px, py] = proj(zx, zy); return Math.abs(px - sx) < t.length * 4 + 8 && sy - py > -14 && sy - py < 34; })) continue;
       const v = hash(i, 3), s = 3 + Math.floor(hash(i, 4) * 3);
       add(x + y, () => P.tree(sx, sy, s, v));
       n++;
@@ -437,11 +438,40 @@
       placed.push(best[2]);
       P.plate(best[0], best[1], t, o);
     }
-    const spiral = [[0, 0]];
-    for (let r = 8; r <= 160; r += 8) for (let a = 0; a < 16; a++) spiral.push([Math.round(Math.cos(a * Math.PI / 8) * r * 1.6), Math.round(Math.sin(a * Math.PI / 8) * r * 0.7)]);
     const hb = HOT.map(o => o.box);
     placed.push(...hb);
-    ZONES.forEach(([t, x, y]) => { const [sx, sy] = proj(x, y); put(sx, sy - 8, t, { scale: 2, bg: '#8a6136', border: '#3d2a14', color: '#ffeccc' }, spiral); });
+    const ring = [];
+    for (let r = 0; r <= 150; r += 5) for (let a = 0; a < 24; a++) ring.push([Math.round(Math.cos(a * Math.PI / 12) * r * 1.5), Math.round(Math.sin(a * Math.PI / 12) * r * 0.8), r]);
+    const RB = roadPts.filter((p, i) => i % 2 === 0).map(p => { const [x, y] = proj(p[0], p[1]); return [x - 14, y - 7, x + 14, y + 7]; });
+    /* Schild in Bodennähe einer Lane: Kandidaten nach Abstand, Prüfung am Bildschirm */
+    const drawSign = (t, r, color) => {
+      placed.push(r);
+      const [, h] = size(t, 1), cx = (r[0] + r[2]) / 2, top = r[1];
+      P.rect(cx, top + h, 1, 5, '#5a3d1e'); P.rect(cx + 1, top + h, 1, 5, '#3d2a14');
+      const b = P.plate(cx, top, t, { bg: '#8a6136', border: '#3d2a14', color: '#ffeccc' });
+      P.rect(b[0] + 1, b[1] + 1, 3, b[3] - b[1] - 2, color);
+    };
+    const signNear = (t, x0, y0, color, maxStrict) => {
+      maxStrict = maxStrict == null ? 110 : maxStrict;
+      const [w, h] = size(t, 1), fw = w + 4, fh = h + 5, cands = [];
+      for (let y = y0 - 240; y <= y0 + 240; y += 8) for (let x = x0 - 240; x <= x0 + 240; x += 8) {
+        if (x < 15 || y < 15 || x > B.W - 15 || y > B.H - 15) continue;
+        const tt = terrain(x, y);
+        if (tt !== 'grass' && tt !== 'city' && tt !== 'sand') continue;
+        cands.push([Math.hypot(x - x0, y - y0), x, y]);
+      }
+      cands.sort((p, q) => p[0] - q[0]);
+      for (const strict of [true, false]) for (const [dist, x, y] of cands) {
+        if (strict && dist > maxStrict) break;
+        const [sx, sy] = proj(x, y), x1 = Math.round(sx - fw / 2), y1 = Math.round(sy - fh), r = [x1, y1, x1 + fw, y1 + fh];
+        if (!onMap(r[0] + 4, r[3]) || !onMap(r[2] - 4, r[3])) continue;
+        if (NB.some(b => hit(r, b)) || placed.slice(hb.length).some(b => hit(r, b))) continue;
+        if (strict && (RB.some(b => hit(r, b)) || OCC.some(o => x > o[0] && x < o[2] && y > o[1] && y < o[3]))) continue;
+        return drawSign(t, r, color);
+      }
+    };
+    ZONES.forEach(([t, lane, ph, fr, ms]) => { const ids = B.lanes[lane], n = B.nodes[ids[Math.floor((ids.length - 1) * fr)]]; signNear(t, n.x, n.y, B.PHASES[ph].color, ms); });
+    { const n = B.nodes.g4; signNear('Ruhestand', n.x + 20, n.y + 40, B.PHASES.ruhestand.color); }
     placed.splice(0, hb.length);
     const down = [];
     for (let dy = 0; dy <= 64; dy += 4) [0, -18, 18, -36, 36].forEach(dx => down.push([dx, dy]));
