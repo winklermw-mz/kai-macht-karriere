@@ -45,7 +45,7 @@ Die Karte ist eine Pixel-Diorama der Ingelheimer Aue (schematisch, nicht maßst�
 - `js/ui/iso-world.js` – Projektion, Gelände (Wiese, Beton, Sand, Rhein, Hafenbecken, Erdkante), Spielweg und die Aue nach
   Luftbild-Skizze: am Rhein von links Hafen (Containerterminal), MHKW mit Wärmespeichern dahinter und KMW-Verwaltung davor,
   MuFu, Campus ⑥, Rechenzentrum Green Rocks ④ am Ufer, dahinter Motorenkraftwerk ② (Baufeld) und Kraftwerk 3, rechts
-  Batteriespeicher ③, BHKW ①, Großwärmepumpe ⑤ und Umspannwerk; hinter dem Hafenbecken (mit Hafenbrücke) Mainz mit Dom.
+  Batteriespeicher ③, BHKW ①, Großwärmepumpe ⑤ und Umspannwerk; hinten das Hafenbecken mit Hafenbrücke. Mainz mit Dom am linken Rand neben dem Start; am Ziel ein Schwimmbad mit Strandkorb.
   Straßen: Gaßnerallee, Kraftwerkallee, Mühlenstraße. Dazu die bewegte Ebene (Dampf, Schiffe, Wasserglitzern, Figuren).
   Schilder werden automatisch so platziert, dass sie keine Felder verdecken.
 - `js/ui/board-view.js` – Kamera: folgt der aktiven Figur, Ziehen zum Verschieben, Mausrad/`+`/`−` zum Zoomen (1×–4×),
@@ -76,6 +76,6 @@ node --test test/engine.test.js
 
 - Projektfakten aus kmw-ag.de, Stand 18.12.2026 – vor Veröffentlichung gegenprüfen.
 - Projekt-Herausforderungen und KMW-Strategie-Fragen sind fiktive Platzhalter.
-- Lage von BHKW und Großwärmepumpe auf der Karte angenommen (nicht in der Skizze); Mainz/Dom symbolisch hinter dem Hafenbecken.
+- Lage von BHKW und Großwärmepumpe auf der Karte angenommen (nicht in der Skizze); Mainz/Dom symbolisch neben dem Start.
 - Kein Speicherstand; Layout für Desktop/Querformat optimiert (Karte per Touch verschiebbar).
 - Einige Kartenpools (Strategie, Szenario, Praxis) sind kleiner als die Zahl der Felder → Wiederholungen.

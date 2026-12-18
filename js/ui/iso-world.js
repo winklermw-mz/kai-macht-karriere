@@ -51,14 +51,14 @@
   const nearRoad = (x, y, d) => roadPts.some(p => Math.abs(p[0] - x) < d && Math.abs(p[1] - y) < d && Math.hypot(p[0] - x, p[1] - y) < d);
 
   const SITES = [[880, 600, 1600, 920], [760, 872, 880, 935]];
-  const CITY = [1290, 330, 1600, 478];
+  const CITY = [0, 640, 250, 790];
   const inSite = (x, y) => SITES.some(r => x >= r[0] && x < r[2] && y >= r[1] && y < r[3]);
   const TER = [];
   for (let j = 0; j < NY; j++) {
     TER.push([]);
     for (let i = 0; i < NX; i++) {
       const x = i * G + G / 2, y = j * G + G / 2, d = distRiver(x, y);
-      TER[j].push(d < 70 || inBasin(x, y) ? 'water' : inSite(x, y) ? 'concrete' : x >= CITY[0] && y >= CITY[1] && y < CITY[3] ? 'city' : d < 92 ? 'sand' : 'grass');
+      TER[j].push(d < 70 || inBasin(x, y) ? 'water' : inSite(x, y) ? 'concrete' : x >= CITY[0] && x < CITY[2] && y >= CITY[1] && y < CITY[3] ? 'city' : d < 92 ? 'sand' : 'grass');
     }
   }
   const terrain = (x, y) => { const i = Math.floor(x / G), j = Math.floor(y / G); return i >= 0 && j >= 0 && i < NX && j < NY ? TER[j][i] : 'out'; };
@@ -317,20 +317,38 @@
       add(x + y, () => P.tree(sx, sy, 3 + Math.floor(hash(x, 4) * 2), hash(x, 5) * 0.6));
     }
 
-    /* Mainz hinter dem Hafenbecken: Dom und Altstadt */
-    const SAND = '#b5603f';
-    bld(P, add, 1440, 392, 110, 36, 20, SAND, { roof: [9, '#4f5a63'], win: { rows: 1, color: '#5a2e22', step: 6 } });   // Langhaus
-    bld(P, add, 1478, 372, 30, 76, 22, SAND, { roof: [9, '#4f5a63'], dz: 2 });   // Querhaus
-    bld(P, add, 1408, 388, 34, 44, 26, SAND, { roof: [8, '#4f5a63'] });   // Westchor
-    bld(P, add, 1416, 396, 20, 26, 22, '#a9583a', { lift: 26, dz: 3, noOcc: true, after: b => { const x = (b.t[0] + b.f[0]) / 2, y = b.t[1] + 2; P.poly([[x - 6, y + 4], [x, y - 14], [x + 6, y + 4]], '#5a6670'); P.poly([[x, y - 14], [x + 6, y + 4], [x, y + 6]], '#46515a'); P.px(x, y - 15, '#d4ac0d'); } });   // großer Westturm
-    bld(P, add, 1552, 396, 22, 28, 34, SAND, { dz: 3, after: b => { const x = (b.t[0] + b.f[0]) / 2, y = b.t[1] + 2; P.poly([[x - 5, y + 3], [x, y - 10], [x + 5, y + 3]], '#5a6670'); } });   // Ostturm
-    [[1544, 384], [1544, 424]].forEach(([x, y]) => bld(P, add, x, y, 8, 8, 30, SAND, { dz: 4, noOcc: true, after: b => { const x0 = (b.t[0] + b.f[0]) / 2; P.poly([[x0 - 3, b.t[1] + 4], [x0, b.t[1] - 6], [x0 + 3, b.t[1] + 4]], '#5a6670'); } }));
-    label(1490, 410, 50, 'Mainzer Dom', { bg: '#7a2f1e', border: '#3a140b', color: '#ffe8d6' });
-    hot(1400, 370, 1580, 450, 60, 'Mainzer Dom', 'Der Hohe Dom St. Martin – Wahrzeichen der Stadt Mainz aus rotem Sandstein. Auf der Karte symbolisch hinter dem Hafenbecken.');
-    const HOUSES = [[1300, 410, '#f3e6cf', '#b5543c'], [1336, 440, '#e9d8bd', '#8c3b2a'], [1300, 445, '#f0dccd', '#b5543c'], [1372, 442, '#efe1c6', '#7a4a3a'], [1580, 340, '#f3e6cf', '#8c3b2a'], [1535, 345, '#e9d8bd', '#b5543c'], [1410, 448, '#f0dccd', '#8c3b2a'], [1585, 445, '#efe1c6', '#b5543c']];
-    HOUSES.forEach(([x, y, w, r], i) => { if (!nearRoad(x + 14, y + 12, 40)) bld(P, add, x, y, 28, 24, 12 + (i % 3) * 5, w, { roof: [7, r], win: { rows: 2, color: '#7f9db3' } }); });
-    label(1330, 420, 26, 'Mainz');
+    /* Mainz am linken Rand neben dem Start: Dom und Altstadt */
+    const SAND = '#b5603f', D = (x, y) => [x, y];
+    bld(P, add, ...D(62, 694), 108, 34, 20, SAND, { roof: [9, '#4f5a63'], win: { rows: 1, color: '#5a2e22', step: 6 } });   // Langhaus
+    bld(P, add, ...D(100, 672), 30, 76, 22, SAND, { roof: [9, '#4f5a63'], dz: 2 });   // Querhaus
+    bld(P, add, ...D(28, 690), 34, 42, 26, SAND, { roof: [8, '#4f5a63'] });   // Westchor
+    bld(P, add, ...D(35, 698), 20, 26, 22, '#a9583a', { lift: 26, dz: 3, noOcc: true, after: b => { const x = (b.t[0] + b.f[0]) / 2, y = b.t[1] + 2; P.poly([[x - 6, y + 4], [x, y - 14], [x + 6, y + 4]], '#5a6670'); P.poly([[x, y - 14], [x + 6, y + 4], [x, y + 6]], '#46515a'); P.px(x, y - 15, '#d4ac0d'); } });   // großer Westturm
+    bld(P, add, ...D(170, 697), 22, 28, 34, SAND, { dz: 3, after: b => { const x = (b.t[0] + b.f[0]) / 2, y = b.t[1] + 2; P.poly([[x - 5, y + 3], [x, y - 10], [x + 5, y + 3]], '#5a6670'); } });   // Ostturm
+    [[162, 686], [162, 724]].forEach(([x, y]) => bld(P, add, x, y, 8, 8, 30, SAND, { dz: 4, noOcc: true, after: b => { const x0 = (b.t[0] + b.f[0]) / 2; P.poly([[x0 - 3, b.t[1] + 4], [x0, b.t[1] - 6], [x0 + 3, b.t[1] + 4]], '#5a6670'); } }));
+    label(115, 710, 46, 'Mainzer Dom', { bg: '#7a2f1e', border: '#3a140b', color: '#ffe8d6' });
+    hot(25, 670, 195, 750, 60, 'Mainzer Dom', 'Der Hohe Dom St. Martin – Wahrzeichen der Stadt Mainz aus rotem Sandstein.');
+    const HOUSES = [[15, 760, '#f3e6cf', '#b5543c'], [50, 770, '#e9d8bd', '#8c3b2a'], [15, 795, '#f0dccd', '#b5543c'], [205, 700, '#efe1c6', '#7a4a3a'], [215, 735, '#f3e6cf', '#8c3b2a'], [15, 630, '#e9d8bd', '#b5543c'], [50, 640, '#f0dccd', '#8c3b2a'], [15, 600, '#efe1c6', '#b5543c'], [90, 765, '#f3e6cf', '#7a4a3a'], [15, 830, '#e9d8bd', '#8c3b2a']];
+    HOUSES.forEach(([x, y, w, r], i) => { if (!nearRoad(x + 14, y + 12, 36)) bld(P, add, x, y, 28, 24, 12 + (i % 3) * 5, w, { roof: [7, r], win: { rows: 2, color: '#7f9db3' } }); });
+    label(40, 780, 22, 'Mainz');
+
+    /* Freibad am Ruhestand */
+    bld(P, add, 6, 10, 92, 62, 3, '#ece6d6', {
+      flat: true, after: () => {
+        const [bx, by] = proj(16, 18);
+        P.box(bx, by - 3, 11, 9, 0, PX.pal('#3fa7e0'), { flat: true, outline: false });
+        for (let k = 1; k < 4; k++) { const [x0, y0] = proj(16, 18 + k * 11), [x1, y1] = proj(70, 18 + k * 11); P.line(x0, y0 - 3, x1, y1 - 3, '#9fd8f5'); }
+        const [lx, ly] = proj(70, 30); P.rect(lx, ly - 7, 1, 4, '#c9d0d6'); P.rect(lx + 2, ly - 6, 1, 4, '#c9d0d6');
+      }
+    });
+    bld(P, add, 76, 14, 20, 50, 11, '#f3e6cf', { dz: 2, roof: [6, '#2e86c1'], win: { rows: 1, color: '#7f9db3' } });
+    label(45, 20, 18, 'Feierabend am Schwimmbad', { bg: '#8a5a00', border: '#3d2800', color: '#ffe8a8' });
+    hot(6, 10, 98, 72, 14, 'Mainzer Schwimmbad', 'Endlich Zeit für Freibad und Strandkorb – der verdiente Feierabend.');
   }
+
+  const STRANDKORB = [
+    '..ooooooooo..', '.obwbwbwbwbo.', 'obwbwbwbwbwbo', 'obwbwbwbwbwbo', 'oKKKKKKKKKKKo',
+    'oWdddddddddWo', 'oWdddddddddWo', 'oWdddddddddWo', 'oWcccccccccWo', 'oWWWWWWWWWWWo',
+    'oWvWvWvWvWvWo', 'oWWWWWWWWWWWo', 'oWvWvWvWvWvWo', 'ooooooooooooo', '.o.........o.'];
 
   /* ---------- Spielfelder ---------- */
   function fields(P, add) {
@@ -344,12 +362,14 @@
         return;
       }
       if (n.key === 'ziel') {
-        bld(P, add, 14, 22, 54, 44, 14, '#f6ead0', { roof: [10, '#c0392b'], win: { rows: 1, color: '#6d8ca3' } });
-        add(d, () => {
-          P.box(sx, sy - 6, 6, 6, 4, PX.pal(COL.ziel));
-          P.sprite(sx - 4, sy - 22, ['..rrr..', '.rrrrr.', 'rrwrwrr', '...b...', '...b...', '...b...', '...b...', '...b...', '..bbb..'], { r: '#e74c3c', w: '#fff', b: '#6b4a2b' });
+        add(d, () => P.box(sx, sy - 6, 6, 6, 4, PX.pal(COL.ziel)));
+        const [kx, ky] = proj(62, 118);
+        OCC.push([30, 90, 95, 150]);
+        add(62 + 118 + 20, () => {
+          P.diamond(kx, ky, 24, '#e9d59a');
+          P.sprite(kx - 6, ky - 16, STRANDKORB, { o: '#3d2a14', b: '#2e6fb5', w: '#ffffff', K: '#1f3f66', W: '#e8d3a0', v: '#c7a868', d: '#6b4a2b', c: '#d9534f' });
         });
-        LABELS.push([sx, sy - 48, 'Feierabend', { bg: '#8a5a00', border: '#3d2800', color: '#ffe8a8', up: true }]);
+        HOT.push({ box: [kx - 8, ky - 18, kx + 8, ky + 2], title: 'Strandkorb', text: 'Ruhestand: Füße hoch am Mainzer Schwimmbad.' });
         return;
       }
       add(d, () => {
@@ -428,7 +448,7 @@
     for (let dy = -4; dy >= -40; dy -= 4) [0, -18, 18].forEach(dx => down.push([dx, dy]));
     const up = [];
     for (let dy = 0; dy >= -40; dy -= 4) [0, -18, 18].forEach(dx => up.push([dx, dy]));
-    LABELS.forEach(([x, y, t, o]) => put(x, y, t, o, o.up ? up.concat(down) : down));
+    LABELS.forEach(([x, y, t, o]) => put(x, y, t, o, (o.cands || []).concat(o.up ? up.concat(down) : down)));
   }
 
   /* ---------- Bewegte Ebene ---------- */
