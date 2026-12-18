@@ -1,4 +1,4 @@
-/* KI spielend – isometrische Pixelwelt „Ingelheimer Aue“.
+/* Kai unterwegs – isometrische Pixelwelt „Ingelheimer Aue“.
  * Projektion: Brettkoordinaten (1600×1000) → 2:1-Isometrie, Bodenkacheln 32×16 px (40 Brett-Einheiten).
  * Schematisch, nicht maßstäblich. Anlagen nach öffentlichen Angaben (kmw-ag.de, Wikipedia, Stand 12/2026). */
 (function (root) {

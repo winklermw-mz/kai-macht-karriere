@@ -1,4 +1,4 @@
-/* KI spielend – einheitlicher Pixel-Stil für Seitenleiste und Dialoge (überschreibt ui.css/map.css)
+/* Kai unterwegs – einheitlicher Pixel-Stil für Seitenleiste und Dialoge (überschreibt ui.css/map.css)
    Pixelschrift nur für Überschriften, Knöpfe und Beschriftungen; Fließtext bleibt gut lesbar. */
 :root { --px-ink: #0d1b2a; --px-hi: #2f4e6b; --px-font: 'FeierabendPixel', ui-monospace, monospace; }
 

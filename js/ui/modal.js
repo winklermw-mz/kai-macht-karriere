@@ -1,4 +1,4 @@
-/* KI spielend – Dialoge (Karten, Setup, Regeln, Endwertung) auf Basis von <dialog>.
+/* Kai unterwegs – Dialoge (Karten, Setup, Regeln, Endwertung) auf Basis von <dialog>.
    Alle Funktionen liefern ein Promise, das nach dem Schließen mit dem Ergebnis auflöst. */
 (function (root) {
   'use strict';
@@ -248,7 +248,7 @@
         class: 'card-body',
         onsubmit: e => { e.preventDefault(); close(input.value.trim() || 'Du'); }
       },
-        h('h2', { class: 'card-title' }, 'Willkommen bei KI spielend'),
+        h('h2', { class: 'card-title' }, 'Willkommen bei Kai unterwegs'),
         h('p', { class: 'q' }, 'Du beginnst deine Karriere bei der KMW: von der Ausbildung oder dem Studium über Festanstellung, Fachlaufbahn oder Teamleitung, Weiterbildung und große Projekte bis in die Geschäftsleitung und den Ruhestand. Auf jedem Abschnitt begleiten dich Fragen und Probleme rund um KI. Sammle Kompetenz, vermeide Risiko und komm gut in den Feierabend.'),
         h('p', { class: 'q' }, 'An drei Abzweigungen wählst du deine Laufbahn. Jede Wahl gibt dir ein Profil mit Vor- und Nachteilen.'),
         h('label', { class: 'field-label', for: 'pname' }, 'Wie heißt du?'), input,
@@ -275,7 +275,7 @@
     const legend = Object.keys(LEGEND).map(key => h('li', null, h('span', { class: 'legend-chip', 'aria-hidden': 'true', style: { background: FA.iso.COL[COLK[key] || key] } }),
       h('div', null, h('strong', null, META[key].label), h('br'), LEGEND[key])));
     return info({
-      kind: 'start', sub: 'Spielregeln', title: 'So funktioniert KI spielend',
+      kind: 'start', sub: 'Spielregeln', title: 'So funktioniert Kai unterwegs',
       body: [
         h('ol', { class: 'rules' },
           h('li', null, 'Dreh das Rad (1 bis 10) und zieh entlang des Karrierewegs.'),

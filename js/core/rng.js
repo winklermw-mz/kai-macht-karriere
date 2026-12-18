@@ -1,4 +1,4 @@
-/* KI spielend – Seed-fähiger Zufallsgenerator (mulberry32).
+/* Kai unterwegs – Seed-fähiger Zufallsgenerator (mulberry32).
    Reproduzierbar: gleicher Seed = gleicher Spielverlauf (Tests, Bugreports). */
 (function (root) {
   'use strict';

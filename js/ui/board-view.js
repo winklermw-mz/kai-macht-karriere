@@ -1,4 +1,4 @@
-/* KI spielend – Brettansicht: isometrische Pixelkarte (Canvas) mit Kamera, Seitenleiste mit Drehrad. */
+/* Kai unterwegs – Brettansicht: isometrische Pixelkarte (Canvas) mit Kamera, Seitenleiste mit Drehrad. */
 (function (root) {
   'use strict';
   const FA = root.FA;
@@ -190,17 +190,15 @@
     refs.status = h('p', { class: 'status', 'aria-live': 'polite' });
     refs.result = h('div', { class: 'wheel-result', 'aria-live': 'polite' }, '');
     refs.players = h('ul', { class: 'players', 'aria-live': 'polite' });
-    refs.log = h('ol', { class: 'log', 'aria-label': 'Spielprotokoll' });
     if (opts.debug) {
       refs.force = h('select', { class: 'debug-force', 'aria-label': 'Drehwert erzwingen (Debug)' },
         h('option', { value: '' }, 'Rad: zufällig'),
         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => h('option', { value: n }, 'Rad: ' + n)));
     }
     const side = h('aside', { class: 'side' },
-      h('header', { class: 'brand' }, h('h1', null, 'KI ', h('span', null, 'spielend')), h('p', null, 'Deine Karriere bei den Kraftwerken Mainz-Wiesbaden – und die KI begleitet dich.')),
+      h('header', { class: 'brand' }, h('h1', null, 'Kai ', h('span', null, 'unterwegs')), h('p', null, 'Deine Karriere bei den Kraftwerken Mainz-Wiesbaden – und die KI begleitet dich.')),
       h('div', { class: 'turn' }, refs.turnName, h('div', { class: 'wheel' }, wheel.el), refs.result, h('div', { class: 'roll-row' }, refs.rollBtn, refs.wishBtn), refs.force || null, refs.status),
       refs.players,
-      h('h2', { class: 'log-title' }, 'Protokoll'), refs.log,
       h('footer', { class: 'toolbar' },
         h('button', { class: 'btn ghost', type: 'button', onclick: () => opts.onRules && opts.onRules() }, 'Regeln'),
         h('button', { class: 'btn ghost', type: 'button', onclick: () => opts.onBadges && opts.onBadges() }, 'Abzeichen'),
@@ -244,7 +242,7 @@
     }
 
     function setStatus(t) { refs.status.textContent = t || ''; }
-    function log(t) { refs.log.prepend(h('li', null, t)); while (refs.log.children.length > 8) refs.log.lastChild.remove(); }
+    function log() { /* Protokoll entfällt (Anzeige entfernt); Aufrufe bleiben als Haken bestehen */ }
 
     function waitRoll(canWish) {
       return new Promise(resolve => {

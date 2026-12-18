@@ -1,4 +1,4 @@
-# KI spielend – Karriere-Brettspiel zum KI-Selbststudium (Prototyp)
+# Kai unterwegs – Karriere-Brettspiel zum KI-Selbststudium (Prototyp)
 
 Browserbasiertes Lernspiel für alle Mitarbeitenden der Kraftwerke Mainz-Wiesbaden (KMW).
 Du durchläufst eine KMW-Karriere – Ausbildung oder Studium, Festanstellung, Fachlaufbahn oder Teamleitung,

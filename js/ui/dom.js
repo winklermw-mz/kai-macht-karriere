@@ -1,4 +1,4 @@
-/* KI spielend – kleine DOM-Helfer. Inhalte werden nie per innerHTML eingefügt (Content = reiner Text). */
+/* Kai unterwegs – kleine DOM-Helfer. Inhalte werden nie per innerHTML eingefügt (Content = reiner Text). */
 (function (root) {
   'use strict';
   const FA = (root.FA = root.FA || {});

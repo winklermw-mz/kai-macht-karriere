@@ -13,16 +13,29 @@ for a, b, bits in re.findall(r"(?:'([^']+)'|(\w))\s*:\s*'([01]{15,25})'", block)
 # Ergänzungen nur für die Webfont
 font.update({'"': '101101000000000', '„': '000000000101101', '“': '101101000000000', "'": '010010000000000', ';': '000010000010100',
              '=': '000111000111000', '€': '011100110100011', 'ß': '110101110101110', '%': '101001010100101', '#': '101111101111101', '*': '101010101000000'})
+# Kleinbuchstaben (nur Webfont): Zeilen von oben, x-Höhe 3, 6. Zeile = Unterlänge
+LOWER = {
+    'a': ['000', '000', '011', '101', '011'], 'b': ['100', '100', '110', '101', '110'], 'c': ['000', '000', '011', '100', '011'],
+    'd': ['001', '001', '011', '101', '011'], 'e': ['000', '010', '101', '110', '011'], 'f': ['011', '010', '111', '010', '010'],
+    'g': ['000', '000', '011', '101', '011', '110'], 'h': ['100', '100', '110', '101', '101'], 'i': ['010', '000', '010', '010', '010'],
+    'j': ['001', '000', '001', '001', '001', '110'], 'k': ['100', '100', '101', '110', '101'], 'l': ['110', '010', '010', '010', '011'],
+    'm': ['000', '000', '111', '111', '101'], 'n': ['000', '000', '110', '101', '101'], 'o': ['000', '000', '010', '101', '010'],
+    'p': ['000', '000', '110', '101', '110', '100'], 'q': ['000', '000', '011', '101', '011', '001'], 'r': ['000', '000', '011', '100', '100'],
+    's': ['000', '000', '011', '010', '110'], 't': ['010', '111', '010', '010', '011'], 'u': ['000', '000', '101', '101', '011'],
+    'v': ['000', '000', '101', '101', '010'], 'w': ['000', '000', '101', '111', '111'], 'x': ['000', '000', '101', '010', '101'],
+    'y': ['000', '000', '101', '101', '011', '110'], 'z': ['000', '000', '111', '010', '111'],
+    'ä': ['101', '000', '011', '101', '011'], 'ö': ['101', '000', '010', '101', '010'], 'ü': ['101', '000', '101', '101', '011'],
+    'ß': ['110', '101', '110', '101', '110']
+}
 U, PX, ADV = 700, 100, 400
 order, cmap, glyphs, metrics = ['.notdef', 'space'], {32: 'space', 160: 'space'}, {}, {}
 for name in ('.notdef', 'space'):
     glyphs[name] = TTGlyphPen(None).glyph(); metrics[name] = (ADV, 0)
-for i, (ch, bits) in enumerate(sorted(font.items())):
-    gname = 'g%03d' % i
+def add_glyph(gname, rows):
+    W = len(rows[0])
     pen = TTGlyphPen(None)
-    W = len(bits) // 5
-    for r in range(5):
-        row = bits[r * W:r * W + W]; x = 0
+    for r, row in enumerate(rows):
+        x = 0
         while x < W:
             if row[x] == '1':
                 x1 = x
@@ -33,10 +46,20 @@ for i, (ch, bits) in enumerate(sorted(font.items())):
             else:
                 x += 1
     glyphs[gname] = pen.glyph(); order.append(gname)
-    lsb = min([c for c in range(W) if any(bits[r * W + c] == '1' for r in range(5))] or [0]) * PX
+    lsb = min([c for c in range(W) if any(row[c] == '1' for row in rows)] or [0]) * PX
     metrics[gname] = ((W + 1) * PX, lsb)
+
+for i, (ch, bits) in enumerate(sorted(font.items())):
+    W = len(bits) // 5
+    gname = 'g%03d' % i
+    add_glyph(gname, [bits[r * W:r * W + W] for r in range(5)])
     for c in {ch, ch.lower()}:
         if len(c) == 1: cmap[ord(c)] = gname
+USE_LOWER = False   # 3x5-Kleinbuchstaben sind schlecht lesbar; Kleinschreibung wird per Kapitälchen (CSS/JS) gelöst
+for i, (ch, rows) in enumerate(sorted(LOWER.items()) if USE_LOWER else []):
+    gname = 'l%03d' % i
+    add_glyph(gname, rows)
+    cmap[ord(ch)] = gname
 cmap[ord('–')] = cmap[ord('-')]
 fb = FontBuilder(U, isTTF=True)
 fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(glyphs); fb.setupHorizontalMetrics(metrics)

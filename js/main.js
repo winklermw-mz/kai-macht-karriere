@@ -1,4 +1,4 @@
-/* KI spielend – Spielablauf (verbindet Engine und Oberfläche).
+/* Kai unterwegs – Spielablauf (verbindet Engine und Oberfläche).
    URL-Parameter für die Entwicklung:  ?seed=123  (reproduzierbar)   ?debug  (Drehwert erzwingen) */
 (function (root) {
   'use strict';
