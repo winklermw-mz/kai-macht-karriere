@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('path');
 
 const root = path.join(__dirname, '..', 'js');
-['core/rng.js', 'core/board-def.js', 'core/engine.js',
+['core/rng.js', 'core/board-def.js', 'core/engine.js', 'core/badges.js',
  'content/fragen-allgemein.js', 'content/fragen-strategie.js', 'content/szenarien.js', 'content/praxis-ereignisse.js',
  'content/karriere-fragen.js', 'content/karriere-szenarien.js'].forEach(f => require(path.join(root, f)));
 
@@ -328,6 +328,70 @@ test('Profil Projekte: Infrastruktur +2/+2, Digital zählt Teilerfolg, Portfolio
   assert.equal(E.finish(f, fp).portfolio, E.PORTFOLIO_BONUS);
 });
 
+/* ---------- Ereignisse mit Wahl, Kompetenz-Börse, Abzeichen ---------- */
+
+test('Ereignis mit Wahl: gewählte Variante wirkt, Bewegung inklusive', () => {
+  const s = newGame(); const p = s.players[0];
+  const card = s.cards.find(c => c.id === 'KE-007');
+  assert.ok(Array.isArray(card.wahl) && card.wahl.length === 3);
+  assert.equal(E.applyEvent(s, p, card, 0).dk, 2);
+  assert.equal(E.applyEvent(s, p, card, 1).dr, 3);
+  assert.equal(p.eventsChosen, 2);
+  const ab = s.cards.find(c => c.id === 'KE-016');
+  place(p, 'P13');
+  const r = E.applyEvent(s, p, ab, 1);
+  assert.equal(r.move.path.length, 2);
+  assert.ok(s.cards.filter(c => c.typ === 'ereignis' && c.wahl).length >= 8);
+});
+
+test('Kompetenz-Börse: Kauf kostet Kompetenz, nur einmal, nur mit genug K', () => {
+  const s = newGame(); const p = s.players[0];
+  assert.equal(E.buyPerk(s, p, 'netzwerk').ok, false);
+  p.k = 5;
+  assert.equal(E.buyPerk(s, p, 'netzwerk').ok, true);
+  assert.equal(p.k, 3);
+  assert.equal(E.buyPerk(s, p, 'netzwerk').ok, false);
+  place(p, 'q');
+  assert.equal(E.resolveField(s, p).dk, 2);
+});
+
+test('Mentor fängt Risiko ab; Wunschzahl einmal je Phase; KI-Assistent blendet zwei falsche aus', () => {
+  const s = newGame(); const p = s.players[0]; p.k = 20;
+  E.buyPerk(s, p, 'mentor');
+  E.applyEvent(s, p, { effekt: { r: 2 } });
+  assert.equal(p.r, 0); assert.equal(p.shield, 1);
+  E.applyEvent(s, p, { effekt: { r: 2 } });
+  assert.equal(p.r, 1); assert.equal(p.absorbed, 3);
+  E.buyPerk(s, p, 'wunsch'); p.phase = 'festanstellung';
+  assert.equal(E.canWish(p), true);
+  assert.equal(E.useWish(s, p, 7), 7);
+  assert.equal(E.canWish(p), false);
+  p.phase = 'weiterbildung';
+  assert.equal(E.canWish(p), true);
+  E.buyPerk(s, p, 'assistent');
+  const q = s.cards.find(c => c.id === 'AW-004');
+  const hide = E.useJoker(s, p, q);
+  assert.equal(hide.length, 2); assert.ok(!hide.includes(q.korrekt));
+  E.useJoker(s, p, q); assert.equal(E.jokersLeft(p), 0); assert.deepEqual(E.useJoker(s, p, q), []);
+});
+
+test('Abzeichen: Auswertung, Speicherung, über Spiele gesammelt', () => {
+  const store = FA.badges.memoryStore();
+  const s = newGame(); const p = s.players[0];
+  p.tracks = { start: 'ausbildung', karriere: 'experte', projekt: 'infra' };
+  p.projects = ['bhkw', 'motorenkraftwerk', 'batteriespeicher']; p.gatesPassed = ['m1', 'm2', 'm3', 'm4']; p.gateFails = 0; p.r = 1;
+  const a = FA.badges.evaluate(p, { rounds: 15, score: 31 }, store);
+  const ids = a.newly.map(b => b.id);
+  ['erster', 'weste', 'durchmarsch', 'bestform', 'zuegig', 'portfolio'].forEach(id => assert.ok(ids.includes(id), id));
+  assert.ok(!ids.includes('bauherr'));
+  const q = newGame().players[0];
+  q.tracks = { start: 'studium', karriere: 'fuehrung', projekt: 'digital' }; q.projects = ['green-rocks', 'grosswaermepumpe', 'campus']; q.r = 9; q.gateFails = 2;
+  const b = FA.badges.evaluate(q, { rounds: 25, score: 5 }, store);
+  ['praxis-theorie', 'fach-fuehrung', 'allrounder', 'bauherr'].forEach(id => assert.ok(b.newly.map(x => x.id).includes(id), id));
+  assert.ok(!b.newly.map(x => x.id).includes('erster'));
+  assert.equal(b.data.games, 2); assert.equal(b.data.best, 31); assert.equal(b.newBest, false);
+});
+
 /* ---------- Simulation ---------- */
 
 function simulate(seed, names) {
@@ -342,9 +406,9 @@ function simulate(seed, names) {
       else if (enc.kind === 'szenario') E.evaluateScenario(s, p, enc.card, s.rng.int(0, 2));
       else if (enc.kind === 'praxis') E.evaluatePractice(s, p, enc.card, s.rng.int(0, enc.card.checkliste.length));
       else if (enc.kind === 'projekt') E.evaluateProject(s, p, enc.card, s.rng.int(0, 2));
-      else if (enc.kind === 'gate') E.resolveGate(s, p, enc.gate, enc.cards.map(() => s.rng.next() < 0.6));
+      else if (enc.kind === 'gate') { const g = E.resolveGate(s, p, enc.gate, enc.cards.map(() => s.rng.next() < 0.6)); if (g.passed) E.buyPerk(s, p, Object.keys(E.PERKS)[s.rng.int(0, 3)]); }
       else if (enc.kind === 'ereignis') {
-        const ev = E.applyEvent(s, p, enc.card);
+        const ev = E.applyEvent(s, p, enc.card, enc.card.wahl ? s.rng.int(0, enc.card.wahl.length - 1) : 0);
         if (E.nodeOf(p).key === 'ziel') E.finish(s, p);
         else if (ev.move && ev.move.gate) doEnc(E.resolveField(s, p));
       }

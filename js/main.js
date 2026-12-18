@@ -28,6 +28,12 @@
     visual[p.id] = p.node;
   }
 
+  /** KI-Assistent für eine Frage (falls gekauft und noch verfügbar). */
+  function joker(p, card) {
+    const left = E.jokersLeft(p);
+    return left ? { left, use: () => { const hide = E.useJoker(state, p, card); ui.log(p.name + ' fragt den KI-Assistenten'); ui.render(state, visual); return hide; } } : null;
+  }
+
   /* ---------- Meilenstein-Test ---------- */
   async function runGate(p, enc) {
     const results = [];
@@ -37,7 +43,7 @@
       const r = await M.question({
         card, kind: 'gate', order,
         sub: enc.gate.titel + ' · ' + enc.gate.untertitel + ' · Frage ' + (i + 1) + '/' + enc.cards.length,
-        evaluate: c => E.evaluateQuestion(state, p, card, c)
+        evaluate: c => E.evaluateQuestion(state, p, card, c), joker: joker(p, card)
       });
       results.push(r.correct);
       ui.render(state, visual);
@@ -50,6 +56,13 @@
       if (!reducedMotion()) await sleep(1400);
       await M.info({ kind: 'gate', sub: enc.gate.titel, title: 'Meilenstein geschafft! 🚩',
         body: text(res.correctCount + ' von ' + res.total + ' Fragen richtig. Bonus: +' + res.bonus + ' Kompetenz. ' + enc.gate.untertitel + ': erreicht!'), button: 'Weiter' });
+      if (enc.gate.id !== 'm4') {
+        await M.shop({ p, perks: E.PERKS, sub: enc.gate.titel, buy: id => {
+          const r = E.buyPerk(state, p, id);
+          if (r.ok) { ui.log(p.name + ' investiert ' + r.cost + ' K: ' + E.PERKS[id].label); ui.render(state, visual); }
+          return r;
+        } });
+      }
     } else {
       ui.log(p.name + ' fällt durch ' + enc.gate.titel + ' – Wiederholung');
       await M.info({ kind: 'gate', sub: enc.gate.titel, title: 'Noch nicht bestanden',
@@ -64,7 +77,7 @@
         const card = enc.card;
         const kind = card.thema === 'strategie' ? 'strategie' : 'wissen';
         const order = E.shuffledOrder(state, card.optionen.length);
-        const r = await M.question({ card, kind, order, sub: p.name + ' · ' + B.PHASES[p.phase].label, evaluate: c => E.evaluateQuestion(state, p, card, c) });
+        const r = await M.question({ card, kind, order, sub: p.name + ' · ' + B.PHASES[p.phase].label, evaluate: c => E.evaluateQuestion(state, p, card, c), joker: joker(p, card) });
         ui.log(p.name + ': ' + (r.correct ? 'richtig' : 'falsch') + (r.dk ? ' (' + fmt(r) + ')' : ''));
         break;
       }
@@ -89,8 +102,13 @@
         ui.log(p.name + ': Zahltag (+' + enc.dk + ' K)');
         break;
       case 'ereignis': {
-        const res = E.applyEvent(state, p, enc.card);
-        await M.event({ card: enc.card, effekt: { k: res.dk, r: res.dr, skip: res.skip, move: res.move ? (res.move.path.length * Math.sign(enc.card.effekt.move)) : 0 } });
+        let res;
+        if (enc.card.wahl) {
+          res = await M.eventChoice({ card: enc.card, sub: p.name + ' · ' + B.PHASES[p.phase].label, evaluate: i => E.applyEvent(state, p, enc.card, i) });
+        } else {
+          res = E.applyEvent(state, p, enc.card);
+          await M.event({ card: enc.card, effekt: { k: res.dk, r: res.dr, skip: res.skip, move: res.move ? (res.move.path.length * Math.sign(enc.card.effekt.move)) : 0 } });
+        }
         ui.log(p.name + ': Lebensereignis „' + enc.card.titel + '"');
         ui.render(state, visual);
         if (res.move) {
@@ -159,9 +177,14 @@
       await runGate(p, t);
     } else {
       ui.setStatus(p.name + ', du bist dran.');
-      const forced = await ui.waitRoll();
+      const forced = await ui.waitRoll(E.canWish(p));
       ui.setStatus('');
-      const value = forced || E.spin(state);
+      let value;
+      if (forced === 'wish') {
+        value = E.useWish(state, p, await M.pickNumber());
+        ui.log(p.name + ' nutzt die Wunschzahl');
+        ui.render(state, visual);
+      } else value = forced || E.spin(state);
       await ui.animateWheel(value);
       ui.log(p.name + ' dreht ' + value);
       await moveWithChoices(p, value);
@@ -175,6 +198,7 @@
     ui = FA.ui.createUI(document.getElementById('app'), {
       debug: params.has('debug'),
       onRules: () => M.rules(),
+      onBadges: () => M.badges(),
       onNew: () => { if (window.confirm('Neues Spiel starten? Der aktuelle Spielstand geht verloren.')) location.reload(); }
     });
     const name = await M.setup();
@@ -187,7 +211,10 @@
     while (state.phase !== 'DONE') await playTurn();
 
     ui.render(state, visual);
-    await M.end(state.players[0], E.score, state.round);
+    const pl = state.players[0];
+    const award = FA.badges.evaluate(pl, { rounds: state.round, score: E.score(pl) });
+    award.newly.forEach(b => ui.log('Abzeichen: ' + b.titel));
+    await M.end(pl, E.score, state.round, award);
     location.reload();
   }
 

@@ -83,24 +83,41 @@
     { id: 'KE-004', typ: 'ereignis', phase: 'festanstellung', dummy: false, tags: ['leben'], titel: 'Hochzeit',
       text: 'Du heiratest. Kolleginnen und Kollegen feiern mit, und das Netzwerk im Betrieb wächst.', effekt: { k: 1 } },
     { id: 'KE-005', typ: 'ereignis', phase: 'festanstellung', dummy: false, tags: ['leben'], titel: 'Eigenheim',
-      text: 'Ihr kauft ein Haus. Renovierung und Umzug kosten Zeit und Kraft: eine Runde Pause.', effekt: { skip: 1 } },
+      text: 'Ihr kauft ein Haus. Die Renovierung steht an. Wie gehst du es an?',
+      wahl: [
+        { text: 'Urlaub nehmen und selbst renovieren', effekt: { skip: 1, k: 1 }, feedback: 'Eine Runde Pause, aber du kommst erholt und stolz zurück.' },
+        { text: 'Handwerker beauftragen und nebenbei voll weiterarbeiten', effekt: { r: 1 }, feedback: 'Es läuft weiter, aber Stress macht fehleranfällig: +1 Risiko.' }] },
     { id: 'KE-006', typ: 'ereignis', phase: 'festanstellung', dummy: false, tags: ['leben', 'wissen'], titel: 'Nachwuchs',
-      text: 'Ein Kind wird geboren. In der Elternzeit sicherst du dein Wissen für die Vertretung: dein Team arbeitet mit deiner Dokumentation weiter.', effekt: { k: 1, skip: 1 } },
-    { id: 'KE-007', typ: 'ereignis', phase: 'fuehrung', dummy: false, tags: ['malus'], titel: 'Deepfake-Anruf',
-      text: 'Eine täuschend echte Stimme „deines Vorstands" fordert eine eilige Überweisung. Du fällst fast darauf herein.', effekt: { r: 1 } },
+      text: 'Ein Kind wird geboren. Wie planst du die Zeit danach?',
+      wahl: [
+        { text: 'Elternzeit nehmen und vorher dein Wissen für die Vertretung dokumentieren', effekt: { skip: 1, k: 2 }, feedback: 'Dein Team arbeitet mit deiner Dokumentation weiter – gute Wissenssicherung.' },
+        { text: 'Kurz pausieren, Übergabe „läuft schon irgendwie"', effekt: { r: 1 }, feedback: 'Ohne Übergabe fehlen Informationen: +1 Risiko.' }] },
+    { id: 'KE-007', typ: 'ereignis', phase: 'fuehrung', dummy: false, tags: ['malus', 'sicherheit'], titel: 'Deepfake-Anruf',
+      text: 'Eine täuschend echte Stimme „deines Vorstands" fordert eine eilige Überweisung. Was tust du?',
+      wahl: [
+        { text: 'Über die bekannte Nummer zurückrufen und Vier-Augen-Prinzip einhalten', effekt: { k: 2 }, feedback: 'Richtig: Stimmen lassen sich per KI fälschen. Rückruf über bekannte Kanäle schützt.' },
+        { text: 'Sofort freigeben – der Vorstand klingt dringend', effekt: { r: 3 }, feedback: 'Klassischer CEO-Fraud mit KI-Stimme: +3 Risiko.' },
+        { text: 'Auflegen und die Sache vergessen', effekt: { r: 1 }, feedback: 'Besser als zahlen, aber der Vorfall gehört an die IT-Sicherheit gemeldet.' }] },
     { id: 'KE-008', typ: 'ereignis', phase: 'fuehrung', dummy: false, tags: ['bonus'], titel: 'Führungskräfteforum',
       text: 'Beim Austausch mit anderen Teamleitungen nimmst du gute Praxis zur KI-Einführung mit.', effekt: { k: 2 } },
     { id: 'KE-009', typ: 'ereignis', phase: 'projekt', dummy: false, tags: ['bonus'], titel: 'Rückenwind vom Vorstand',
       text: 'Dein Projekt wird als Leuchtturm gefeiert. Du ziehst zwei Felder vor.', effekt: { move: 2 } },
     { id: 'KE-010', typ: 'ereignis', phase: 'mentoring', dummy: false, tags: ['leben'], titel: 'Enkelkind',
-      text: 'Die Familie wächst. Beim Vorlesen merkst du, was dir wirklich wichtig ist, und gehst es etwas ruhiger an.', effekt: { skip: 1 } },
+      text: 'Die Familie wächst. Wie verteilst du deine Zeit?',
+      wahl: [
+        { text: 'Kürzer treten und Zeit mit der Familie verbringen', effekt: { skip: 1, k: 1 }, feedback: 'Eine Runde Pause, dafür neue Gelassenheit.' },
+        { text: 'Weiter mit vollem Einsatz', effekt: {}, feedback: 'Auch gut – du bleibst am Ball.' }] },
     { id: 'KE-011', typ: 'ereignis', phase: 'mentoring', dummy: false, tags: ['bonus'], titel: 'Mentoring',
       text: 'Du gibst dein Wissen an die Azubis weiter. Das Team dankt es dir.', effekt: { k: 2 } },
 
     { id: 'KE-012', typ: 'ereignis', phase: 'weiterbildung', dummy: false, tags: ['bonus'], titel: 'Weiterbildung bestanden',
       text: 'Berufsbegleitend hast du deinen Abschluss geschafft – mit KI als Lernpartner, aber eigenem Kopf. Glückwunsch!', effekt: { k: 2 } },
-    { id: 'KE-013', typ: 'ereignis', phase: 'weiterbildung', dummy: false, tags: ['leben'], titel: 'Prüfungsstress',
-      text: 'Abendkurs, Projekt und Familie gleichzeitig: Du nimmst dir eine Runde Auszeit.', effekt: { skip: 1 } },
+    { id: 'KE-013', typ: 'ereignis', phase: 'weiterbildung', dummy: false, tags: ['leben', 'lernen'], titel: 'Prüfungsstress',
+      text: 'Abendkurs, Projekt und Familie gleichzeitig. Die Klausur naht.',
+      wahl: [
+        { text: 'Eine Runde Auszeit nehmen', effekt: { skip: 1 }, feedback: 'Durchatmen hilft.' },
+        { text: 'Mit einem KI-Tool einen Lernplan erstellen und Übungsfragen generieren – Antworten gegenprüfen', effekt: { k: 1 }, feedback: 'Sinnvoller KI-Einsatz: strukturiert lernen, Ergebnisse prüfen.' },
+        { text: 'Die Hausarbeit komplett von der KI schreiben lassen', effekt: { r: 2 }, feedback: 'Täuschung und mögliche Fehler: +2 Risiko.' }] },
     { id: 'KE-014', typ: 'ereignis', phase: 'mentoring', dummy: false, tags: ['bonus'], titel: 'Tandem mit einer Auszubildenden',
       text: 'Sie zeigt dir neue KI-Tools, du zeigst ihr die Anlage. Beide lernen dazu.', effekt: { k: 1 } },
     { id: 'KS-010', typ: 'szenario', thema: 'allgemein', phase: 'weiterbildung', dummy: true, tags: ['lernen', 'qualitaet'],
@@ -110,6 +127,17 @@
         O('KI für Gliederung und Feedback nutzen, Inhalt selbst erarbeiten, Quellen prüfen und die Nutzung offenlegen, wo verlangt.', 2, 0, 'Genau so: KI als Werkzeug, die Leistung bleibt deine.'),
         O('Komplett generieren lassen und abgeben.', 0, 2, 'Riskant: Täuschung, mögliche Fehler und erfundene Quellen.'),
         O('KI grundsätzlich meiden.', 0, 0, 'Geht, aber du verschenkst eine gute Lernhilfe.')] },
+
+    { id: 'KE-015', typ: 'ereignis', phase: 'festanstellung', dummy: false, tags: ['leben'], titel: 'Headhunter am Telefon',
+      text: 'Ein Tech-Konzern wirbt dich ab. Wie reagierst du?',
+      wahl: [
+        { text: 'Bleiben und mit der Führungskraft über Entwicklung sprechen', effekt: { k: 1 }, feedback: 'Du bekommst ein Weiterbildungsangebot. +1 Kompetenz.' },
+        { text: 'Kurz wechseln und nach einem Jahr zurückkommen', effekt: { move: -2, k: 2 }, feedback: 'Neue Erfahrungen, aber du verlierst Zeit: 2 Felder zurück, +2 Kompetenz.' }] },
+    { id: 'KE-016', typ: 'ereignis', phase: 'projekt', dummy: false, tags: ['sicherheit'], titel: 'Die Abkürzung',
+      text: 'Der Terminplan drückt. Ein nicht freigegebenes KI-Planungstool verspricht, Wochen zu sparen.',
+      wahl: [
+        { text: 'Freigabeprozess einhalten und das Tool zur Prüfung einreichen', effekt: { k: 1 }, feedback: 'Langsamer, aber sicher – und vielleicht bald für alle nutzbar.' },
+        { text: 'Einfach nutzen – Hauptsache schneller', effekt: { move: 2, r: 2 }, feedback: 'Du kommst schneller voran, aber Schatten-KI erhöht das Risiko: +2.' }] },
 
     /* ---------- Projekte (Fakten: kmw-ag.de, Stand 18.12.2026) ---------- */
     { id: 'PJ-001', typ: 'projekt', projektId: 'bhkw', thema: 'allgemein', phase: 'projekt', dummy: true, tags: ['projekt'],

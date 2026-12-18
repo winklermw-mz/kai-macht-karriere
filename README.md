@@ -36,6 +36,23 @@ Jede Abzweigung gibt ein Profil, das für den Rest der Karriere gilt (Definition
 
 Alle drei Projekte des gewählten Projektzweigs abgeschlossen: +3 K Portfolio-Bonus im Ruhestand.
 
+## Lebensereignisse mit Wahl
+
+Ereigniskarten können statt `effekt` eine `wahl` mit 2–3 Optionen haben (`{ text, effekt, feedback }`). Die Folgen
+werden erst nach der Entscheidung gezeigt. Beispiele: Deepfake-Anruf, Phishing-Mail, Nachwuchs, Die Abkürzung.
+
+## Kompetenz-Börse
+
+Nach Meilenstein 1–3 lässt sich Kompetenz in Weiterbildungen investieren (je einmal, Definition `PERKS` in der Engine):
+🎯 Wunschzahl (3 K, einmal je Lebensphase die Radzahl wählen) · 🛡️ Mentor (3 K, fängt 3 Risikopunkte ab) ·
+🤝 Netzwerk (2 K, Zahltag +1) · 🤖 KI-Assistent (2 K, zweimal zwei falsche Antworten ausblenden).
+
+## Abzeichen
+
+13 Abzeichen (`js/core/badges.js`), teils über mehrere Spiele (z. B. alle Profile oder alle sechs Projekte).
+Gespeichert nur lokal im Browser (`localStorage`), keine Übertragung. Ansicht über „Abzeichen" in der Seitenleiste.
+Zurücksetzen: Browserdaten der Seite löschen.
+
 ## Optik
 
 Pixelschrift `FeierabendPixel` (aus der 3×5-Kartenschrift, base64 in `css/pixel-font.css`, neu erzeugen mit
@@ -49,7 +66,7 @@ Vögel, Lkw und Leute auf dem Gelände. Alle Animationen ruhen bei „Bewegung r
 ```
 index.html
 css/        theme.css (Tokens) · map.css (Karte, Seitenpanel, Rad) · ui.css (Dialoge, Karten)
-js/core/    rng.js · board-def.js (Graph, Lanes, Gates, Phasen) · engine.js (DOM-frei, testbar)
+js/core/    rng.js · board-def.js (Graph, Lanes, Gates, Phasen) · engine.js (DOM-frei, testbar) · badges.js
 js/content/ fragen-allgemein · fragen-strategie · szenarien · praxis-ereignisse
             karriere-fragen · karriere-szenarien (Lebensereignisse + Projektkarten)
 js/ui/      dom.js · modal.js · pixel.js · iso-world.js (Pixelkarte) · board-view.js

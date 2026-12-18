@@ -185,6 +185,7 @@
     /* --- Seitenleiste --- */
     const wheel = createWheel();
     refs.rollBtn = h('button', { class: 'btn primary roll', type: 'button', disabled: true }, 'Drehen');
+    refs.wishBtn = h('button', { class: 'btn ghost wish', type: 'button', hidden: true, disabled: true, title: 'Einmal je Lebensphase: Zahl selbst bestimmen' }, '🎯 Wunschzahl');
     refs.turnName = h('div', { class: 'turn-name' }, 'Spiel wird vorbereitet …');
     refs.status = h('p', { class: 'status', 'aria-live': 'polite' });
     refs.result = h('div', { class: 'wheel-result', 'aria-live': 'polite' }, '');
@@ -197,11 +198,12 @@
     }
     const side = h('aside', { class: 'side' },
       h('header', { class: 'brand' }, h('h1', null, 'Feierabend ', h('span', null, '4.0')), h('p', null, 'Deine Karriere bei den Kraftwerken Mainz-Wiesbaden – und die KI begleitet dich.')),
-      h('div', { class: 'turn' }, refs.turnName, h('div', { class: 'wheel' }, wheel.el), refs.result, refs.rollBtn, refs.force || null, refs.status),
+      h('div', { class: 'turn' }, refs.turnName, h('div', { class: 'wheel' }, wheel.el), refs.result, h('div', { class: 'roll-row' }, refs.rollBtn, refs.wishBtn), refs.force || null, refs.status),
       refs.players,
       h('h2', { class: 'log-title' }, 'Protokoll'), refs.log,
       h('footer', { class: 'toolbar' },
-        h('button', { class: 'btn ghost', type: 'button', onclick: () => opts.onRules && opts.onRules() }, 'Spielregeln'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => opts.onRules && opts.onRules() }, 'Regeln'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => opts.onBadges && opts.onBadges() }, 'Abzeichen'),
         h('button', { class: 'btn ghost', type: 'button', onclick: () => opts.onNew && opts.onNew() }, 'Neues Spiel')));
 
     mount.append(h('div', { class: 'game' }, wrap, side));
@@ -227,6 +229,11 @@
           p.finished ? 'Feierabend' : B.PHASES[p.phase].label, ' · ', milestones(p),
           ' · ', h('span', { title: 'Abgeschlossene Projekte' }, '🏗️ ' + p.projects.length + (bp.length ? '/' + bp.length : '')),
           p.gatePending ? h('span', { class: 'pending', title: 'Meilenstein-Test wird wiederholt' }, ' ⟳') : null)));
+      refs.wishBtn.hidden = !(p.perks && p.perks.wunsch);
+      const perks = Object.keys(p.perks || {});
+      if (perks.length) refs.players.append(h('li', { class: 'profile perks' },
+        h('span', { class: 'profile-title' }, 'Weiterbildungen'),
+        h('p', null, perks.map(id => E.PERKS[id].icon + ' ' + E.PERKS[id].label + (id === 'mentor' ? ' (' + p.shield + ' Schutz)' : id === 'assistent' ? ' (' + E.jokersLeft(p) + '×)' : id === 'wunsch' ? (E.canWish(p) ? ' (bereit)' : ' (genutzt)') : '')).join(' · '))));
       const prof = E.profile(p);
       refs.players.append(h('li', { class: 'profile' },
         h('span', { class: 'profile-title' }, 'Laufbahn-Profil'),
@@ -239,14 +246,14 @@
     function setStatus(t) { refs.status.textContent = t || ''; }
     function log(t) { refs.log.prepend(h('li', null, t)); while (refs.log.children.length > 8) refs.log.lastChild.remove(); }
 
-    function waitRoll() {
+    function waitRoll(canWish) {
       return new Promise(resolve => {
+        const done = v => { refs.rollBtn.disabled = true; refs.wishBtn.disabled = true; resolve(v); };
         refs.rollBtn.disabled = false;
+        refs.wishBtn.disabled = !canWish;
         refs.rollBtn.focus();
-        refs.rollBtn.onclick = () => {
-          refs.rollBtn.disabled = true;
-          resolve(refs.force && refs.force.value ? Number(refs.force.value) : null);
-        };
+        refs.rollBtn.onclick = () => done(refs.force && refs.force.value ? Number(refs.force.value) : null);
+        refs.wishBtn.onclick = () => done('wish');
       });
     }
 

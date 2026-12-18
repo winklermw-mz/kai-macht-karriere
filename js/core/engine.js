@@ -36,6 +36,16 @@
   };
   const has = (p, t) => !!p.tracks && Object.values(p.tracks).includes(t);
 
+  /* Kompetenz-Börse: nach bestandenen Meilensteinen Kompetenz in Weiterbildungen investieren (je einmal) */
+  const PERKS = {
+    wunsch:    { label: 'Wunschzahl', icon: '🎯', cost: 3, desc: 'Einmal je Lebensphase bestimmst du die Zahl am Rad selbst.' },
+    mentor:    { label: 'Mentor', icon: '🛡️', cost: 3, desc: 'Fängt die nächsten 3 Risikopunkte ab.' },
+    netzwerk:  { label: 'Netzwerk', icon: '🤝', cost: 2, desc: 'Jeder Zahltag bringt +1 Kompetenz extra.' },
+    assistent: { label: 'KI-Assistent', icon: '🤖', cost: 2, desc: 'Zweimal: Bei einer Frage blendet der Assistent zwei falsche Antworten aus.' }
+  };
+  const MENTOR_SHIELD = 3, ASSISTENT_USES = 2;
+  const owns = (p, id) => !!(p.perks && p.perks[id]);
+
   /* ---------- Spielaufbau ---------- */
 
   function createGame(opts) {
@@ -57,7 +67,9 @@
         finished: false, finishOrder: null,
         gatesPassed: [], gatePending: false,
         answered: 0, correct: 0,
-        tracks: {}                    // Laufbahn-Profile: { start, karriere, projekt }
+        tracks: {},                   // Laufbahn-Profile: { start, karriere, projekt }
+        perks: {}, shield: 0, absorbed: 0, // Kompetenz-Börse
+        gateFails: 0, eventsChosen: 0
       })),
       current: 0, round: 1, finishCounter: 0, phase: 'PLAY'
     };
@@ -208,7 +220,7 @@
         return card ? { kind: 'projekt', card } : { kind: 'none' };
       }
       case 'zahltag': {
-        const dk = ZAHLTAG_BONUS + (has(p, 'fuehrung') ? 1 : 0);
+        const dk = ZAHLTAG_BONUS + (has(p, 'fuehrung') ? 1 : 0) + (owns(p, 'netzwerk') ? 1 : 0);
         apply(p, { k: dk });
         return { kind: 'zahltag', dk };
       }
@@ -223,9 +235,13 @@
 
   /* ---------- Auswertung ---------- */
 
+  /** Wendet Kompetenz/Risiko an; der Mentor fängt Risiko ab. Liefert das tatsächlich gebuchte Risiko. */
   function apply(p, d) {
+    let r = d.r || 0;
+    if (r > 0 && p.shield > 0) { const a = Math.min(r, p.shield); p.shield -= a; p.absorbed = (p.absorbed || 0) + a; r -= a; }
     p.k = Math.max(0, p.k + (d.k || 0));
-    p.r = Math.max(0, p.r + (d.r || 0));
+    p.r = Math.max(0, p.r + r);
+    return r;
   }
 
   function evaluateQuestion(state, p, card, choice) {
@@ -234,7 +250,7 @@
     if (correct && has(p, 'studium')) dk += 1;
     if (correct && has(p, 'experte') && card.thema === 'allgemein') dk += 1;
     if (!correct && has(p, 'studium')) dr += 1;
-    apply(p, { k: dk, r: dr });
+    dr = apply(p, { k: dk, r: dr });
     p.answered++;
     if (correct) p.correct++;
     return { correct, dk, dr };
@@ -244,7 +260,7 @@
     const o = card.optionen[idx];
     let dk = o.k || 0, dr = o.r || 0;
     if (has(p, 'fuehrung')) { dk *= 2; if (dr > 0) dr += 1; }
-    apply(p, { k: dk, r: dr });
+    dr = apply(p, { k: dk, r: dr });
     p.answered++;
     return { dk, dr, feedback: o.feedback || '' };
   }
@@ -255,7 +271,7 @@
     let dk = o.k || 0, dr = o.r || 0;
     if (has(p, 'infra') && o.ergebnis === 'erfolg') dk += 2;
     if (has(p, 'infra') && o.ergebnis === 'fehl') dr += 2;
-    apply(p, { k: dk, r: dr });
+    dr = apply(p, { k: dk, r: dr });
     p.answered++;
     const done = o.ergebnis === 'erfolg' || (o.ergebnis === 'teil' && has(p, 'digital'));
     if (done && !p.projects.includes(card.projektId)) p.projects.push(card.projektId);
@@ -269,12 +285,41 @@
     return { dk, dr: 0 };
   }
 
-  function applyEvent(state, p, card) {
-    const e = card.effekt || {};
-    apply(p, e);
+  /** Lebensereignis. Bei Karten mit `wahl` bestimmt choice die gewählte Variante. */
+  function applyEvent(state, p, card, choice) {
+    const opt = card.wahl ? card.wahl[choice || 0] : null;
+    const e = (opt ? opt.effekt : card.effekt) || {};
+    if (opt) p.eventsChosen = (p.eventsChosen || 0) + 1;
+    const dr = apply(p, e);
     if (e.skip) p.skip += e.skip;
     const mv = e.move ? moveSimple(state, p, e.move) : null;
-    return { dk: e.k || 0, dr: e.r || 0, skip: e.skip || 0, move: mv };
+    return { dk: e.k || 0, dr, skip: e.skip || 0, move: mv, feedback: opt ? opt.feedback || '' : '' };
+  }
+
+  /* ---------- Kompetenz-Börse ---------- */
+  function buyPerk(state, p, id) {
+    const def = PERKS[id];
+    if (!def) return { ok: false, reason: 'unbekannt' };
+    if (owns(p, id)) return { ok: false, reason: 'schon gekauft' };
+    if (p.k < def.cost) return { ok: false, reason: 'zu wenig Kompetenz' };
+    p.k -= def.cost;
+    p.perks[id] = { uses: id === 'assistent' ? ASSISTENT_USES : null, phasesUsed: [] };
+    if (id === 'mentor') p.shield += MENTOR_SHIELD;
+    return { ok: true, cost: def.cost };
+  }
+  const canWish = p => owns(p, 'wunsch') && !p.perks.wunsch.phasesUsed.includes(p.phase);
+  function useWish(state, p, value) {
+    if (!canWish(p)) throw new Error('Wunschzahl nicht verfügbar');
+    p.perks.wunsch.phasesUsed.push(p.phase);
+    return Math.max(1, Math.min(SPIN_MAX, value | 0));
+  }
+  const jokersLeft = p => owns(p, 'assistent') ? p.perks.assistent.uses : 0;
+  /** KI-Assistent: liefert zwei falsche Antwortindizes zum Ausblenden. */
+  function useJoker(state, p, card) {
+    if (!jokersLeft(p)) return [];
+    p.perks.assistent.uses--;
+    const wrong = card.optionen.map((_, i) => i).filter(i => i !== card.korrekt);
+    return state.rng.shuffle(wrong).slice(0, 2);
   }
 
   function resolveGate(state, p, gate, results) {
@@ -286,6 +331,7 @@
       apply(p, { k: GATE_PASS_BONUS });
     } else {
       p.gatePending = true;
+      p.gateFails = (p.gateFails || 0) + 1;
     }
     return { passed, correctCount, total: results.length, bonus: passed ? GATE_PASS_BONUS : 0 };
   }
@@ -315,7 +361,7 @@
   }
 
   FA.engine = {
-    TRACKS, PORTFOLIO_BONUS, profile, branchProjects, PLAYER_COLORS, FINISH_BONUS, GATE_PASS_BONUS, GATE_QUESTIONS, GATE_MIN_CORRECT, SPIN_MAX,
+    TRACKS, PORTFOLIO_BONUS, PERKS, buyPerk, canWish, useWish, jokersLeft, useJoker, profile, branchProjects, PLAYER_COLORS, FINISH_BONUS, GATE_PASS_BONUS, GATE_QUESTIONS, GATE_MIN_CORRECT, SPIN_MAX,
     createGame, current, score, nodeOf, draw, drawForPhase, shuffledOrder, spin, options, stepTo, mustStop,
     moveSimple, finish, resolveField, gateEncounter, evaluateQuestion, evaluateScenario,
     evaluateProject, evaluatePractice, applyEvent, resolveGate, beginTurn, endTurn, ranking

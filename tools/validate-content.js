@@ -60,11 +60,18 @@ function validate(cards, board) {
         break;
       case 'ereignis':
         if (!nonEmpty(c.titel) || !nonEmpty(c.text)) err(c, 'titel/text fehlt');
-        if (!c.effekt || typeof c.effekt !== 'object') err(c, 'effekt fehlt');
-        else for (const k of Object.keys(c.effekt)) {
-          if (!['k', 'r', 'move', 'skip'].includes(k)) err(c, 'unbekannter effekt-Schlüssel: ' + k);
-          else if (!Number.isInteger(c.effekt[k])) err(c, 'effekt.' + k + ' muss ganze Zahl sein');
-        }
+        const checkEff = (e, where) => {
+          if (!e || typeof e !== 'object') return err(c, where + ' fehlt');
+          for (const k of Object.keys(e)) {
+            if (!['k', 'r', 'move', 'skip'].includes(k)) err(c, 'unbekannter ' + where + '-Schlüssel: ' + k);
+            else if (!Number.isInteger(e[k])) err(c, where + '.' + k + ' muss ganze Zahl sein');
+          }
+        };
+        if (c.wahl) {
+          if (!Array.isArray(c.wahl) || c.wahl.length < 2 || c.wahl.length > 3) err(c, 'wahl: 2 bis 3 Optionen');
+          else c.wahl.forEach((o, i) => { if (!nonEmpty(o.text)) err(c, 'wahl[' + i + '].text fehlt'); checkEff(o.effekt, 'wahl[' + i + '].effekt'); });
+          if (c.effekt) err(c, 'entweder effekt oder wahl, nicht beides');
+        } else checkEff(c.effekt, 'effekt');
         break;
       case 'projekt':
         if (!nonEmpty(c.projektId) || !nonEmpty(c.titel) || !nonEmpty(c.quelle)) err(c, 'projektId/titel/quelle fehlt');

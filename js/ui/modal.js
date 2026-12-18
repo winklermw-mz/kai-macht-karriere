@@ -56,7 +56,7 @@
   /* ---------- Karten ---------- */
 
   /** Wissens-/Strategiefrage. evaluate(originalIndex) -> {correct, dk}. Resolve: Ergebnis von evaluate. */
-  function question({ card, kind, sub, order, evaluate }) {
+  function question({ card, kind, sub, order, evaluate, joker }) {
     return show(close => {
       let answered = false;
       let result = null;
@@ -79,16 +79,25 @@
               h('p', { class: 'verdict ' + (result.correct ? 'ok' : 'no') }, result.correct ? 'Richtig!' : 'Leider falsch.'),
               result.correct ? null : h('p', null, 'Richtig wäre: ', h('strong', null, card.optionen[card.korrekt])),
               card.erklaerung ? h('p', { class: 'expl' }, card.erklaerung) : null,
-              chips({ k: result.dk }));
+              chips({ k: result.dk, r: result.dr }));
+            if (jbtn) jbtn.disabled = true;
             next.hidden = false;
             next.focus();
           }
         }, h('span', { class: 'letter', 'aria-hidden': 'true' }, 'ABCD'[pos]), h('span', { class: 'otext' }, card.optionen[orig])));
       });
+      const jbtn = joker && joker.left > 0 ? h('button', {
+        class: 'btn ghost joker', type: 'button', title: 'Blendet zwei falsche Antworten aus',
+        onclick: () => {
+          const hide = joker.use();
+          [...list.children].forEach((b, i) => { if (hide.includes(order[i])) { b.disabled = true; b.classList.add('struck'); } });
+          jbtn.disabled = true; jbtn.textContent = '🤖 Assistent hat geholfen';
+        }
+      }, '🤖 KI-Assistent (' + joker.left + '×)') : null;
       return h('div', { class: 'card' },
         head(kind, sub, card),
         h('div', { class: 'card-body' },
-          h('p', { class: 'q' }, card.text), list, fb, h('div', { class: 'actions' }, next)));
+          h('p', { class: 'q' }, card.text), list, fb, h('div', { class: 'actions' }, jbtn, next)));
     });
   }
 
@@ -254,7 +263,7 @@
     strategie: 'Frage zur KI-Strategie bei KMW: Regeln, Entwicklungsschritte, Ansprechpartner.',
     szenario: 'Berufssituation mit drei Optionen. Jede Option wirkt auf Kompetenz und Risiko.',
     praxis: 'Kleine Aufgabe mit Checkliste und ehrlicher Selbsteinschätzung (bis zu 2 Kompetenz).',
-    ereignis: 'Lebensereignis wie im Original: Hochzeit, Eigenheim, Nachwuchs, Glück und Pech. Bonus, Malus, vor/zurück oder aussetzen.',
+    ereignis: 'Lebensereignis wie im Original: Hochzeit, Eigenheim, Nachwuchs, Glück und Pech. Bei vielen entscheidest du selbst – die Folgen zeigen sich danach.',
     projekt: 'Ein echtes KMW-Bauvorhaben mit KI-Herausforderung. Gute Entscheidung = Projekt abgeschlossen (Projektkarte). Die Nummer auf dem Feld steht auch am Gebäude.',
     zahltag: 'Zahltag: Dein Know-how zahlt sich aus (+1 Kompetenz).',
     gate: 'Pflicht-Stopp (Abschluss, Festanstellung, Karrieresprung, Wissensübergabe vor dem Ruhestand) mit 2 Fragen. Mindestens 1 richtig, sonst Wiederholung im nächsten Zug.',
@@ -274,6 +283,8 @@
           h('li', null, 'Das Zielfeld bestimmt, was passiert (siehe unten). Die Wegfarbe zeigt die Lebensphase.'),
           h('li', null, 'Gewertet wird: Kompetenz minus Risiko.')),
         h('ul', { class: 'legend' }, legend),
+        h('h3', { class: 'rules-sub' }, 'Kompetenz-Börse'),
+        h('p', { class: 'muted' }, 'Nach den Meilensteinen 1 bis 3 kannst du Kompetenz in Weiterbildungen investieren: ' + Object.values(FA.engine.PERKS).map(d => d.icon + ' ' + d.label + ' (' + d.cost + ' K)').join(', ') + '.'),
         h('h3', { class: 'rules-sub' }, 'Laufbahn-Profile'),
         h('ul', { class: 'legend profiles' }, Object.values(FA.engine.TRACKS).map(t => h('li', null, h('span', { class: 'legend-ico', 'aria-hidden': 'true' }, t.icon),
           h('div', null, h('strong', null, t.label), h('br'), '＋ ' + t.plus, h('br'), '－ ' + t.minus))))
@@ -282,7 +293,7 @@
     });
   }
 
-  function end(p, score, rounds) {
+  function end(p, score, rounds, award) {
     const quote = p.answered ? Math.round(100 * p.correct / p.answered) : 0;
     const row = (k, v) => h('tr', null, h('th', null, k), h('td', null, v));
     const prof = FA.engine.profile(p);
@@ -295,8 +306,96 @@
           row('Kompetenz', p.k), row('Risiko', p.r), row('Abgeschlossene Projekte', p.projects.length),
           row('Fragen richtig', p.correct + ' von ' + p.answered + ' (' + quote + ' %)'), row('Runden', rounds))),
         prof.length ? h('p', { class: 'q' }, 'Dein Profil: ' + prof.map(t => t.icon + ' ' + t.label).join(' · ')) : null,
+        award && award.newBest && award.data.games > 1 ? h('p', { class: 'verdict ok' }, '🏆 Neue Bestwertung!') : null,
+        award ? h('div', null,
+          h('p', { class: 'field-label' }, award.newly.length ? 'Neue Abzeichen' : 'Abzeichen'),
+          award.newly.length ? h('ul', { class: 'badge-grid' }, award.newly.map(b => badgeTile(b, award.data.unlocked[b.id]))) : h('p', { class: 'hint' }, 'Diesmal kein neues – probier eine andere Laufbahn!'),
+          h('p', { class: 'hint' }, Object.keys(award.data.unlocked).length + ' von ' + FA.badges.LIST.length + ' Abzeichen gesammelt.')) : null,
         h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Neues Spiel')))));
   }
 
-  FA.ui.modal = { show, question, scenario, practice, event, info, choose, projekt, setup, rules, end };
+
+  /** Lebensereignis mit Wahl. evaluate(index) -> {dk, dr, skip, move, feedback}. */
+  function eventChoice({ card, sub, evaluate }) {
+    return show(close => {
+      let result = null;
+      const list = h('div', { class: 'options' });
+      const fb = h('div', { class: 'feedback', 'aria-live': 'polite' });
+      const next = h('button', { class: 'btn primary', type: 'button', hidden: true, onclick: () => close(result) }, 'Weiter');
+      card.wahl.forEach((o, i) => list.append(h('button', {
+        class: 'option', type: 'button',
+        onclick: ev => {
+          if (result) return;
+          result = evaluate(i);
+          [...list.children].forEach(b => { b.disabled = true; });
+          ev.currentTarget.classList.add('chosen');
+          fb.append(result.feedback ? h('p', null, result.feedback) : null,
+            chips({ k: result.dk, r: result.dr, skip: result.skip, move: result.move ? result.move.path.length * Math.sign(o.effekt.move || 0) : 0 }));
+          next.hidden = false; next.focus();
+        }
+      }, h('span', { class: 'letter', 'aria-hidden': 'true' }, 'ABC'[i]), h('span', { class: 'otext' }, o.text))));
+      return h('div', { class: 'card' },
+        head('ereignis', sub || 'Lebensereignis', card),
+        h('div', { class: 'card-body' },
+          h('h2', { class: 'card-title' }, card.titel),
+          h('p', { class: 'q' }, card.text), h('p', { class: 'hint' }, 'Du entscheidest – die Folgen zeigen sich danach.'),
+          list, fb, h('div', { class: 'actions' }, next)));
+    });
+  }
+
+  /** Kompetenz-Börse nach einem Meilenstein. buy(id) -> {ok, reason}. */
+  function shop({ p, perks, buy, sub }) {
+    return show(close => {
+      const kEl = h('strong', null, p.k);
+      const list = h('div', { class: 'options shop' });
+      const render = () => {
+        kEl.textContent = p.k;
+        list.textContent = '';
+        Object.entries(perks).forEach(([id, d]) => {
+          const owned = !!(p.perks && p.perks[id]), afford = p.k >= d.cost;
+          list.append(h('div', { class: 'option shop-item' + (owned ? ' owned' : '') },
+            h('span', { class: 'letter', 'aria-hidden': 'true' }, d.icon),
+            h('span', { class: 'otext' }, h('strong', null, d.label), h('br'), d.desc),
+            owned ? h('span', { class: 'price done' }, '✔ gekauft')
+              : h('button', { class: 'btn primary price', type: 'button', disabled: !afford, title: afford ? 'Kaufen' : 'Zu wenig Kompetenz',
+                onclick: () => { buy(id); render(); } }, d.cost + ' K')));
+        });
+      };
+      render();
+      return h('div', { class: 'card' },
+        head('gate', sub || 'Kompetenz-Börse', null),
+        h('div', { class: 'card-body' },
+          h('h2', { class: 'card-title' }, '💰 Kompetenz-Börse'),
+          h('p', { class: 'q' }, 'Investiere Kompetenz in eine Weiterbildung. Jede gibt es nur einmal. Achtung: Kompetenz zählt auch für die Wertung.'),
+          h('p', { class: 'k-now' }, 'Deine Kompetenz: ', kEl),
+          list,
+          h('div', { class: 'actions' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => close() }, 'Weiter'))));
+    });
+  }
+
+  /** Wunschzahl wählen (1..10). */
+  function pickNumber() {
+    return show(close => h('div', { class: 'card' },
+      head('gate', 'Wunschzahl', null),
+      h('div', { class: 'card-body' },
+        h('h2', { class: 'card-title' }, '🎯 Welche Zahl soll das Rad zeigen?'),
+        h('div', { class: 'numgrid' }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => h('button', { class: 'btn primary', type: 'button', onclick: () => close(n) }, String(n)))),
+        h('p', { class: 'hint' }, 'Einmal je Lebensphase.'))));
+  }
+
+  function badgeTile(b, unlockedOn) {
+    return h('li', { class: 'badge-tile' + (unlockedOn ? ' got' : ''), title: b.text },
+      h('span', { class: 'b-ico', 'aria-hidden': 'true' }, unlockedOn ? b.icon : '🔒'),
+      h('span', { class: 'b-txt' }, h('strong', null, b.titel), h('small', null, b.text + (unlockedOn ? ' · ' + unlockedOn.split('-').reverse().join('.') : ''))));
+  }
+
+  /** Sammlung aller Abzeichen. */
+  function badges() {
+    const d = FA.badges.load(), got = Object.keys(d.unlocked).length;
+    return info({ kind: 'gate', sub: 'Abzeichen', title: '🏅 Deine Abzeichen (' + got + ' von ' + FA.badges.LIST.length + ')',
+      body: [h('p', { class: 'hint' }, 'Gespeichert nur hier im Browser. Gespielte Karrieren: ' + d.games + (d.best != null ? ' · Bestwertung: ' + d.best : '')),
+        h('ul', { class: 'badge-grid' }, FA.badges.LIST.map(b => badgeTile(b, d.unlocked[b.id])))], button: 'Schließen' });
+  }
+
+  FA.ui.modal = { show, question, scenario, practice, event, eventChoice, shop, pickNumber, badges, info, choose, projekt, setup, rules, end };
 })(globalThis);

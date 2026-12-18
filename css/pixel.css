@@ -75,3 +75,25 @@ dialog.modal[open] { animation: pxpop .16s steps(3) both; }
 
 /* Karte: Himmel folgt dem Tageslauf */
 .map-wrap.iso { background: linear-gradient(var(--sky-a, #7cc6ec) 0%, var(--sky-b, #e4f5fc) 100%); transition: background 1.5s; }
+
+/* Kompetenz-Börse, Wunschzahl, Joker, Abzeichen */
+.roll-row { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; }
+.btn.wish { font-size: 12px; }
+.option.struck { opacity: .35 !important; text-decoration: line-through; }
+.joker { margin-right: auto; }
+.shop-item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .7rem; cursor: default; }
+.shop-item.owned { opacity: .7; }
+.shop-item .letter { background: #1d3d5b; font-size: 1.1rem; font-family: inherit; }
+.shop-item .price { white-space: nowrap; }
+.shop-item .price.done { color: var(--ok); font-weight: 700; }
+.k-now { margin: 0; font-size: 1.05rem; }
+.k-now strong { color: var(--accent); }
+.numgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; }
+.numgrid .btn { font-size: 21px; padding: .5em 0; }
+.badge-grid { list-style: none; margin: .3rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .5rem; }
+.badge-tile { display: grid; grid-template-columns: 2.4rem 1fr; gap: .55rem; align-items: center; padding: .45rem .55rem; border: 3px solid var(--px-ink); background: #1a3550; opacity: .55; }
+.badge-tile.got { opacity: 1; background: #24445f; box-shadow: inset 0 0 0 2px #ffd166; }
+.badge-tile .b-ico { font-size: 1.6rem; text-align: center; }
+.badge-tile .b-txt { display: grid; }
+.badge-tile small { color: var(--muted); font-size: .78rem; line-height: 1.25; }
+.toolbar { flex-wrap: wrap; }
