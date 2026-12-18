@@ -1,0 +1,273 @@
+/* Feierabend 4.0 – Spiel-Engine (ohne DOM, komplett testbar)
+
+   Ablauf eines Zuges (orchestriert vom UI):
+     beginTurn -> spin -> [options -> stepTo]* -> resolveField -> evaluateXxx / applyEvent -> endTurn
+   Das Brett ist ein Graph (FA.board.nodes). Wer auf einem Knoten mit mehreren Nachfolgern
+   weiterzieht, wählt die Abzweigung (UI fragt, Engine führt nur aus). */
+(function (root) {
+  'use strict';
+
+  const FA = (root.FA = root.FA || {});
+  const B = FA.board;
+
+  const PLAYER_COLORS = ['#ffd166', '#4cc9f0', '#f78fb3', '#95e06c'];
+  const FINISH_BONUS = [3, 2, 1];   // Kompetenzbonus für Platz 1, 2, 3 im Ruhestand
+  const GATE_PASS_BONUS = 1;
+  const GATE_QUESTIONS = 2;
+  const GATE_MIN_CORRECT = 1;
+  const SPIN_MAX = 10;              // Drehrad 1..10 wie im Original
+  const ZAHLTAG_BONUS = 1;
+
+  /* ---------- Spielaufbau ---------- */
+
+  function createGame(opts) {
+    opts = opts || {};
+    const names = (opts.names && opts.names.length ? opts.names : ['Spieler 1']).slice(0, 4);
+    const seed = (opts.seed == null || Number.isNaN(opts.seed)) ? (Date.now() & 0x7fffffff) : opts.seed;
+    return {
+      seed,
+      rng: FA.createRng(seed),
+      cards: (opts.content || FA.content || []).slice(),
+      queues: {},
+      players: names.map((name, id) => ({
+        id,
+        name: String(name).trim() || ('Spieler ' + (id + 1)),
+        color: PLAYER_COLORS[id],
+        node: B.START, phase: 'start', history: [],
+        k: 0, r: 0, skip: 0,
+        projects: [],                 // abgeschlossene Projekte (projektId)
+        finished: false, finishOrder: null,
+        gatesPassed: [], gatePending: false,
+        answered: 0, correct: 0
+      })),
+      current: 0, round: 1, finishCounter: 0, phase: 'PLAY'
+    };
+  }
+
+  const current = state => state.players[state.current];
+  const score = p => p.k - p.r;
+  const nodeOf = p => B.nodes[p.node];
+
+  /* ---------- Kartenstapel ---------- */
+
+  const generic = c => !c.phase || c.phase === 'alle';
+
+  /** Zieht eine Karte (gefiltert). refill=false: nur ungezogene Karten, sonst null. */
+  function draw(state, typ, filter, refill) {
+    const all = state.cards.filter(c => c.typ === typ);
+    let q = state.queues[typ];
+    if (!q) q = state.queues[typ] = state.rng.shuffle(all);
+    let idx = q.findIndex(c => !filter || filter(c));
+    if (idx < 0) {
+      if (refill === false) return null;
+      const used = all.filter(c => !q.includes(c));
+      q = state.queues[typ] = q.concat(state.rng.shuffle(used));
+      idx = q.findIndex(c => !filter || filter(c));
+      if (idx < 0) return null;
+    }
+    return q.splice(idx, 1)[0];
+  }
+
+  /** Bevorzugt Karten der aktuellen Lebensphase, sonst allgemeine Karten. */
+  function drawForPhase(state, typ, base, phase) {
+    base = base || (() => true);
+    return draw(state, typ, c => base(c) && c.phase === phase, false)
+        || draw(state, typ, c => base(c) && generic(c), false)
+        || draw(state, typ, c => base(c) && (c.phase === phase || generic(c)), true);
+  }
+
+  function shuffledOrder(state, n) {
+    return state.rng.shuffle(Array.from({ length: n }, (_, i) => i));
+  }
+
+  /* ---------- Drehrad & Bewegung ---------- */
+
+  function spin(state) { return state.rng.int(1, SPIN_MAX); }
+
+  const options = (state, p) => nodeOf(p).next.slice();
+
+  function stepTo(state, p, id) {
+    if (!nodeOf(p).next.includes(id)) throw new Error('Ungültiger Schritt ' + p.node + ' -> ' + id);
+    p.history.push(p.node);
+    p.node = id;
+    const n = nodeOf(p);
+    if (n.phase) p.phase = n.phase;
+    return n;
+  }
+
+  /** Muss der Zug auf dem aktuellen Feld enden? (Ziel oder nicht bestandener Meilenstein) */
+  function mustStop(state, p) {
+    const n = nodeOf(p);
+    return n.key === 'ziel' || !!(n.gate && !p.gatesPassed.includes(n.gate.id));
+  }
+
+  /** Vereinfachte Bewegung für Ereignisse. Vorwärts: stoppt an Abzweigungen, Meilensteinen, Ziel.
+      Rückwärts: entlang der besuchten Felder. */
+  function moveSimple(state, p, steps) {
+    const from = p.node;
+    const path = [];
+    if (steps >= 0) {
+      for (let i = 0; i < steps; i++) {
+        const nx = options(state, p);
+        if (nx.length !== 1) break;
+        stepTo(state, p, nx[0]);
+        path.push(p.node);
+        if (mustStop(state, p)) break;
+      }
+    } else {
+      for (let i = 0; i < -steps && p.history.length; i++) {
+        p.node = p.history.pop();
+        path.push(p.node);
+        const n = nodeOf(p);
+        if (n.phase) p.phase = n.phase;
+      }
+    }
+    const n = nodeOf(p);
+    return { from, to: p.node, path, gate: !!(n.gate && !p.gatesPassed.includes(n.gate.id)) };
+  }
+
+  function finish(state, p) {
+    p.finished = true;
+    p.gatePending = false;
+    p.finishOrder = ++state.finishCounter;
+    const bonus = FINISH_BONUS[p.finishOrder - 1] || 0;
+    p.k += bonus;
+    return { place: p.finishOrder, bonus };
+  }
+
+  /* ---------- Feld auflösen ---------- */
+
+  function gateEncounter(state, p, gate) {
+    const cards = [];
+    for (let i = 0; i < GATE_QUESTIONS; i++) {
+      const notYet = c => !cards.includes(c);
+      const c = draw(state, 'frage', x => notYet(x) && gate.pick(x)) || draw(state, 'frage', notYet);
+      if (c) cards.push(c);
+    }
+    return { kind: 'gate', gate, cards };
+  }
+
+  function resolveField(state, p) {
+    const n = nodeOf(p);
+    const ph = n.phase || p.phase;
+    switch (n.key) {
+      case 'wissen': {
+        const card = drawForPhase(state, 'frage', c => c.thema === 'allgemein', ph);
+        return card ? { kind: 'frage', card } : { kind: 'none' };
+      }
+      case 'strategie': {
+        const card = drawForPhase(state, 'frage', c => c.thema === 'strategie', ph);
+        return card ? { kind: 'frage', card } : { kind: 'none' };
+      }
+      case 'szenario':
+      case 'praxis':
+      case 'ereignis': {
+        const card = drawForPhase(state, n.key, null, ph);
+        return card ? { kind: n.key, card } : { kind: 'none' };
+      }
+      case 'projekt': {
+        const card = state.cards.find(c => c.typ === 'projekt' && c.projektId === n.projektId);
+        return card ? { kind: 'projekt', card } : { kind: 'none' };
+      }
+      case 'zahltag':
+        apply(p, { k: ZAHLTAG_BONUS });
+        return { kind: 'zahltag', dk: ZAHLTAG_BONUS };
+      case 'gate':
+        return p.gatesPassed.includes(n.gate.id) ? { kind: 'none' } : gateEncounter(state, p, n.gate);
+      case 'ziel':
+        return { kind: 'ziel' };
+      default:
+        return { kind: 'none' };
+    }
+  }
+
+  /* ---------- Auswertung ---------- */
+
+  function apply(p, d) {
+    p.k = Math.max(0, p.k + (d.k || 0));
+    p.r = Math.max(0, p.r + (d.r || 0));
+  }
+
+  function evaluateQuestion(state, p, card, choice) {
+    const correct = choice === card.korrekt;
+    const dk = correct ? (card.schwierigkeit || 1) : 0;
+    apply(p, { k: dk });
+    p.answered++;
+    if (correct) p.correct++;
+    return { correct, dk, dr: 0 };
+  }
+
+  function evaluateScenario(state, p, card, idx) {
+    const o = card.optionen[idx];
+    apply(p, o);
+    p.answered++;
+    return { dk: o.k || 0, dr: o.r || 0, feedback: o.feedback || '' };
+  }
+
+  /** Projekt-Herausforderung. ergebnis: 'erfolg' (Projektkarte), 'teil' oder 'fehl'. */
+  function evaluateProject(state, p, card, idx) {
+    const o = card.herausforderung.optionen[idx];
+    apply(p, o);
+    p.answered++;
+    if (o.ergebnis === 'erfolg' && !p.projects.includes(card.projektId)) p.projects.push(card.projektId);
+    return { dk: o.k || 0, dr: o.r || 0, feedback: o.feedback || '', ergebnis: o.ergebnis };
+  }
+
+  function evaluatePractice(state, p, card, ticked) {
+    const dk = Math.round((ticked / card.checkliste.length) * 2);
+    apply(p, { k: dk });
+    return { dk, dr: 0 };
+  }
+
+  function applyEvent(state, p, card) {
+    const e = card.effekt || {};
+    apply(p, e);
+    if (e.skip) p.skip += e.skip;
+    const mv = e.move ? moveSimple(state, p, e.move) : null;
+    return { dk: e.k || 0, dr: e.r || 0, skip: e.skip || 0, move: mv };
+  }
+
+  function resolveGate(state, p, gate, results) {
+    const correctCount = results.filter(Boolean).length;
+    const passed = correctCount >= GATE_MIN_CORRECT;
+    if (passed) {
+      if (!p.gatesPassed.includes(gate.id)) p.gatesPassed.push(gate.id);
+      p.gatePending = false;
+      apply(p, { k: GATE_PASS_BONUS });
+    } else {
+      p.gatePending = true;
+    }
+    return { passed, correctCount, total: results.length, bonus: passed ? GATE_PASS_BONUS : 0 };
+  }
+
+  /* ---------- Zugfolge ---------- */
+
+  function beginTurn(state) {
+    const p = current(state);
+    if (p.skip > 0) { p.skip--; return { kind: 'skip' }; }
+    if (p.gatePending) return gateEncounter(state, p, nodeOf(p).gate);
+    return { kind: 'roll' };
+  }
+
+  function endTurn(state) {
+    if (state.players.every(p => p.finished)) { state.phase = 'DONE'; return state; }
+    const n = state.players.length;
+    let i = state.current;
+    do { i = (i + 1) % n; } while (state.players[i].finished);
+    if (i <= state.current) state.round++;
+    state.current = i;
+    return state;
+  }
+
+  function ranking(state) {
+    return state.players.slice().sort((a, b) =>
+      score(b) - score(a) || (a.finishOrder || 99) - (b.finishOrder || 99));
+  }
+
+  FA.engine = {
+    PLAYER_COLORS, FINISH_BONUS, GATE_PASS_BONUS, GATE_QUESTIONS, GATE_MIN_CORRECT, SPIN_MAX,
+    createGame, current, score, nodeOf, draw, drawForPhase, shuffledOrder, spin, options, stepTo, mustStop,
+    moveSimple, finish, resolveField, gateEncounter, evaluateQuestion, evaluateScenario,
+    evaluateProject, evaluatePractice, applyEvent, resolveGate, beginTurn, endTurn, ranking
+  };
+})(globalThis);

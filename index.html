@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Feierabend 4.0 – Das KI-Lernspiel</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/map.css">
+  <link rel="stylesheet" href="css/ui.css">
+</head>
+<body>
+  <main id="app" class="stage-wrap">
+    <noscript>Für Feierabend 4.0 wird JavaScript benötigt.</noscript>
+  </main>
+
+  <!-- Klassische Skripte (keine ES-Module), damit die Seite auch per Doppelklick (file://) läuft. -->
+  <!-- Kern (ohne DOM) -->
+  <script src="js/core/rng.js"></script>
+  <script src="js/core/board-def.js"></script>
+  <script src="js/core/engine.js"></script>
+  <!-- Inhalte: neue Dateien einfach hier ergänzen -->
+  <script src="js/content/fragen-allgemein.js"></script>
+  <script src="js/content/fragen-strategie.js"></script>
+  <script src="js/content/szenarien.js"></script>
+  <script src="js/content/praxis-ereignisse.js"></script>
+  <script src="js/content/karriere-fragen.js"></script>
+  <script src="js/content/karriere-szenarien.js"></script>
+  <!-- Oberfläche -->
+  <script src="js/ui/dom.js"></script>
+  <script src="js/ui/modal.js"></script>
+  <script src="js/ui/board-view.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

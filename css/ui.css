@@ -1,0 +1,169 @@
+/* Feierabend 4.0 – Buttons, Spielerliste, Protokoll, Dialoge/Karten */
+
+/* ---------- Buttons ---------- */
+.btn {
+  font: inherit;
+  font-weight: 650;
+  padding: .6em 1.3em;
+  border-radius: .7em;
+  border: 2px solid transparent;
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--panel-2);
+}
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); color: #1a1a1a; }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+.btn.ghost { background: transparent; border-color: var(--line); }
+.btn.ghost:hover { background: rgba(255, 255, 255, .08); }
+.btn.roll { font-size: 1.25em; padding: .55em 1.8em; }
+
+/* ---------- Spielerliste ---------- */
+.players { list-style: none; margin: 0; padding: 0; display: grid; gap: .5em; }
+.player {
+  --pc: #fff;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "sw name stats" "sw prog prog";
+  column-gap: .8em;
+  align-items: center;
+  padding: .55em .8em;
+  border-radius: .8em;
+  background: rgba(255, 255, 255, .06);
+  border: 2px solid transparent;
+}
+.player.is-current { border-color: var(--pc); background: rgba(255, 255, 255, .12); }
+.player.is-finished { opacity: .75; }
+.swatch {
+  grid-area: sw;
+  width: 2.1em; height: 2.1em;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--pc, #fff);
+  color: #111; font-weight: 800;
+}
+.swatch.sm { display: inline-grid; width: 1.6em; height: 1.6em; vertical-align: middle; }
+.pname { grid-area: name; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pstats { grid-area: stats; font-variant-numeric: tabular-nums; }
+.pstats b { font-weight: 700; }
+.pstats .risk { color: var(--bad); }
+.pprog { grid-area: prog; color: var(--muted); font-size: .9em; }
+.stars { color: var(--accent); letter-spacing: .1em; }
+.pending { color: var(--bad); }
+
+.log-title { margin: .4em 0 0; font-size: .95em; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: .25em; font-size: .92em; color: var(--muted); }
+.log li:first-child { color: var(--ink); }
+
+/* ---------- Dialoge / Karten ---------- */
+dialog.modal {
+  width: min(680px, 94vw);
+  max-height: 92dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 1.1rem;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, .6);
+  overflow: auto;
+  font-family: var(--font);
+}
+dialog.modal::backdrop { background: rgba(5, 12, 20, .72); backdrop-filter: blur(2px); }
+dialog.modal[open] { animation: pop .18s ease-out; }
+@keyframes pop { from { transform: scale(.96); opacity: 0; } }
+
+.card-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .6rem;
+  padding: .8rem 1.25rem;
+  background: var(--c-start);
+  color: #fff;
+  font-weight: 650;
+}
+.t-wissen { background: var(--c-wissen); }
+.t-strategie { background: var(--c-strategie); }
+.t-szenario { background: var(--c-szenario); }
+.t-praxis { background: var(--c-praxis); }
+.t-ereignis { background: var(--c-ereignis); }
+.t-gate { background: var(--c-gate); color: #1a1a1a; }
+.t-ziel { background: var(--c-ziel); color: #1a1a1a; }
+.card-head .sub { opacity: .9; font-weight: 500; }
+.badge { padding: .15rem .6rem; border-radius: 99px; background: rgba(0, 0, 0, .22); font-size: .9rem; }
+.t-gate .badge, .t-ziel .badge { background: rgba(255, 255, 255, .55); }
+.badge.dummy { margin-left: auto; background: #fff; color: #7a3d00; border: 1.5px dashed #b45309; font-weight: 700; }
+
+.card-body { padding: 1.25rem 1.4rem 1.4rem; display: grid; gap: 1rem; }
+.card-title { margin: 0; font-size: 1.35rem; }
+.q { margin: 0; font-size: 1.12rem; line-height: 1.45; }
+.muted { margin: 0; color: var(--muted); font-size: .95rem; }
+
+.options { display: grid; gap: .6rem; }
+.option {
+  display: grid; grid-template-columns: auto 1fr; gap: .8rem; align-items: start;
+  text-align: left;
+  font: inherit; color: var(--ink);
+  padding: .75rem .9rem;
+  border-radius: .8rem;
+  border: 2px solid var(--line);
+  background: rgba(255, 255, 255, .05);
+  cursor: pointer;
+}
+.option:hover:not(:disabled) { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .4); }
+.option:disabled { cursor: default; color: var(--ink); opacity: .75; }
+.option .letter {
+  display: grid; place-items: center;
+  width: 1.7rem; height: 1.7rem; border-radius: 50%;
+  background: rgba(255, 255, 255, .16); font-weight: 700; font-size: .9rem;
+}
+.option.correct { opacity: 1; border-color: var(--ok); background: rgba(46, 204, 154, .16); }
+.option.wrong { opacity: 1; border-color: var(--bad); background: rgba(255, 122, 150, .16); }
+.option.chosen { opacity: 1; border-color: var(--accent); background: rgba(255, 183, 3, .14); }
+
+.checks { display: grid; gap: .5rem; }
+.check { display: flex; gap: .7rem; align-items: flex-start; padding: .55rem .7rem; border-radius: .7rem; background: rgba(255, 255, 255, .05); cursor: pointer; }
+.check input { width: 1.2rem; height: 1.2rem; margin-top: .15rem; accent-color: var(--accent); }
+
+.feedback { display: grid; gap: .6rem; }
+.feedback:empty { display: none; }
+.feedback p { margin: 0; }
+.verdict { font-weight: 750; font-size: 1.1rem; }
+.verdict.ok { color: var(--ok); }
+.verdict.no { color: var(--bad); }
+.expl { color: var(--muted); line-height: 1.45; }
+
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chips:empty { display: none; }
+.chip { padding: .2rem .7rem; border-radius: 99px; font-weight: 700; font-size: .92rem; border: 1.5px solid currentColor; }
+.chip.good { color: var(--ok); }
+.chip.bad { color: var(--bad); }
+
+.actions { display: flex; justify-content: flex-end; gap: .7rem; margin-top: .2rem; }
+
+/* ---------- Setup, Regeln, Endwertung ---------- */
+.field-label { font-weight: 650; }
+.card-body select, .name-input {
+  font: inherit; color: var(--ink);
+  padding: .55rem .7rem; border-radius: .6rem;
+  border: 2px solid var(--line); background: rgba(255, 255, 255, .07);
+}
+.card-body select option { color: #111; }
+.name-rows { display: grid; gap: .5rem; }
+.name-row { display: grid; grid-template-columns: auto 1fr; gap: .7rem; align-items: center; }
+.name-row .swatch { width: 2rem; height: 2rem; }
+
+.rules { margin: 0; padding-left: 1.3rem; display: grid; gap: .4rem; line-height: 1.45; }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.legend li { display: grid; grid-template-columns: 2rem 1fr; gap: .7rem; line-height: 1.4; color: var(--muted); }
+.legend strong { color: var(--ink); }
+.legend-ico { font-size: 1.5rem; }
+
+.result { width: 100%; border-collapse: collapse; }
+.result th, .result td { padding: .55rem .6rem; text-align: left; border-bottom: 1px solid var(--line); }
+.result th { color: var(--muted); font-weight: 600; font-size: .9rem; }
+.result .strong { font-weight: 800; color: var(--accent); }
+
+/* ---------- Karriere-Erweiterungen ---------- */
+.t-projekt { background: var(--c-projekt); }
+.t-zahltag { background: var(--c-zahltag); }
+.facts { margin: 0; padding-left: 1.2rem; display: grid; gap: .35rem; line-height: 1.4; }
+.src { margin: 0; color: var(--muted); font-size: .85rem; }
+.otext strong { font-size: 1.05rem; }
