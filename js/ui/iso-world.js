@@ -66,7 +66,7 @@
   const terrain = (x, y) => { const i = Math.floor(x / G), j = Math.floor(y / G); return i >= 0 && j >= 0 && i < NX && j < NY ? TER[j][i] : 'out'; };
 
   /* ---------- Sammellisten für Animation, Tooltips, Beschriftung ---------- */
-  let HOT, STACKS, TURBINES, WATER, LABELS, OCC, SHIP_PATH, COWS = [], HIKERS = [];
+  let HOT, STACKS, TURBINES, WATER, LABELS, OCC, SHIP_PATH, BADGES = [], COWS = [], HIKERS = [];
 
   /* ---------- Boden ---------- */
   function ground(P) {
@@ -134,7 +134,7 @@
       if (o.win) windows(P, res, o.win);
       if (o.roof) P.roof(res, o.roof[0], o.roof[1], o.roof[2] || PX.shade(base, 0.85));
       if (o.after) o.after(res);
-    });
+    }, [x, y, x + fw, y + fd]);
   }
   /** Fensterreihen auf beiden sichtbaren Seiten. */
   function windows(P, b, w) {
@@ -162,10 +162,67 @@
         if (o.stripes) bands(P, b, [8, 22, 40, 60, 80].filter(k => k < h - 4), o.stripes);
         if (o.top) bands(P, b, [0, 2, 4], o.top);
         P.rect(b.l[0] + 1, b.t[1] + 1, b.r[0] - b.l[0] - 2, 1, '#555');
+        if (h > 40) { const k = 10; P.rect(b.l[0] - 1, b.l[1] + k, b.r[0] - b.l[0] + 2, 1, '#5f6469'); P.rect(b.l[0] - 1, b.l[1] + k + 1, 1, 2, '#5f6469'); P.rect(b.r[0], b.r[1] + k + 1, 1, 2, '#5f6469'); P.px((b.t[0] + b.f[0]) / 2, b.t[1] - 1, '#ff3b30'); }
+        for (let k = 14; k < h - 4 && h > 40; k += 8) P.px(b.f[0] + 1, b.f[1] + k, '#8c979f');
         if (o.steam !== false) STACKS.push([(b.t[0] + b.f[0]) / 2, b.t[1], hash(x, y)]);
       }
     });
   }
+  /* ---------- Detail-Bausteine ---------- */
+  /** Aufbau auf einem Dach oder Bauteil in Höhe lift. */
+  const onTop = (P, add, x, y, fw, fd, h, base, lift, o) => bld(P, add, x, y, fw, fd, h, base, Object.assign({}, o || {}, { lift, dz: 160 + (o && o.dz || 0), noOcc: true }));
+  /** Rohrleitung auf Stützen: Punkte in Brettkoordinaten, Höhe h (px). */
+  function pipe(P, add, pts, h, c, o) {
+    o = o || {};
+    const S = pts.map(q => proj(q[0], q[1])), d = Math.max(...pts.map(q => q[0] + q[1])) + (o.dz || 1);
+    add(d, () => {
+      for (let i = 0; i + 1 < S.length; i++) {
+        const [x0, y0] = S[i], [x1, y1] = S[i + 1];
+        if (o.supports !== false) { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 10)); for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; P.rect(x, y - h, 1, h, '#6b747c'); } }
+        P.line(x0, y0 - h - 1, x1, y1 - h - 1, PX.shade(c, 1.3)); P.line(x0, y0 - h, x1, y1 - h, c);
+        if (o.c2) { P.line(x0, y0 - h + 2, x1, y1 - h + 2, o.c2); }
+      }
+    }, o.fp);
+  }
+  /** Bauzaun / Werkszaun als Linie mit Pfosten. */
+  function fenceLine(P, add, a, b, c) {
+    const A = proj(a[0], a[1]), Bp = proj(b[0], b[1]), n = Math.max(1, Math.round(Math.abs(Bp[0] - A[0]) / 4));
+    add(Math.max(a[0] + a[1], b[0] + b[1]) + 2, () => {
+      P.line(A[0], A[1] - 4, Bp[0], Bp[1] - 4, c || '#9aa5ad'); P.line(A[0], A[1] - 2, Bp[0], Bp[1] - 2, PX.shade(c || '#9aa5ad', 0.85));
+      for (let k = 0; k <= n; k++) { const x = A[0] + (Bp[0] - A[0]) * k / n, y = A[1] + (Bp[1] - A[1]) * k / n; P.rect(x, y - 5, 1, 5, '#6b747c'); }
+    });
+  }
+  function lamp(P, add, x, y) { const [sx, sy] = proj(x, y); add(x + y, () => { P.rect(sx, sy - 12, 1, 12, '#5f6469'); P.rect(sx, sy - 13, 3, 1, '#5f6469'); P.px(sx + 2, sy - 12, '#ffe8a0'); }); }
+  const CARS = ['#c0392b', '#2e86c1', '#ecf0f1', '#34495e', '#7f8c8d', '#d4ac0d', '#16a085'];
+  function cars(P, add, x0, y0, n, dx, dy) {
+    for (let i = 0; i < n; i++) { if (hash(x0 + i, y0) < 0.25) continue; const x = x0 + i * (dx || 12), y = y0 + i * (dy || 0); bld(P, add, x, y, 9, 5, 3, CARS[Math.floor(hash(i, x0) * CARS.length)], { noOcc: true, after: b => P.px(b.f[0] - 1, b.f[1] - 1, '#bfe6ff') }); }
+  }
+  /** Ventilatoren (Rückkühler) auf einer Dachfläche. */
+  function fans(P, add, x, y, cols, rows, step, lift, base) {
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) onTop(P, add, x + c * step, y + r * step, step - 3, step - 3, 3, base || '#8c979f', lift, {
+      after: b => { const cx = (b.t[0] + b.f[0]) / 2, cy = (b.t[1] + b.f[1]) / 2; P.ellipse(cx, cy, 2, 1, '#3d464d'); P.px(cx, cy, '#c9d1d6'); }
+    });
+  }
+  /** Projektnummer als kleines Schild über dem Gebäude (Verbindung zum Projektfeld). */
+  function projBadge(x, y, h, n) { const [sx, sy] = proj(x, y); BADGES.push([sx, sy - h - 8, n]); }
+  function excavator(P, add, x, y) {
+    const [sx, sy] = proj(x, y);
+    add(x + y + 5, () => {
+      P.rect(sx - 6, sy - 2, 11, 2, '#2c3e50'); P.rect(sx - 5, sy - 7, 8, 5, '#f1c40f'); P.rect(sx - 4, sy - 6, 3, 2, '#bfe6ff');
+      P.line(sx + 2, sy - 7, sx + 8, sy - 13, '#d4a20b'); P.line(sx + 8, sy - 13, sx + 12, sy - 6, '#d4a20b'); P.rect(sx + 10, sy - 6, 4, 2, '#5f6469');
+    });
+  }
+  function pile(P, add, x, y, c) { const [sx, sy] = proj(x, y); add(x + y, () => { P.ellipse(sx, sy - 1, 6, 3, PX.shade(c, 0.8)); P.ellipse(sx - 1, sy - 2, 4, 2, c); }); }
+  function towerCrane(P, add, x, y, h, jib) {
+    bld(P, add, x, y, 6, 6, h, '#f1c40f', { noOcc: true, after: b => {
+      const tx = b.t[0], ty = b.t[1];
+      for (let k = 2; k < h - 2; k += 5) P.line(b.l[0] + 1, b.l[1] + k, b.f[0], b.f[1] + k + 2, '#b38f09');
+      P.rect(tx - jib, ty - 2, jib + 14, 2, '#d4a20b'); P.rect(tx + 8, ty - 1, 6, 4, '#7f8c8d'); P.rect(tx - 2, ty - 6, 3, 4, '#2c3e50');
+      P.line(tx - 2, ty - 6, tx - jib, ty - 2, '#b38f09'); const hx = tx - Math.round(jib * 0.7); P.line(hx, ty, hx, ty + 16, '#2c3e50'); P.rect(hx - 1, ty + 16, 3, 2, '#2c3e50');
+    } });
+  }
+  function transformer(P, add, x, y) { bld(P, add, x, y, 10, 8, 6, '#6f7d84', { noOcc: true, after: b => { for (let k = 0; k < 3; k++) { P.rect(b.t[0] - 3 + k * 3, b.t[1] - 3, 1, 3, '#d9dde0'); P.px(b.t[0] - 3 + k * 3, b.t[1] - 4, '#8c6b3e'); } for (let k = 1; k < 6; k += 2) P.line(b.l[0] + 1, b.l[1] + k, b.f[0] - 1, b.f[1] + k, '#55626a'); } }); }
+
   function label(x, y, h, text, o) { const [cx, cy] = proj(x, y); LABELS.push([cx, cy - h - 14, text, o || {}]); }
   function hot(x0, y0, x1, y1, h, title, text) {
     const t = proj(x0, y0), l = proj(x0, y1), r = proj(x1, y0), f = proj(x1, y1);
@@ -197,20 +254,34 @@
     bld(P, add, 888, 862, 6, 6, 30, '#e0a100', { noOcc: true });
     bld(P, add, 962, 862, 6, 6, 30, '#e0a100', { noOcc: true });
     bld(P, add, 888, 862, 80, 6, 4, '#f1b400', { lift: 30, dz: 80, noOcc: true });
-    label(925, 815, 16, 'Hafen');
     hot(765, 765, 970, 930, 30, 'Hafen / Containerterminal', 'Containerhafen auf der Ingelheimer Aue, seit 2011 in Betrieb (Frankenbach).');
+    // Hafen: Kranschienen, Lkw mit Container, Flutlicht
+    pipe(P, add, [[880, 858], [975, 858]], 1, '#5f6469', { supports: false });
+    pipe(P, add, [[880, 870], [975, 870]], 1, '#5f6469', { supports: false });
+    bld(P, add, 905, 878, 26, 8, 3, '#2c3e50', { noOcc: true }); bld(P, add, 905, 878, 20, 8, 5, '#e67e22', { lift: 3, dz: 2, noOcc: true }); bld(P, add, 931, 878, 7, 8, 6, '#ecf0f1', { noOcc: true });
+    [[878, 800], [880, 900]].forEach(([x, y]) => { const [sx, sy] = proj(x, y); add(x + y, () => { P.rect(sx, sy - 26, 1, 26, '#5f6469'); P.rect(sx - 2, sy - 28, 5, 2, '#dfe4e8'); }); });
 
     /* Müllheizkraftwerk (grüne Fassade) */
     bld(P, add, 990, 712, 56, 96, 24, '#8fbf9a', { win: { rows: 2, color: '#5f8f6a', step: 5, gap: 9 } });
     bld(P, add, 1052, 728, 36, 62, 32, '#a7cfa8', { win: { rows: 3, color: '#5f8f6a', gap: 9 } });
     bld(P, add, 996, 745, 32, 40, 5, '#c9d8cc', { lift: 24, dz: 2, noOcc: true });
     chimney(P, add, 1100, 756, 9, 80, { color: '#dfe8ee' });
-    label(1040, 760, 36, 'MHKW');
     hot(985, 700, 1114, 820, 84, 'Müllheizkraftwerk (MHKW)', 'Drei Verbrennungslinien, rund 350.000 t Abfall pro Jahr. Mit dem Kraftwerk 3 gekoppelt, liefert Dampf ins Mainzer Fernwärmenetz.');
+    // MHKW: Anlieferhalle mit Toren, Rauchgasreinigung, Kranbahn, Firmenband
+    bld(P, add, 975, 790, 14, 30, 12, '#7fae8a', { win: { rows: 1, color: '#3e5c45', step: 6 }, after: b => { for (let k = 0; k < 3; k++) { const x = b.l[0] + 3 + k * 6, y = b.l[1] + 4 + k * 3; P.rect(x, y, 4, 7, '#3e4a44'); } } });
+    [[1088, 790], [1092, 772]].forEach(([x, y]) => { const [cx, cy] = proj(x, y); add(x + y + 6, () => P.cylinder(cx, cy, 3, 22, '#cfd8d2', { band: 5, bandColor: '#9fb5a8' })); });
+    pipe(P, add, [[1088, 772], [1100, 760]], 20, '#a8b3ad', { supports: false, dz: 30 });
+    onTop(P, add, 1055, 735, 30, 50, 4, '#88a890', 32, { win: { rows: 1, color: '#5f8f6a', step: 2 } });
+    bld(P, add, 990, 712, 56, 96, 0, '#8fbf9a', { lift: 6, dz: 1, noOcc: true, outline: false, flat: true, after: b => { P.line(b.l[0], b.l[1] + 1, b.f[0] - 1, b.f[1] + 1, '#2e86c1'); P.line(b.f[0], b.f[1] + 1, b.r[0] - 1, b.r[1] + 1, '#236b9c'); } });
+    lamp(P, add, 1120, 862); lamp(P, add, 1000, 850);
 
     /* KMW-Verwaltung vor dem MHKW */
     bld(P, add, 1010, 872, 54, 32, 16, '#7cc8b8', { win: { rows: 2, color: '#3f7f73', step: 3, gap: 6 } });
     hot(1000, 868, 1070, 906, 18, 'Kraftwerke Mainz-Wiesbaden AG', 'Verwaltung an der Kraftwerkallee.');
+    // Verwaltung: Vordach, Fahnen, Parkplatz
+    bld(P, add, 1028, 866, 16, 6, 2, '#ecf0f1', { lift: 6, dz: 3, noOcc: true });
+    [[1068, 870], [1068, 880], [1068, 890]].forEach(([x, y], i) => { const [sx, sy] = proj(x, y); add(x + y, () => { P.rect(sx, sy - 16, 1, 16, '#c9d1d6'); P.rect(sx + 1, sy - 16, 4, 3, ['#2e86c1', '#ffd166', '#27ae60'][i]); }); });
+    cars(P, add, 1075, 872, 4, 0, 9);
 
     /* Wärmespeicher hinter dem MHKW */
     [[990, 645, 9, 32], [1040, 630, 9, 32], [1012, 682, 9, 32], [1082, 655, 6, 26]].forEach(([x, y, r, hh]) => {
@@ -218,19 +289,30 @@
       OCC.push([x - 30, y - 30, x + 30, y + 30]);
       add(x + y + 25, () => P.cylinder(cx, cy, r, hh, '#e7efe9', { band: 10, bandColor: '#b9cfc0' }));
     });
-    label(1040, 660, 36, 'Wärmespeicher');
     hot(970, 615, 1110, 712, 40, 'Wärmespeicher', 'Große Tanks puffern die Wärme der KWK-Anlagen auf der Aue über mehrere Stunden.');
+    // Wärmespeicher: Leitern, Verbindungsleitungen (Vorlauf rot, Rücklauf blau)
+    [[990, 645, 9, 32], [1040, 630, 9, 32], [1012, 682, 9, 32]].forEach(([x, y, r, hh]) => { const [cx, cy] = proj(x, y); add(x + y + 26, () => { P.rect(cx + r - 3, cy - hh, 1, hh, '#7d8f86'); for (let k = 2; k < hh; k += 3) P.px(cx + r - 2, cy - hh + k, '#7d8f86'); P.rect(cx - r + 1, cy - hh - 1, 2 * r - 1, 1, '#9aa5ad'); }); });
+    pipe(P, add, [[1000, 655], [1040, 640], [1082, 662], [1125, 650]], 6, '#c0392b', { dz: 40 });
+    pipe(P, add, [[1000, 662], [1040, 647], [1082, 669], [1125, 657]], 4, '#2e86c1', { dz: 41 });
 
     /* MuFu */
     bld(P, add, 1155, 770, 58, 58, 16, '#b9c0c6', { win: { rows: 3, color: '#6c7a86', step: 4, gap: 7 }, after: b => P.poly([b.t, b.r, b.f, b.l], '#7fae6e') });
-    label(1182, 800, 20, 'MuFu');
     hot(1140, 760, 1220, 840, 26, 'MuFu – Multifunktionsgebäude', 'Multifunktionsgebäude mit Hochregallager, Büros und dem großen Besprechungsraum.');
+    // MuFu: Hochregallager (hoher Block), Laderampen, Dachbegrünung, Lichtbänder
+    bld(P, add, 1157, 772, 22, 54, 30, '#8fa3b3', { dz: 5, noOcc: true, after: b => { for (let q = 2; q < 22; q += 3) { const x = b.l[0] + q, y = b.l[1] + q / 2; P.rect(x, y + 2, 1, b.H - 4, '#7a8e9e'); } } });
+    bld(P, add, 1160, 830, 50, 6, 4, '#5f6469', { noOcc: true, after: b => { for (let k = 0; k < 4; k++) { const x = b.l[0] + 3 + k * 6, y = b.l[1] + 1 + k * 3; P.rect(x, y, 3, 3, '#2c3e50'); } } });
+    onTop(P, add, 1190, 790, 18, 18, 3, '#d6dde2', 16);
 
     /* KMW Campus – Projekt ⑥ (zwischen MuFu und Rechenzentrum) */
     bld(P, add, 1152, 862, 48, 38, 12, '#d8c59a', { roof: [7, '#b5543c'], win: { rows: 1, color: '#7a6a4a', step: 4 } });
     bld(P, add, 1214, 862, 34, 38, 16, '#e4ebf0', { win: { rows: 2, color: '#5aa0cf', step: 3, gap: 6 } });
-    label(1205, 876, 20, '6 Campus');
     hot(1150, 852, 1262, 900, 28, '⑥ KMW Campus', 'Neuer Standort mit rund 16.000 m², davon 2.500 m² Werkstatt und 1.500 m² Verwaltung, erwartet 2027.');
+    // Campus: Werkstatttore, Solardach, Gerüst am Bürobau (im Bau), Fahrradständer
+    bld(P, add, 1152, 862, 48, 38, 0, '#d8c59a', { noOcc: true, flat: true, outline: false, after: b => { for (let k = 0; k < 3; k++) { const x = b.l[0] + 4 + k * 8, y = b.l[1] + 2 + k * 4; P.rect(x, y - 1, 5, 7, '#7a6a4a'); P.rect(x, y - 1, 5, 1, '#5a4d34'); } } });
+    for (let k = 0; k < 3; k++) onTop(P, add, 1218 + k * 10, 866, 8, 28, 1, '#2b4d7a', 16, { win: { rows: 1, color: '#7fa6d6', step: 2 } });
+    add(1214 + 34 + 862 + 38 + 6, () => { const C = [proj(1212, 860), proj(1250, 860), proj(1250, 902)]; C.forEach(([x, y]) => P.line(x, y - 1, x, y - 22, '#e67e22')); [6, 12, 18].forEach(k => { P.line(C[0][0], C[0][1] - k, C[1][0], C[1][1] - k, '#e67e22'); P.line(C[1][0], C[1][1] - k, C[2][0], C[2][1] - k, '#e67e22'); }); });
+    towerCrane(P, add, 1262, 860, 54, 30);
+    projBadge(1205, 880, 34, 6);
 
     /* Motorenkraftwerk – Projekt ② (Baufeld hinter MuFu) */
     bld(P, add, 1160, 640, 100, 92, 2, '#cdb98a', { flat: true, outline: false });
@@ -249,8 +331,15 @@
         for (let k = 0; k < 68; k += 6) P.line(b.l[0] + 1, b.l[1] + k, b.f[0], b.f[1] + k + 2, '#b38f09');
       }
     });
-    label(1205, 680, 24, '2 Motorenkraftwerk');
     hot(1145, 630, 1270, 740, 70, '② Motorenkraftwerk (im Bau)', 'Rund 54 MW Strom aus 12 wasserstofffähigen Gasmotoren, geplant für 2027.');
+    // Motorenkraftwerk-Baustelle: Fundamente, 12 Kaminstutzen, Bagger, Bürocontainer, Material, Bauzaun
+    for (let k = 0; k < 12; k++) bld(P, add, 1190 + (k % 6) * 9, 708 + Math.floor(k / 6) * 9, 3, 3, 6 + (k % 3) * 3, '#9aa5ad', { lift: 2, dz: 4, noOcc: true });
+    excavator(P, add, 1232, 668); excavator(P, add, 1172, 718);
+    [[1236, 712, 0], [1236, 712, 1], [1250, 690, 0]].forEach(([x, y, lv]) => bld(P, add, x, y, 14, 7, 5, lv ? '#f4f6f7' : '#dfe4e8', { lift: lv * 5, dz: lv + 1, noOcc: true, win: { rows: 1, color: '#5aa0cf', step: 3 } }));
+    pile(P, add, 1205, 650, '#c2a36b'); pile(P, add, 1252, 660, '#9a9a90');
+    bld(P, add, 1170, 645, 24, 6, 2, '#7a5232', { noOcc: true, after: b => { for (let k = 0; k < 5; k++) P.line(b.l[0] + k, b.l[1] - 1 + k / 2, b.r[0] - 4 + k, b.r[1] - 1 + k / 2 - 2, '#a0522d'); } });
+    fenceLine(P, add, [1158, 638], [1262, 638]); fenceLine(P, add, [1158, 638], [1158, 734]); fenceLine(P, add, [1158, 734], [1262, 734]);
+    projBadge(1215, 690, 40, 2);
 
     /* Kraftwerk 3 (GuD) mit zwei Schornsteinen und Silos */
     bld(P, add, 1345, 660, 72, 64, 30, '#d7dde2', { win: { rows: 3, color: '#8796a3', step: 5, gap: 10 } });
@@ -259,8 +348,15 @@
     chimney(P, add, 1308, 705, 11, 100, { color: '#e4e9ec', stripes: '#b8c3ca' });
     chimney(P, add, 1382, 634, 9, 86, { color: '#e9eee5', top: '#7cb342' });
     [[1318, 800], [1340, 806]].forEach(([x, y]) => { const [cx, cy] = proj(x, y); OCC.push([x - 15, y - 15, x + 15, y + 15]); add(x + y + 12, () => P.cylinder(cx, cy, 5, 30, '#c9d0d6')); });
-    label(1380, 700, 36, 'Kraftwerk 3');
     hot(1290, 620, 1440, 820, 118, 'Kraftwerk 3 (GuD)', 'Gas-und-Dampfturbinen-Anlage mit rund 400 MW, seit 2001 auf der Ingelheimer Aue in Betrieb.');
+    // Kraftwerk 3: Abhitzekessel mit Rauchgaskanal, Treppenturm, Trafos, Dachlüfter, Rohrbrücke
+    bld(P, add, 1318, 690, 22, 30, 38, '#cdd3d8', { dz: 4, noOcc: true, win: { rows: 3, color: '#8796a3', step: 4, gap: 10 }, after: b => { for (let k = 0; k < b.H - 4; k += 4) P.line(b.f[0] + 1, b.f[1] + k, b.r[0] - 2, b.r[1] + k + 2, '#a7b1b9'); } });
+    pipe(P, add, [[1318, 705], [1310, 708]], 34, '#9aa5ad', { supports: false, dz: 60 });
+    bld(P, add, 1342, 690, 6, 6, 40, '#e67e22', { dz: 5, noOcc: true, after: b => { for (let k = 2; k < 40; k += 4) P.line(b.l[0], b.l[1] + k, b.f[0], b.f[1] + k + 2, '#b85c12'); } });
+    for (let k = 0; k < 4; k++) onTop(P, add, 1352 + k * 14, 672, 8, 8, 4, '#9aa5ad', 30, { after: b => P.ellipse((b.t[0] + b.f[0]) / 2, (b.t[1] + b.f[1]) / 2, 2, 1, '#3d464d') });
+    transformer(P, add, 1428, 740); transformer(P, add, 1428, 755);
+    pipe(P, add, [[1330, 625], [1450, 625]], 8, '#c0392b', { c2: '#2e86c1' });
+    lamp(P, add, 1330, 820); lamp(P, add, 1440, 820);
 
     /* Rechenzentrum Green Rocks – Projekt ④ (am Rheinufer) */
     const fac = ['#ef6c57', '#ffb703', '#4cc9f0', '#95e06c', '#b392f0'];
@@ -276,19 +372,33 @@
     bld(P, add, 1352, 856, 42, 42, 11, '#cfd8de', { win: { rows: 2, color: '#8aa0b0', step: 2, gap: 5 } });
     bld(P, add, 1406, 858, 32, 40, 3, '#b8b2a4', { flat: true });
     add(1406 + 32 + 858 + 40 + 4, () => { const C = [proj(1409, 861), proj(1436, 861), proj(1436, 896), proj(1409, 896)]; C.forEach(([x, y]) => P.line(x, y - 3, x, y - 18, '#e67e22')); C.forEach((p, i) => { const q = C[(i + 1) % 4]; P.line(p[0], p[1] - 18, q[0], q[1] - 18, '#e67e22'); }); });
-    label(1330, 875, 32, '4 Green Rocks');
     hot(1280, 845, 1452, 905, 46, '④ Rechenzentrum Green Rocks', 'Gemeinsam mit Green Mountain: drei Gebäude, 80 MW Anschlussleistung. Gekühlt mit Rheinwasser, die Abwärme geht in die Fernwärme.');
+    // Green Rocks: Rückkühler auf dem Dach, Notstromaggregate, Bauzaun und Turmdrehkran am dritten Gebäude
+    fans(P, add, 1294, 856, 4, 3, 11, 28, '#9aa5ad');
+    for (let k = 0; k < 4; k++) bld(P, add, 1342 + k * 13, 845, 10, 6, 6, '#5f6f7a', { noOcc: true, win: { rows: 1, color: '#c9d1d6', step: 2 } });
+    fans(P, add, 1356, 860, 3, 3, 11, 11, '#9aa5ad');
+    towerCrane(P, add, 1440, 866, 60, 34);
+    fenceLine(P, add, [1404, 905], [1442, 905]);
+    projBadge(1315, 875, 40, 4);
 
     /* Batteriespeicher – Projekt ③ (rechts neben Kraftwerk 3) */
     for (let r = 0; r < 6; r++) for (let c = 0; c < 2; c++) bld(P, add, 1470 + c * 30, 742 + r * 16, 24, 11, 7, '#4f95c4', { win: { rows: 1, color: '#2f6a91', step: 2 } });
-    label(1495, 790, 12, '3 Batteriespeicher');
     hot(1460, 735, 1525, 840, 10, '③ Batteriespeicher', '22 MW Leistung, 60 MWh Kapazität in 12 Containern, geplant für 2027.');
+    // Batteriespeicher: Klimageräte auf den Containern, Wechselrichter, Zaun
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 2; c++) onTop(P, add, 1474 + c * 30, 744 + r * 16, 6, 5, 2, '#dfe4e8', 7);
+    [[1462, 838], [1492, 838]].forEach(([x, y]) => transformer(P, add, x, y));
+    fenceLine(P, add, [1465, 735], [1530, 735]); fenceLine(P, add, [1530, 735], [1530, 850]);
+    projBadge(1495, 790, 16, 3);
 
     /* BHKW (Kraftwerk 5) – Projekt ① */
     bld(P, add, 1498, 642, 58, 58, 22, '#d4e3ec', { win: { rows: 3, color: '#7fa6c0', step: 3, gap: 7 } });
     chimney(P, add, 1574, 652, 12, 76, { color: '#dfe7ec', stripes: '#c4d0d8' });
-    label(1517, 672, 26, '1 BHKW');
     hot(1480, 630, 1585, 715, 96, '① Blockheizkraftwerk (BHKW)', 'Kraftwerk 5: zehn Gasmotoren, 100 MW Strom und 90 MW Fernwärme. Die Abgase werden über einen Sammelkamin abgeführt.');
+    // BHKW: Rückkühler auf dem Dach, Abgasleitungen zum Sammelkamin, Gasdruckregelstation
+    fans(P, add, 1504, 646, 4, 4, 12, 22, '#9aa5ad');
+    for (let k = 0; k < 3; k++) pipe(P, add, [[1556, 660 + k * 12], [1574, 658 + k * 4]], 12 + k * 3, '#b3bec6', { supports: false, dz: 50 });
+    bld(P, add, 1500, 704, 14, 8, 6, '#ecf0f1', { noOcc: true, after: b => { P.line(b.l[0] - 4, b.l[1] + 4, b.l[0], b.l[1] + 2, '#f1c40f'); P.rect(b.t[0] - 1, b.t[1] - 3, 2, 3, '#f1c40f'); } });
+    projBadge(1527, 672, 30, 1);
 
     /* Großwärmepumpe – Projekt ⑤ */
     bld(P, add, 1480, 862, 48, 36, 13, '#d5e3db', {
@@ -297,14 +407,24 @@
         P.ellipse(x, y, 4, 2, '#5f8a77'); P.ellipse(x, y, 3, 1, '#cfe3d9'); P.px(x, y, '#3b5c4d');
       })
     });
-    label(1500, 878, 20, '5 Wärmepumpe');
     hot(1470, 856, 1532, 902, 18, '⑤ Großwärmepumpe', 'In Planung: 30 MW Wärme, hebt Wasser von rund 30 °C auf 125 °C – u. a. mit Abwärme des Rechenzentrums.');
+    // Großwärmepumpe: Wärmetauscher (liegende Behälter), Verdichterhaus, Leitungen
+    [[1470, 900], [1488, 904]].forEach(([x, y]) => bld(P, add, x, y, 16, 5, 5, '#c9d0d6', { noOcc: true, after: b => { P.rect(b.l[0] - 1, b.l[1], 2, 5, '#9aa5ad'); } }));
+    onTop(P, add, 1500, 870, 16, 14, 5, '#a9c1b6', 13, { win: { rows: 1, color: '#5f8a77', step: 3 } });
+    pipe(P, add, [[1478, 860], [1440, 840], [1420, 812]], 7, '#c0392b', { c2: '#2e86c1', dz: 20 });
+    projBadge(1505, 880, 26, 5);
 
     /* Umspannwerk */
     [[1556, 770], [1556, 800]].forEach(([x, y]) => bld(P, add, x, y, 18, 16, 8, '#7f8c8d', { win: { rows: 1, color: '#c0c6c8', step: 2 } }));
     add(1580 + 780 + 30, () => mast(P, ...proj(1580, 780)));
     add(1580 + 850 + 30, () => mast(P, ...proj(1580, 850)));
     hot(1545, 755, 1600, 860, 34, 'Umspannwerk', 'Hier geht der Strom der Aue ins Netz von Mainz und Wiesbaden.');
+    // Umspannwerk: Trafos und Portale
+    transformer(P, add, 1585, 808); transformer(P, add, 1585, 822);
+    add(1600 + 840, () => { const A = proj(1548, 812), Bq = proj(1548, 842); [A, Bq].forEach(([x, y]) => P.rect(x, y - 18, 1, 18, '#6b747c')); P.line(A[0], A[1] - 18, Bq[0], Bq[1] - 18, '#6b747c'); for (let k = 0; k < 3; k++) { const x = A[0] + (Bq[0] - A[0]) * (k + 1) / 4, y = A[1] + (Bq[1] - A[1]) * (k + 1) / 4 - 18; P.rect(x, y, 1, 3, '#d9dde0'); } });
+    // Straßenlaternen entlang Gaßnerallee und Kraftwerkallee
+    for (let x = 920; x < 1590; x += 70) lamp(P, add, x, 924);
+    for (let y = 650; y < 860; y += 60) lamp(P, add, 1134, y);
 
     /* Windrad am rechten oberen Rand */
     {
@@ -322,10 +442,8 @@
       }
     });
     [505, 545].forEach(y => bld(P, add, 1172, y, 8, 8, 10, '#8b8f94', { noOcc: true }));
-    label(1176, 520, 16, 'Hafenbecken', { bg: '#1f5f8c', border: '#0e3550' });
 
     /* Rhein und Uferbäume entlang der Gaßnerallee */
-    label(1120, 985, -2, 'Rhein', { bg: '#1f5f8c', border: '#0e3550' });
     for (let x = 885; x < 1600; x += 16) {
       const y = 928 + Math.round(hash(x, 3) * 6);
       if (terrain(x, y) === 'water') continue;
@@ -341,11 +459,9 @@
     bld(P, add, ...D(35, 698), 20, 26, 22, '#a9583a', { lift: 26, dz: 3, noOcc: true, after: b => { const x = (b.t[0] + b.f[0]) / 2, y = b.t[1] + 2; P.poly([[x - 6, y + 4], [x, y - 14], [x + 6, y + 4]], '#5a6670'); P.poly([[x, y - 14], [x + 6, y + 4], [x, y + 6]], '#46515a'); P.px(x, y - 15, '#d4ac0d'); } });   // großer Westturm
     bld(P, add, ...D(170, 697), 22, 28, 34, SAND, { dz: 3, after: b => { const x = (b.t[0] + b.f[0]) / 2, y = b.t[1] + 2; P.poly([[x - 5, y + 3], [x, y - 10], [x + 5, y + 3]], '#5a6670'); } });   // Ostturm
     [[162, 686], [162, 724]].forEach(([x, y]) => bld(P, add, x, y, 8, 8, 30, SAND, { dz: 4, noOcc: true, after: b => { const x0 = (b.t[0] + b.f[0]) / 2; P.poly([[x0 - 3, b.t[1] + 4], [x0, b.t[1] - 6], [x0 + 3, b.t[1] + 4]], '#5a6670'); } }));
-    label(115, 710, 46, 'Mainzer Dom', { bg: '#7a2f1e', border: '#3a140b', color: '#ffe8d6' });
     hot(25, 670, 195, 750, 60, 'Mainzer Dom', 'Der Hohe Dom St. Martin – Wahrzeichen der Stadt Mainz aus rotem Sandstein.');
     const HOUSES = [[15, 760, '#f3e6cf', '#b5543c'], [50, 770, '#e9d8bd', '#8c3b2a'], [15, 795, '#f0dccd', '#b5543c'], [205, 700, '#efe1c6', '#7a4a3a'], [215, 735, '#f3e6cf', '#8c3b2a'], [15, 630, '#e9d8bd', '#b5543c'], [50, 640, '#f0dccd', '#8c3b2a'], [15, 600, '#efe1c6', '#b5543c'], [90, 765, '#f3e6cf', '#7a4a3a'], [15, 830, '#e9d8bd', '#8c3b2a']];
     HOUSES.forEach(([x, y, w, r], i) => { if (!nearRoad(x + 14, y + 12, 36)) bld(P, add, x, y, 28, 24, 12 + (i % 3) * 5, w, { roof: [7, r], win: { rows: 2, color: '#7f9db3' } }); });
-    label(40, 780, 22, 'Mainz');
 
     /* Schrebergarten am Ruhestand */
     const GX0 = 8, GY0 = 12, GX1 = 98, GY1 = 78;
@@ -464,19 +580,71 @@
     }
   }
 
+  /* ---------- Verdeckung: pro Pixel das statische Objekt, das dort zuletzt gezeichnet wurde ---------- */
+  let IDBUF = null, OBJS = [], curObj = -1;
+  /** Zeichenkontext, der beim Füllen das aktuelle Objekt pro Pixel vermerkt (halbtransparente Schatten nicht). */
+  function markingCtx(ctx) {
+    let mark = true;
+    return {
+      get fillStyle() { return ctx.fillStyle; },
+      set fillStyle(v) { ctx.fillStyle = v; mark = !(typeof v === 'string' && v.startsWith('rgba')); },
+      set imageSmoothingEnabled(v) { ctx.imageSmoothingEnabled = v; },
+      set globalAlpha(v) { ctx.globalAlpha = v; },
+      save: () => ctx.save(), restore: () => ctx.restore(), drawImage: (...a) => ctx.drawImage(...a), clearRect: (...a) => ctx.clearRect(...a),
+      fillRect(x, y, w, h) {
+        ctx.fillRect(x, y, w, h);
+        if (curObj < 0 || !mark) return;
+        const x0 = Math.max(0, x | 0), x1 = Math.min(CW, (x + w) | 0), y0 = Math.max(0, y | 0), y1 = Math.min(CH, (y + h) | 0);
+        for (let yy = y0; yy < y1; yy++) IDBUF.fill(curObj, yy * CW + x0, yy * CW + Math.max(x0, x1));
+      }
+    };
+  }
+  /** Steht ein Objekt vor einem Statisten am Bodenpunkt (ax, ay)? */
+  function inFront(o, ax, ay) {
+    if (o.top) return true;
+    if (o.fp) return ax < o.fp[2] && ay < o.fp[3];
+    return o.d > ax + ay;
+  }
+  /** Zeichenkontext für Statisten: lässt Pixel aus, vor denen ein Objekt steht. */
+  function maskedCtx(ctx) {
+    const st = { ax: 0, ay: 0 };
+    const vis = idx => { const id = IDBUF[idx]; return id < 0 || !inFront(OBJS[id], st.ax, st.ay); };
+    return {
+      st,
+      get fillStyle() { return ctx.fillStyle; }, set fillStyle(v) { ctx.fillStyle = v; },
+      set imageSmoothingEnabled(v) { ctx.imageSmoothingEnabled = v; },
+      fillRect(x, y, w, h) {
+        if (!IDBUF) return ctx.fillRect(x, y, w, h);
+        const x0 = Math.max(0, Math.round(x)), x1 = Math.min(CW, Math.round(x + w)), y0 = Math.max(0, Math.round(y)), y1 = Math.min(CH, Math.round(y + h));
+        for (let yy = y0; yy < y1; yy++) {
+          let run = -1;
+          for (let xx = x0; xx <= x1; xx++) {
+            const ok = xx < x1 && vis(yy * CW + xx);
+            if (ok && run < 0) run = xx;
+            else if (!ok && run >= 0) { ctx.fillRect(run, yy, xx - run, 1); run = -1; }
+          }
+        }
+      }
+    };
+  }
+
   /* ---------- Statische Ebene ---------- */
   function drawStatic(ctx) {
-    HOT = []; STACKS = []; TURBINES = []; WATER = []; LABELS = []; OCC = []; COWS = []; HIKERS = [];
-    const P = PX.create(ctx);
+    HOT = []; STACKS = []; TURBINES = []; WATER = []; LABELS = []; OCC = []; BADGES = []; COWS = []; HIKERS = [];
+    IDBUF = new Int32Array(CW * CH).fill(-1); OBJS = []; curObj = -1;
+    const P = PX.create(markingCtx(ctx));
     ctx.clearRect(0, 0, CW, CH);
     ground(P); slab(P); roads(P);
-    const objs = [], add = (d, f) => objs.push({ d, f, i: objs.length });
+    const objs = [], add = (d, f, fp) => objs.push({ d, f, fp, i: objs.length });
     scenery(P, add);
     fields(P, add);
     extras(P, add);
     trees(P, add);
-    objs.sort((a, b) => a.d - b.d || a.i - b.i).forEach(o => o.f());
+    objs.sort((a, b) => a.d - b.d || a.i - b.i).forEach(o => { curObj = OBJS.push({ d: o.d, fp: o.fp }) - 1; o.f(); });
+    curObj = OBJS.push({ top: true }) - 1;
     placeLabels(P);
+    BADGES.forEach(([x, y, n]) => P.badge(x, y, n));
+    curObj = -1;
     SHIP_PATH = resample([[880, 985], [1600, 975]], 20).filter(p => terrain(p[0], p[1]) === 'water');
   }
 
@@ -615,7 +783,7 @@
   function tint(p) { const [a, b, f] = keyed(TINT, p || 0); const c = a[1].map((v, i) => mix(v, b[1][i], f)); return c[3] > 0.005 ? 'rgba(' + c.slice(0, 3).map(Math.round).join(',') + ',' + c[3].toFixed(3) + ')' : null; }
 
   /* ---------- Leben auf der Aue ---------- */
-  function life(P, t) {
+  function life(P, t, PM, at) {
     // Wolken am Himmel
     for (let i = 0; i < 4; i++) {
       const x = ((t * (4 + i) + i * 290) % (CW + 160)) - 80, y = 14 + i * 13;
@@ -630,8 +798,8 @@
     // Lkw auf der Gaßnerallee (hin und zurück)
     let u = (t * 0.03) % 2; if (u > 1) u = 2 - u;
     const tx = 900 + u * 680, [bx, by] = proj(tx - 18, 906);
-    P.box(bx, by, 5, 2, 7, PX.pal('#c0392b'));
-    const [cx2, cy2] = proj(tx + 6, 906); P.box(cx2, cy2, 2, 2, 5, PX.pal('#ecf0f1'));
+    at(tx + 8, 910); PM.box(bx, by, 5, 2, 7, PX.pal('#c0392b'));
+    const [cx2, cy2] = proj(tx + 6, 906); PM.box(cx2, cy2, 2, 2, 5, PX.pal('#ecf0f1'));
     // Hubschrauber auf großer Runde, mit Schatten am Boden
     {
       const a = t * 0.07, hx = CW / 2 + Math.cos(a) * 380, hy = CH / 2 - 30 + Math.sin(a) * 150, dir = -Math.sin(a) >= 0 ? 1 : -1;
@@ -644,44 +812,56 @@
       P.rect(X - L, Y - 5, 2 * L, 1, '#2c3e50'); P.rect(X, Y - 4, 1, 1, '#2c3e50');
       const tx = X - dir * 6; P.rect(tx - (Math.floor(t * 20) % 2), Y - 2, 1, 3, '#2c3e50');
     }
+    // Überwachungsdrohne kreist über dem Betriebsgelände (Schatten verdeckbar, Drohne darüber)
+    {
+      const a = -t * 0.35, gx = 1240 + Math.cos(a) * 230, gy = 760 + Math.sin(a) * 120, [sx, sy] = proj(gx, gy), alt = 46 + Math.round(Math.sin(t * 1.3) * 2);
+      at(gx, gy); PM.ellipse(sx, sy, 3, 1, 'rgba(0,0,0,.22)');
+      const X = sx - 4, Y = sy - alt, spin = Math.floor(t * 24) % 2;
+      P.sprite(X, Y, ['p.....p', '.o...o.', '..ooo..', '..oLo..', '..ooo..', '.o...o.', 'p.....p'].map(r => spin ? r.replace(/p/g, '-') : r), { o: '#2c3e50', L: Math.floor(t * 2) % 2 ? '#ff3b30' : '#7a1a14', p: '#c9d1d6', '-': '#9aa5ad' });
+      if (Math.floor(t * 2) % 2) P.px(X + 3, Y + 7, '#ff3b30');
+    }
     // Radfahrer auf Gaßnerallee und Mühlenstraße
     [[[890, 918], [1590, 918], 0.05, '#27ae60'], [[1590, 606], [900, 606], 0.04, '#8e44ad'], [[900, 924], [1590, 924], 0.06, '#e67e22']].forEach(([a, b, sp, c], i) => {
       let v = (t * sp + i * 0.31) % 2; if (v > 1) v = 2 - v;
-      const fwd = ((t * sp + i * 0.31) % 2) <= 1, [px, py] = proj(a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v), pd = Math.floor(t * 8 + i) % 2;
+      const fwd = ((t * sp + i * 0.31) % 2) <= 1, gx = a[0] + (b[0] - a[0]) * v, gy = a[1] + (b[1] - a[1]) * v, [px, py] = proj(gx, gy), pd = Math.floor(t * 8 + i) % 2;
+      at(gx, gy);
       const goingRight = (b[0] - a[0]) * (fwd ? 1 : -1) > 0;
       const rows = ['..s..', '..c..', '.cc.h', 'o.c.o', 'ooooo'.replace(/./g, (ch, k) => (k === 1 || k === 3) ? '.' : ch)];
-      P.sprite(px - 2, py - 5, goingRight ? rows : rows.map(r => r.split('').reverse().join('')), { s: '#f2c9a0', c, h: '#6b747c', o: '#2c3e50' });
-      P.px(px - 1 + pd, py - 1, '#2c3e50');
+      PM.sprite(px - 2, py - 5, goingRight ? rows : rows.map(r => r.split('').reverse().join('')), { s: '#f2c9a0', c, h: '#6b747c', o: '#2c3e50' });
+      PM.px(px - 1 + pd, py - 1, '#2c3e50');
     });
     // Wanderer mit Rucksack und Stock
     HIKERS.forEach((w, i) => {
       let v = (t * w.sp + w.o) % 2; if (v > 1) v = 2 - v;
       const x = w.a[0] + (w.b[0] - w.a[0]) * v, y = w.a[1] + (w.b[1] - w.a[1]) * v, [px, py] = proj(x, y), step = Math.floor(t * 4 + i) % 2;
-      P.ellipse(px, py, 2, 1, 'rgba(0,0,0,.25)');
-      P.rect(px, py - 7, 2, 1, '#2e7d32'); P.rect(px, py - 6, 2, 1, '#f2c9a0');
-      P.rect(px, py - 5, 2, 3, ['#c0392b', '#2e86c1', '#d4ac0d'][i % 3]); P.rect(px - 1, py - 5, 1, 2, '#6b4a2b');
-      P.px(px + step, py - 2, '#2c3e50'); P.px(px + 1 - step, py - 2, '#2c3e50'); P.line(px + 2, py - 5, px + 3, py - 1, '#8b6a44');
+      at(x, y);
+      PM.ellipse(px, py, 2, 1, 'rgba(0,0,0,.25)');
+      PM.rect(px, py - 7, 2, 1, '#2e7d32'); P.rect(px, py - 6, 2, 1, '#f2c9a0');
+      PM.rect(px, py - 5, 2, 3, ['#c0392b', '#2e86c1', '#d4ac0d'][i % 3]); P.rect(px - 1, py - 5, 1, 2, '#6b4a2b');
+      PM.px(px + step, py - 2, '#2c3e50'); P.px(px + 1 - step, py - 2, '#2c3e50'); P.line(px + 2, py - 5, px + 3, py - 1, '#8b6a44');
     });
     // Kühe (grasen: Kopf geht auf und ab)
     COWS.forEach((c, i) => {
       const [px, py] = proj(c.x, c.y), down = Math.floor(t * 0.8 + c.s * 7) % 3 === 0 ? 1 : 0;
-      P.ellipse(px, py + 1, 4, 1, 'rgba(0,0,0,.2)');
+      at(c.x, c.y);
+      PM.ellipse(px, py + 1, 4, 1, 'rgba(0,0,0,.2)');
       const rows = ['.wwkww.', 'wwwwkwH', 'wkwwwww', '.l.l.l.'];
       const r = c.flip ? rows.map(x => x.split('').reverse().join('')) : rows;
-      P.sprite(px - 3, py - 4, r, { w: '#f4f1e6', k: '#2b2b2b', l: '#4a3b2a', H: '#e8b4a0' });
-      const hx = c.flip ? px - 4 : px + 3; P.rect(hx, py - 4 + down, 1, 2, '#f4f1e6'); P.px(hx, py - 2 + down, '#e8b4a0');
+      PM.sprite(px - 3, py - 4, r, { w: '#f4f1e6', k: '#2b2b2b', l: '#4a3b2a', H: '#e8b4a0' });
+      const hx = c.flip ? px - 4 : px + 3; PM.rect(hx, py - 4 + down, 1, 2, '#f4f1e6'); PM.px(hx, py - 2 + down, '#e8b4a0');
     });
     // Fußgänger auf dem Gelände
     [[[1130, 640], [1130, 850]], [[1150, 900], [1450, 900]], [[1000, 860], [1110, 860]]].forEach(([a, b], i) => {
       let v = (t * 0.05 + i * 0.37) % 2; if (v > 1) v = 2 - v;
-      const [px, py] = proj(a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v), step = Math.floor(t * 5 + i) % 2;
-      P.rect(px, py - 5, 1, 1, '#f2c9a0'); P.rect(px, py - 4, 1, 2, ['#e67e22', '#2e86c1', '#8e44ad'][i]); P.px(px - step, py - 2, '#2c3e50'); P.px(px + 1 - step, py - 2, '#2c3e50');
+      const gx = a[0] + (b[0] - a[0]) * v, gy = a[1] + (b[1] - a[1]) * v, [px, py] = proj(gx, gy), step = Math.floor(t * 5 + i) % 2;
+      at(gx, gy);
+      PM.rect(px, py - 5, 1, 1, '#f2c9a0'); PM.rect(px, py - 4, 1, 2, ['#e67e22', '#2e86c1', '#8e44ad'][i]); PM.px(px - step, py - 2, '#2c3e50'); PM.px(px + 1 - step, py - 2, '#2c3e50');
     });
   }
 
   function drawDynamic(ctx, t, tokens, curNode, extra) {
     extra = extra || {};
-    const P = PX.create(ctx);
+    const P = PX.create(ctx), MC = maskedCtx(ctx), PM = PX.create(MC), at = (x, y) => { MC.st.ax = x; MC.st.ay = y; };
     ctx.clearRect(0, 0, CW, CH);
     WATER.forEach(([x, y, h]) => {
       const ph = (t * 0.35 + h * 5) % 1;
@@ -691,9 +871,10 @@
       let u = (t * 0.01 + o) % 2; if (u > 1) u = 2 - u;
       const f = u * (SHIP_PATH.length - 1), i = Math.min(SHIP_PATH.length - 2, Math.floor(f)), a = SHIP_PATH[i], b = SHIP_PATH[i + 1], r = f - i;
       const x = a[0] + (b[0] - a[0]) * r, y = a[1] + (b[1] - a[1]) * r, [bx, by] = proj(x - 25, y - 7);
-      P.box(bx, by + 2, 10, 3, 3, PX.pal('#34495e'));
-      if (k === 0) [0, 1, 2].forEach(c => { const [cx, cy] = proj(x - 18 + c * 13, y - 5); P.box(cx, cy - 1, 2, 2, 4, PX.pal(['#c0392b', '#2e86c1', '#27ae60'][c])); });
-      else { const [cx, cy] = proj(x + 12, y - 5); P.box(cx, cy - 1, 2, 2, 6, PX.pal('#ecf0f1')); }
+      at(x + 25, y + 7);
+      PM.box(bx, by + 2, 10, 3, 3, PX.pal('#34495e'));
+      if (k === 0) [0, 1, 2].forEach(c => { const [cx, cy] = proj(x - 18 + c * 13, y - 5); PM.box(cx, cy - 1, 2, 2, 4, PX.pal(['#c0392b', '#2e86c1', '#27ae60'][c])); });
+      else { const [cx, cy] = proj(x + 12, y - 5); PM.box(cx, cy - 1, 2, 2, 6, PX.pal('#ecf0f1')); }
     });
     STACKS.forEach(([x, y, s]) => {
       for (let k = 0; k < 4; k++) {
@@ -709,7 +890,7 @@
       const n = B.nodes[curNode], [sx, sy] = proj(n.x, n.y);
       P.diamondRing(sx, sy - 3, n.gate || n.key === 'start' || n.key === 'ziel' ? 32 : 28, (t * 2) % 1 < 0.55 ? '#ffffff' : '#ffd166');
     }
-    life(P, t);
+    life(P, t, PM, at);
     tokens.forEach(tk => {
       const n = B.nodes[tk.node], [sx, sy] = proj(n.x, n.y), off = tk.count > 1 ? OFF[tk.idx % 4] : [0, 0];
       const x = sx + off[0], y = sy - 3 + off[1] - Math.round(Math.sin(Math.min(1, tk.hop) * Math.PI) * 6 * (tk.hop < 1 ? 1 : 0));
