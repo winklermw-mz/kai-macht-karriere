@@ -1,9 +1,9 @@
-/* Feierabend 4.0 – Abzeichen (über mehrere Spiele, nur lokal im Browser gespeichert, keine Übertragung).
+/* KI spielend – Abzeichen (über mehrere Spiele, nur lokal im Browser gespeichert, keine Übertragung).
    DOM-frei: der Speicher wird übergeben (Browser: localStorage, Tests: Objekt im Speicher). */
 (function (root) {
   'use strict';
   const FA = (root.FA = root.FA || {});
-  const KEY = 'feierabend40.badges.v1';
+  const KEY = 'kispielend.badges.v1';
 
   const ALL_PROJECTS = ['bhkw', 'motorenkraftwerk', 'batteriespeicher', 'green-rocks', 'grosswaermepumpe', 'campus'];
   const ALL_TRACKS = ['ausbildung', 'studium', 'experte', 'fuehrung', 'infra', 'digital'];

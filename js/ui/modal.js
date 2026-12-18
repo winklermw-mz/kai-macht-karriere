@@ -1,4 +1,4 @@
-/* Feierabend 4.0 – Dialoge (Karten, Setup, Regeln, Endwertung) auf Basis von <dialog>.
+/* KI spielend – Dialoge (Karten, Setup, Regeln, Endwertung) auf Basis von <dialog>.
    Alle Funktionen liefern ein Promise, das nach dem Schließen mit dem Ergebnis auflöst. */
 (function (root) {
   'use strict';
@@ -248,8 +248,8 @@
         class: 'card-body',
         onsubmit: e => { e.preventDefault(); close(input.value.trim() || 'Du'); }
       },
-        h('h2', { class: 'card-title' }, 'Willkommen bei Feierabend 4.0'),
-        h('p', { class: 'q' }, 'Du beginnst deine Karriere bei der KMW: von der Ausbildung oder dem Studium über Festanstellung, Fachlaufbahn oder Teamleitung, Weiterbildung und große Projekte bis zum Mentoring und dem Ruhestand. Auf jedem Abschnitt begleiten dich Fragen und Probleme rund um KI. Sammle Kompetenz, vermeide Risiko und komm gut in den Feierabend.'),
+        h('h2', { class: 'card-title' }, 'Willkommen bei KI spielend'),
+        h('p', { class: 'q' }, 'Du beginnst deine Karriere bei der KMW: von der Ausbildung oder dem Studium über Festanstellung, Fachlaufbahn oder Teamleitung, Weiterbildung und große Projekte bis in die Geschäftsleitung und den Ruhestand. Auf jedem Abschnitt begleiten dich Fragen und Probleme rund um KI. Sammle Kompetenz, vermeide Risiko und komm gut in den Feierabend.'),
         h('p', { class: 'q' }, 'An drei Abzweigungen wählst du deine Laufbahn. Jede Wahl gibt dir ein Profil mit Vor- und Nachteilen.'),
         h('label', { class: 'field-label', for: 'pname' }, 'Wie heißt du?'), input,
         h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, 'Karriere starten')));
@@ -275,7 +275,7 @@
     const legend = Object.keys(LEGEND).map(key => h('li', null, h('span', { class: 'legend-chip', 'aria-hidden': 'true', style: { background: FA.iso.COL[COLK[key] || key] } }),
       h('div', null, h('strong', null, META[key].label), h('br'), LEGEND[key])));
     return info({
-      kind: 'start', sub: 'Spielregeln', title: 'So funktioniert Feierabend 4.0',
+      kind: 'start', sub: 'Spielregeln', title: 'So funktioniert KI spielend',
       body: [
         h('ol', { class: 'rules' },
           h('li', null, 'Dreh das Rad (1 bis 10) und zieh entlang des Karrierewegs.'),
@@ -284,7 +284,7 @@
           h('li', null, 'Gewertet wird: Kompetenz minus Risiko.')),
         h('ul', { class: 'legend' }, legend),
         h('h3', { class: 'rules-sub' }, 'Kompetenz-Börse'),
-        h('p', { class: 'muted' }, 'Nach den Meilensteinen 1 bis 3 kannst du Kompetenz in Weiterbildungen investieren: ' + Object.values(FA.engine.PERKS).map(d => d.icon + ' ' + d.label + ' (' + d.cost + ' K)').join(', ') + '.'),
+        h('p', { class: 'muted' }, 'Nach Meilenstein 1 und Meilenstein 3 kannst du Kompetenz in Weiterbildungen investieren (vier zur Auswahl, je einmal): ' + Object.values(FA.engine.PERKS).map(d => d.icon + ' ' + d.label + ' (' + d.cost + ' K)').join(', ') + '.'),
         h('h3', { class: 'rules-sub' }, 'Laufbahn-Profile'),
         h('ul', { class: 'legend profiles' }, Object.values(FA.engine.TRACKS).map(t => h('li', null, h('span', { class: 'legend-ico', 'aria-hidden': 'true' }, t.icon),
           h('div', null, h('strong', null, t.label), h('br'), '＋ ' + t.plus, h('br'), '－ ' + t.minus))))

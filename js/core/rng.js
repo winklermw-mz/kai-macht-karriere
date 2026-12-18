@@ -1,4 +1,4 @@
-/* Feierabend 4.0 – Seed-fähiger Zufallsgenerator (mulberry32).
+/* KI spielend – Seed-fähiger Zufallsgenerator (mulberry32).
    Reproduzierbar: gleicher Seed = gleicher Spielverlauf (Tests, Bugreports). */
 (function (root) {
   'use strict';

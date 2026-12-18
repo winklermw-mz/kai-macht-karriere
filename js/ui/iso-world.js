@@ -1,4 +1,4 @@
-/* Feierabend 4.0 – isometrische Pixelwelt „Ingelheimer Aue“.
+/* KI spielend – isometrische Pixelwelt „Ingelheimer Aue“.
  * Projektion: Brettkoordinaten (1600×1000) → 2:1-Isometrie, Bodenkacheln 32×16 px (40 Brett-Einheiten).
  * Schematisch, nicht maßstäblich. Anlagen nach öffentlichen Angaben (kmw-ag.de, Wikipedia, Stand 12/2026). */
 (function (root) {
@@ -16,7 +16,7 @@
   const PROJECT_NAMES = { bhkw: 'Blockheizkraftwerk (BHKW)', motorenkraftwerk: 'Motorenkraftwerk', batteriespeicher: 'Batteriespeicher', 'green-rocks': 'Rechenzentrum Green Rocks', grosswaermepumpe: 'Großwärmepumpe', campus: 'KMW Campus' };
   /* Phasenschilder: [Text, Lane, Phase] – stehen am Anfang des jeweiligen Abschnitts */
   const ZONES = [['Ausbildung', 'A', 'ausbildung', 0.6], ['Studium', 'S', 'studium', 0.5], ['Festanstellung', 'F', 'festanstellung', 0.72], ['Fachlaufbahn', 'X', 'experte', 0.5],
-    ['Teamleitung', 'L', 'fuehrung', 0.15, 60], ['Weiterbildung', 'W', 'weiterbildung', 0.5], ['Projekte', 'C', 'projekt', 0.6], ['Mentoring', 'R', 'mentoring', 0.4]];
+    ['Teamleitung', 'L', 'fuehrung', 0.15, 60], ['Weiterbildung', 'W', 'weiterbildung', 0.5], ['Projekte', 'C', 'projekt', 0.6], ['Geschäftsleitung', 'R', 'geschaeftsleitung', 0.4]];
 
   /* ---------- Hilfen ---------- */
   function hash(a, b) { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
@@ -522,7 +522,7 @@
       case 'festanstellung': f.hat = 'helmet'; f.hatColor = '#f4f6f7'; break;
       case 'weiterbildung': f.item = 'book'; break;
       case 'projekt': f.hat = 'helmet'; f.hatColor = '#e67e22'; f.vest = true; break;
-      case 'mentoring': f.hair = '#c9ccd0'; if (!f.item) f.item = 'book'; break;
+      case 'geschaeftsleitung': f.hair = '#c9ccd0'; f.body = '#263238'; f.tie = true; f.item = 'folder'; f.hat = null; break;
       case 'ruhestand': f.hair = '#c9ccd0'; f.hat = 'straw'; f.body = '#e67e22'; f.item = 'can'; f.tie = false; f.vest = false; break;
       default: break;
     }
@@ -556,7 +556,7 @@
   }
 
   /* ---------- Tageslauf (Fortschritt der Karriere) ---------- */
-  const STAGE = { start: 0, ausbildung: 0.1, studium: 0.1, festanstellung: 0.28, experte: 0.45, fuehrung: 0.45, weiterbildung: 0.58, projekt: 0.7, mentoring: 0.85, ruhestand: 1 };
+  const STAGE = { start: 0, ausbildung: 0.1, studium: 0.1, festanstellung: 0.28, experte: 0.45, fuehrung: 0.45, weiterbildung: 0.58, projekt: 0.7, geschaeftsleitung: 0.85, ruhestand: 1 };
   function progressOf(id) { const n = B.nodes[id]; return n && n.phase && STAGE[n.phase] != null ? (id === 'ziel' ? 1 : STAGE[n.phase]) : null; }
   const SKY = [[0, '#a9d8f0', '#fde9cf'], [0.45, '#6fc3ef', '#d8f1fb'], [0.75, '#86bde0', '#fbe3b6'], [0.9, '#f0a868', '#fde0b0'], [1, '#d9735a', '#fbc98a']];
   const TINT = [[0, [255, 214, 170, 0.07]], [0.3, [255, 255, 255, 0]], [0.6, [255, 255, 255, 0]], [0.85, [255, 170, 80, 0.13]], [1, [255, 110, 60, 0.22]]];

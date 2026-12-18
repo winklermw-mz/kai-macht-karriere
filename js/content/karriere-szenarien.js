@@ -58,7 +58,7 @@
         O('Unterschreiben, sie sieht professionell aus.', 0, 2, 'Überzeugende Form ersetzt keine belegte Grundlage.'),
         O('Quellen und Annahmen nachfordern und gemeinsam durchgehen.', 2, 0, 'Richtig: Verantwortung bleibt bei den Menschen, die entscheiden.'),
         O('Die Vorlage pauschal ablehnen, weil KI beteiligt war.', 1, 0, 'Du verschenkst Qualität und signalisierst, dass KI-Nutzung unerwünscht ist.')] },
-    { id: 'KS-008', typ: 'szenario', thema: 'allgemein', phase: 'mentoring', dummy: true, tags: ['rag', 'wissen'],
+    { id: 'KS-008', typ: 'szenario', thema: 'allgemein', phase: 'geschaeftsleitung', dummy: true, tags: ['rag', 'wissen'],
       titel: 'Die Übergabe',
       text: 'Kurz vor deinem Ruhestand soll dein Wissen über eine Anlage in eine KI-Wissensdatenbank. Der Kollege schlägt vor, alle deine Mails einfach hineinzukippen.',
       optionen: [
@@ -102,13 +102,13 @@
       text: 'Beim Austausch mit anderen Teamleitungen nimmst du gute Praxis zur KI-Einführung mit.', effekt: { k: 2 } },
     { id: 'KE-009', typ: 'ereignis', phase: 'projekt', dummy: false, tags: ['bonus'], titel: 'Rückenwind vom Vorstand',
       text: 'Dein Projekt wird als Leuchtturm gefeiert. Du ziehst zwei Felder vor.', effekt: { move: 2 } },
-    { id: 'KE-010', typ: 'ereignis', phase: 'mentoring', dummy: false, tags: ['leben'], titel: 'Enkelkind',
+    { id: 'KE-010', typ: 'ereignis', phase: 'geschaeftsleitung', dummy: false, tags: ['leben'], titel: 'Enkelkind',
       text: 'Die Familie wächst. Wie verteilst du deine Zeit?',
       wahl: [
         { text: 'Kürzer treten und Zeit mit der Familie verbringen', effekt: { skip: 1, k: 1 }, feedback: 'Eine Runde Pause, dafür neue Gelassenheit.' },
         { text: 'Weiter mit vollem Einsatz', effekt: {}, feedback: 'Auch gut – du bleibst am Ball.' }] },
-    { id: 'KE-011', typ: 'ereignis', phase: 'mentoring', dummy: false, tags: ['bonus'], titel: 'Mentoring',
-      text: 'Du gibst dein Wissen an die Azubis weiter. Das Team dankt es dir.', effekt: { k: 2 } },
+    { id: 'KE-011', typ: 'ereignis', phase: 'geschaeftsleitung', dummy: false, tags: ['bonus'], titel: 'Nachwuchsförderung',
+      text: 'Als Geschäftsleitung startest du ein Mentoring-Programm. Erfahrung und KI-Neugier treffen sich.', effekt: { k: 2 } },
 
     { id: 'KE-012', typ: 'ereignis', phase: 'weiterbildung', dummy: false, tags: ['bonus'], titel: 'Weiterbildung bestanden',
       text: 'Berufsbegleitend hast du deinen Abschluss geschafft – mit KI als Lernpartner, aber eigenem Kopf. Glückwunsch!', effekt: { k: 2 } },
@@ -118,7 +118,7 @@
         { text: 'Eine Runde Auszeit nehmen', effekt: { skip: 1 }, feedback: 'Durchatmen hilft.' },
         { text: 'Mit einem KI-Tool einen Lernplan erstellen und Übungsfragen generieren – Antworten gegenprüfen', effekt: { k: 1 }, feedback: 'Sinnvoller KI-Einsatz: strukturiert lernen, Ergebnisse prüfen.' },
         { text: 'Die Hausarbeit komplett von der KI schreiben lassen', effekt: { r: 2 }, feedback: 'Täuschung und mögliche Fehler: +2 Risiko.' }] },
-    { id: 'KE-014', typ: 'ereignis', phase: 'mentoring', dummy: false, tags: ['bonus'], titel: 'Tandem mit einer Auszubildenden',
+    { id: 'KE-014', typ: 'ereignis', phase: 'geschaeftsleitung', dummy: false, tags: ['bonus'], titel: 'Tandem mit einer Auszubildenden',
       text: 'Sie zeigt dir neue KI-Tools, du zeigst ihr die Anlage. Beide lernen dazu.', effekt: { k: 1 } },
     { id: 'KS-010', typ: 'szenario', thema: 'allgemein', phase: 'weiterbildung', dummy: true, tags: ['lernen', 'qualitaet'],
       titel: 'Die Hausarbeit',
@@ -138,6 +138,26 @@
       wahl: [
         { text: 'Freigabeprozess einhalten und das Tool zur Prüfung einreichen', effekt: { k: 1 }, feedback: 'Langsamer, aber sicher – und vielleicht bald für alle nutzbar.' },
         { text: 'Einfach nutzen – Hauptsache schneller', effekt: { move: 2, r: 2 }, feedback: 'Du kommst schneller voran, aber Schatten-KI erhöht das Risiko: +2.' }] },
+
+    { id: 'KS-011', typ: 'szenario', thema: 'allgemein', phase: 'geschaeftsleitung', dummy: true, tags: ['governance', 'architektur'],
+      titel: 'Die Plattformentscheidung',
+      text: 'Als Geschäftsleitung entscheidest du über die KI-Plattform für das ganze Unternehmen.',
+      optionen: [
+        O('Anforderungen an Datenhoheit, Sicherheit und Kosten festlegen, lokale und Cloud-Optionen im Pilot vergleichen, dann entscheiden.', 2, 0, 'Fundiert: Kritische Infrastruktur braucht belastbare Kriterien.'),
+        O('Den günstigsten Cloud-Dienst sofort für alle freischalten.', 0, 2, 'Schnell, aber ungeklärte Datenflüsse und Abhängigkeiten.'),
+        O('Entscheidung vertagen, bis „der Markt sich beruhigt".', 0, 1, 'Derweil entsteht Schatten-KI in den Abteilungen.')] },
+    { id: 'KS-012', typ: 'szenario', thema: 'allgemein', phase: 'geschaeftsleitung', dummy: true, tags: ['governance', 'recht', 'fuehrung'],
+      titel: 'KI und Mitbestimmung',
+      text: 'Ein neues KI-Assistenzsystem soll unternehmensweit eingeführt werden. Wie gehst du vor?',
+      optionen: [
+        O('Betriebsrat, Datenschutz und IT-Sicherheit früh einbinden und eine Betriebsvereinbarung abschließen.', 2, 0, 'Schafft Akzeptanz und Rechtssicherheit.'),
+        O('Erst einführen, die Gremien später informieren.', 0, 2, 'Verstoß gegen Mitbestimmungsrechte möglich – Projektstopp droht.'),
+        O('Nur eine Info-Mail an alle schicken.', 0, 1, 'Information ersetzt keine Beteiligung.')] },
+    { id: 'KE-017', typ: 'ereignis', phase: 'geschaeftsleitung', dummy: false, tags: ['governance'], titel: 'Vorstandsklausur',
+      text: 'Die KI-Strategie steht auf der Agenda. Wie trittst du auf?',
+      wahl: [
+        { text: 'Mit messbaren Zielen, Risiken und einem realistischen Fahrplan', effekt: { k: 2 }, feedback: 'Überzeugend – der Fahrplan wird beschlossen.' },
+        { text: 'Mit großen Versprechen ohne Zahlen', effekt: { r: 1 }, feedback: 'Die Erwartungen steigen, die Ergebnisse nicht: +1 Risiko.' }] },
 
     /* ---------- Projekte (Fakten: kmw-ag.de, Stand 18.12.2026) ---------- */
     { id: 'PJ-001', typ: 'projekt', projektId: 'bhkw', thema: 'allgemein', phase: 'projekt', dummy: true, tags: ['projekt'],

@@ -1,4 +1,4 @@
-/* Feierabend 4.0 – Spiel-Engine (ohne DOM, komplett testbar)
+/* KI spielend – Spiel-Engine (ohne DOM, komplett testbar)
 
    Ablauf eines Zuges (orchestriert vom UI):
      beginTurn -> spin -> [options -> stepTo]* -> resolveField -> evaluateXxx / applyEvent -> endTurn

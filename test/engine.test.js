@@ -168,8 +168,8 @@ test('Phasenkarten: bevorzugt passende Lebensphase, sonst allgemeine, nie fremde
     const c = E.drawForPhase(s, 'szenario', null, 'festanstellung');
     assert.ok(!c.phase || c.phase === 'alle' || c.phase === 'festanstellung', 'fremde Phase: ' + c.id + ' ' + c.phase);
   }
-  const first = E.drawForPhase(newGame(), 'ereignis', null, 'mentoring');
-  assert.equal(first.phase, 'mentoring');
+  const first = E.drawForPhase(newGame(), 'ereignis', null, 'geschaeftsleitung');
+  assert.equal(first.phase, 'geschaeftsleitung');
 });
 
 test('Feldauflösung: Projektfeld liefert die passende Projektkarte', () => {

@@ -1,8 +1,8 @@
-# Feierabend 4.0 – Karriere-Brettspiel zum KI-Selbststudium (Prototyp)
+# KI spielend – Karriere-Brettspiel zum KI-Selbststudium (Prototyp)
 
 Browserbasiertes Lernspiel für alle Mitarbeitenden der Kraftwerke Mainz-Wiesbaden (KMW).
 Du durchläufst eine KMW-Karriere – Ausbildung oder Studium, Festanstellung, Fachlaufbahn oder Teamleitung,
-Weiterbildung, Projekte, Mentoring – bis zum Ruhestand im Schrebergarten. In jeder Lebensphase begleiten dich KI-Fragen, Szenarien und Praxisfälle.
+Weiterbildung, Projekte, Geschäftsleitung – bis in den Feierabend im Schrebergarten. In jeder Lebensphase begleiten dich KI-Fragen, Szenarien und Praxisfälle.
 
 Technik: reines HTML/CSS/Vanilla-JS, kein Framework, kein Build, kein Hosting.
 **Start: `index.html` per Doppelklick öffnen** (läuft über `file://`). Einzelspiel für das Selbststudium.
@@ -43,7 +43,7 @@ werden erst nach der Entscheidung gezeigt. Beispiele: Deepfake-Anruf, Phishing-M
 
 ## Kompetenz-Börse
 
-Nach Meilenstein 1–3 lässt sich Kompetenz in Weiterbildungen investieren (je einmal, Definition `PERKS` in der Engine):
+Nach Meilenstein 1 und 3 lässt sich Kompetenz in Weiterbildungen investieren (je einmal, Definition `PERKS` in der Engine):
 🎯 Wunschzahl (3 K, einmal je Lebensphase die Radzahl wählen) · 🛡️ Mentor (3 K, fängt 3 Risikopunkte ab) ·
 🤝 Netzwerk (2 K, Zahltag +1) · 🤖 KI-Assistent (2 K, zweimal zwei falsche Antworten ausblenden).
 
@@ -97,7 +97,7 @@ Die nummerierten Projektfelder ①–⑥ entsprechen den nummerierten Gebäuden.
 
 Inhalte liegen als JS-Dateien in `js/content/` (kein JSON, damit `file://` funktioniert).
 Karten mit `dummy: true` zeigen ein „Platzhalter"-Badge – beim Ersetzen durch echte Inhalte entfernen.
-Optional `phase:` setzen (`ausbildung`, `studium`, `festanstellung`, `experte`, `fuehrung`, `weiterbildung`, `projekt`, `mentoring`, `ruhestand`),
+Optional `phase:` setzen (`ausbildung`, `studium`, `festanstellung`, `experte`, `fuehrung`, `weiterbildung`, `projekt`, `geschaeftsleitung`, `ruhestand`),
 damit Karten bevorzugt in der passenden Lebensphase erscheinen.
 
 Prüfen: `node tools/validate-content.js`

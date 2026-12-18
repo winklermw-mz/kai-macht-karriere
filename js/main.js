@@ -1,4 +1,4 @@
-/* Feierabend 4.0 – Spielablauf (verbindet Engine und Oberfläche).
+/* KI spielend – Spielablauf (verbindet Engine und Oberfläche).
    URL-Parameter für die Entwicklung:  ?seed=123  (reproduzierbar)   ?debug  (Drehwert erzwingen) */
 (function (root) {
   'use strict';
@@ -56,7 +56,7 @@
       if (!reducedMotion()) await sleep(1400);
       await M.info({ kind: 'gate', sub: enc.gate.titel, title: 'Meilenstein geschafft! 🚩',
         body: text(res.correctCount + ' von ' + res.total + ' Fragen richtig. Bonus: +' + res.bonus + ' Kompetenz. ' + enc.gate.untertitel + ': erreicht!'), button: 'Weiter' });
-      if (enc.gate.id !== 'm4') {
+      if (enc.gate.id === 'm1' || enc.gate.id === 'm3') {
         await M.shop({ p, perks: E.PERKS, sub: enc.gate.titel, buy: id => {
           const r = E.buyPerk(state, p, id);
           if (r.ok) { ui.log(p.name + ' investiert ' + r.cost + ' K: ' + E.PERKS[id].label); ui.render(state, visual); }

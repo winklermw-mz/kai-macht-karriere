@@ -1,4 +1,4 @@
-/* Feierabend 4.0 – Brettdefinition: Karriere bei der KMW als Graph mit organischem Pfad.
+/* KI spielend – Brettdefinition: Karriere bei der KMW als Graph mit organischem Pfad.
    Die Felder liegen gleichmäßig verteilt auf Catmull-Rom-Kurven (Koordinaten in einem 1600x1000-Raum).
    Abzweigungen: Start (Ausbildung | Studium), Probezeit-Meilenstein (Fachlaufbahn | Teamleitung),
    Projektphase (Infrastruktur | Digital & Wärme).
@@ -31,7 +31,7 @@
     fuehrung:      { label: 'Teamleitung',    color: '#c2245f' },
     weiterbildung: { label: 'Weiterbildung',  color: '#0f9d8a' },
     projekt:       { label: 'Projekte',       color: '#b45309' },
-    mentoring:     { label: 'Mentoring',      color: '#8d6e63' },
+    geschaeftsleitung: { label: 'Geschäftsleitung', color: '#5d4037' },
     ruhestand:     { label: 'Ruhestand',      color: '#c9a227' }
   };
 
@@ -48,7 +48,7 @@
     m3l: { id: 'm3', titel: 'Meilenstein 3', untertitel: 'Karrieresprung zur Teamleitung',
            pick: c => c.phase === 'fuehrung' || c.thema === 'strategie' },
     m4:  { id: 'm4', titel: 'Meilenstein 4', untertitel: 'Wissensübergabe vor dem Ruhestand',
-           pick: c => c.phase === 'ruhestand' || c.phase === 'mentoring' || tag(c, 'wissen') || tag(c, 'regeln') }
+           pick: c => c.phase === 'ruhestand' || tag(c, 'wissen') || tag(c, 'regeln') }
   };
 
   /* ---------- Kurven ---------- */
@@ -129,7 +129,7 @@
   lane('C', 'w', 'f3', [[1200, 420], [1300, 368]], 'we$tz', 'projekt');
   lane('P1', 'f3', 'm4', [[1480, 190], [1330, 105], [1080, 95], [820, 120]], 'zejw.tjp$zwejz', 'projekt');
   lane('P2', 'f3', 'm4', [[1290, 235], [1110, 245], [900, 255], [700, 220]], 'wje.zjt$pzw.ej', 'projekt');
-  lane('R', 'm4', 'g4', [[450, 95], [330, 62]], 'e$wtze', 'mentoring');
+  lane('R', 'm4', 'g4', [[450, 95], [330, 62]], 'tz$zte', 'geschaeftsleitung');
   nodes.g4.next = ['ziel'];
   roads.push('M215 68 L160 85 L110 110');
 

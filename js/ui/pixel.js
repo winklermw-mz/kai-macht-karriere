@@ -1,4 +1,4 @@
-/* Feierabend 4.0 – Pixel-Rasterung für die isometrische Karte.
+/* KI spielend – Pixel-Rasterung für die isometrische Karte.
  * Alles wird pixelgenau ohne Kantenglättung gezeichnet (2:1-Linien, flache Farbflächen, Pixelschrift 3×5). */
 (function (root) {
   'use strict';

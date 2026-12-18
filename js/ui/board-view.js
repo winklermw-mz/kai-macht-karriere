@@ -1,4 +1,4 @@
-/* Feierabend 4.0 – Brettansicht: isometrische Pixelkarte (Canvas) mit Kamera, Seitenleiste mit Drehrad. */
+/* KI spielend – Brettansicht: isometrische Pixelkarte (Canvas) mit Kamera, Seitenleiste mit Drehrad. */
 (function (root) {
   'use strict';
   const FA = root.FA;
@@ -197,7 +197,7 @@
         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => h('option', { value: n }, 'Rad: ' + n)));
     }
     const side = h('aside', { class: 'side' },
-      h('header', { class: 'brand' }, h('h1', null, 'Feierabend ', h('span', null, '4.0')), h('p', null, 'Deine Karriere bei den Kraftwerken Mainz-Wiesbaden – und die KI begleitet dich.')),
+      h('header', { class: 'brand' }, h('h1', null, 'KI ', h('span', null, 'spielend')), h('p', null, 'Deine Karriere bei den Kraftwerken Mainz-Wiesbaden – und die KI begleitet dich.')),
       h('div', { class: 'turn' }, refs.turnName, h('div', { class: 'wheel' }, wheel.el), refs.result, h('div', { class: 'roll-row' }, refs.rollBtn, refs.wishBtn), refs.force || null, refs.status),
       refs.players,
       h('h2', { class: 'log-title' }, 'Protokoll'), refs.log,
