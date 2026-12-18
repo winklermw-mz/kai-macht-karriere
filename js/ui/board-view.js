@@ -13,40 +13,8 @@
   ];
 
   /* ---------- Landschaft (nur Dekoration) ---------- */
-  function rng(seed) { let a = seed; return () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296); }
-  const nearNode = (x, y, d) => B.list.some(n => Math.hypot(n.x - x, n.y - y) < d);
-
-  function tree(x, y, k) { return s('g', { transform: 'translate(' + x + ',' + y + ') scale(' + k + ')' }, s('rect', { x: -2, y: 4, width: 4, height: 9, fill: '#6b4a2b' }), s('circle', { r: 10, cy: 0, fill: '#2f7d46' }), s('circle', { r: 6, cx: -4, cy: 3, fill: '#3b9a58' })); }
-  function turbine(x, y) { return s('g', { transform: 'translate(' + x + ',' + y + ')' }, s('rect', { x: -2, y: -60, width: 4, height: 60, fill: '#e8eef2' }), s('g', { transform: 'translate(0,-60)' }, [0, 120, 240].map(a => s('rect', { x: -2, y: -30, width: 4, height: 30, fill: '#fff', transform: 'rotate(' + a + ')' })), s('circle', { r: 4, fill: '#cfd8dc' }))); }
-  function plant(x, y) { return s('g', { transform: 'translate(' + x + ',' + y + ')' }, s('rect', { x: -70, y: -30, width: 140, height: 50, rx: 3, fill: '#b9c3cb' }), s('rect', { x: -45, y: -90, width: 18, height: 60, fill: '#d8dee3' }), s('rect', { x: 10, y: -110, width: 18, height: 80, fill: '#d8dee3' }), s('ellipse', { cx: -36, cy: -102, rx: 22, ry: 10, fill: '#fff', opacity: '.8' }), s('ellipse', { cx: 19, cy: -122, rx: 26, ry: 12, fill: '#fff', opacity: '.8' }), s('text', { y: 40, 'text-anchor': 'middle', 'font-size': 16, fill: '#27455c', 'font-weight': 700 }, 'Ingelheimer Aue')); }
-  function datacenter(x, y) { return s('g', { transform: 'translate(' + x + ',' + y + ')' }, [0, 1, 2].map(i => s('rect', { x: -60 + i * 42, y: -30 - i * 8, width: 38, height: 40 + i * 8, fill: '#9fb4c4', stroke: '#6d8ca3' })), s('text', { y: 32, 'text-anchor': 'middle', 'font-size': 15, fill: '#27455c', 'font-weight': 700 }, 'Green Rocks')); }
-  function campus(x, y) { return s('g', { transform: 'translate(' + x + ',' + y + ')' }, s('rect', { x: -55, y: -28, width: 110, height: 40, fill: '#e9d9b4', stroke: '#b89c5e' }), s('rect', { x: -40, y: -42, width: 40, height: 14, fill: '#cfb87c' }), s('text', { y: 32, 'text-anchor': 'middle', 'font-size': 15, fill: '#27455c', 'font-weight': 700 }, 'KMW Campus')); }
-  function battery(x, y) { return s('g', { transform: 'translate(' + x + ',' + y + ')' }, [0, 1, 2, 3].map(i => s('rect', { x: -52 + i * 28, y: -14, width: 24, height: 22, fill: '#6aa5c9', stroke: '#3d7699' })), s('text', { y: 28, 'text-anchor': 'middle', 'font-size': 15, fill: '#27455c', 'font-weight': 700 }, 'Batteriespeicher')); }
-  function house(x, y) { return s('g', { transform: 'translate(' + x + ',' + y + ')' }, s('rect', { x: -20, y: -14, width: 40, height: 28, fill: '#f3e6cf' }), s('polygon', { points: '-26,-14 0,-36 26,-14', fill: '#b5543c' })); }
-
-  const AVOID = [[1290, 780, 120], [1460, 450, 90], [1180, 530, 90], [1010, 730, 90], [60, 722, 50], [150, 706, 50], [1520, 540, 50],
-    [420, 882, 190], [440, 722, 190], [360, 262, 190], [1100, 178, 170], [300, 32, 190], [1470, 640, 90]];
-
   function landscape() {
-    const g = s('g', { 'aria-hidden': 'true' });
-    g.append(s('rect', { width: B.W, height: B.H, fill: 'url(#grass)' }));
-    // Rhein
-    g.append(s('path', { d: 'M1650 600 C1400 520 1300 660 1060 600 S760 480 560 540 S260 470 -50 440', fill: 'none', stroke: '#5fa8d3', 'stroke-width': 74, 'stroke-linecap': 'round', opacity: '.55' }));
-    g.append(s('path', { d: 'M1650 600 C1400 520 1300 660 1060 600 S760 480 560 540 S260 470 -50 440', fill: 'none', stroke: '#8cc6e8', 'stroke-width': 54, 'stroke-linecap': 'round', opacity: '.6' }));
-    g.append(s('text', { x: 1210, y: 640, 'font-size': 22, fill: '#2d6a92', 'font-style': 'italic', opacity: '.8' }, 'Rhein'));
-    // Hügel
-    [[1350, 880, 230], [1500, 940, 180], [260, 520, 0]].forEach(([x, y, r]) => { if (r) g.append(s('ellipse', { cx: x, cy: y, rx: r, ry: r * .45, fill: '#7bb26b', opacity: '.55' })); });
-    // Bauwerke (reale KMW-Orte als Kulisse)
-    [[plant, 1290, 820], [datacenter, 1460, 450], [campus, 1180, 530], [battery, 1010, 730], [house, 60, 722], [house, 150, 706], [house, 1520, 540]].forEach(([fn, x, y]) => g.append(fn(x, y)));
-    [[turbine, 1470, 640], [turbine, 1530, 690], [turbine, 1410, 700]].forEach(([fn, x, y]) => g.append(fn(x, y)));
-    // Bäume
-    const r = rng(7);
-    for (let i = 0, n = 0; i < 400 && n < 70; i++) {
-      const x = 30 + r() * (B.W - 60), y = 30 + r() * (B.H - 60);
-      if (nearNode(x, y, 62) || AVOID.some(a => Math.hypot(a[0] - x, a[1] - y) < a[2])) continue;
-      if (y > 480 && y < 680 && x > 380 && x < 1650 && Math.abs(y - (560 + Math.sin(x / 140) * 40)) < 50) continue;   // nicht im Fluss
-      g.append(tree(x, y, 0.8 + r() * 0.7)); n++;
-    }
+    const g = FA.scenery.build();
     // Zonenbeschriftung
     ZONES.forEach(([t, x, y]) => g.append(s('text', { x, y, 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 800, fill: '#1d4a2a', opacity: '.28', 'letter-spacing': 3 }, t.toUpperCase())));
     return g;
@@ -99,6 +67,7 @@
         s('circle', { r: r + 3, class: 'ring' }),
         s('circle', { r, class: 'disc' }),
         n.icon ? s('text', { class: 'ico', y: big ? 10 : 7, 'text-anchor': 'middle', 'font-size': big ? 28 : 19 }, n.icon) : s('circle', { r: 4, fill: '#fff', opacity: '.8' }),
+        n.projektId && FA.scenery.PROJECTS[n.projektId] ? s('g', { class: 'pnum', transform: 'translate(' + (-r + 2) + ',' + (-r + 4) + ')' }, s('circle', { r: 11, fill: '#fff', stroke: '#6d4c41', 'stroke-width': 2.5 }), s('text', { y: 4.5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 800, fill: '#6d4c41' }, FA.scenery.PROJECTS[n.projektId])) : null,
         n.fork ? s('g', { class: 'fork', transform: 'translate(' + (r - 2) + ',' + (-r + 4) + ')' }, s('circle', { r: 13, fill: '#fff', stroke: '#143049', 'stroke-width': 2 }), s('text', { y: 6, 'text-anchor': 'middle', 'font-size': 16 }, '🔀')) : null);
       nodeEls[n.id] = g;
       nodeG.append(g);

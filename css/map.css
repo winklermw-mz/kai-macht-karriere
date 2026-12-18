@@ -71,3 +71,10 @@
   .game { grid-template-columns: 1fr; height: auto; }
   .map-wrap { height: 62vw; }
 }
+
+/* ---------- Kulisse: Dampf und Schiffe ---------- */
+.puff { animation: puff 5s ease-in-out infinite; transform-box: fill-box; }
+@keyframes puff { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+.drift { animation: drift 14s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: translate(-14px, 10px); } to { transform: translate(14px, -10px); } }
+@media (prefers-reduced-motion: reduce) { .puff, .drift { animation: none; } }

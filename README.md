@@ -29,11 +29,18 @@ css/        theme.css (Tokens) · map.css (Karte, Seitenpanel, Rad) · ui.css (D
 js/core/    rng.js · board-def.js (Graph, Lanes, Gates, Phasen) · engine.js (DOM-frei, testbar)
 js/content/ fragen-allgemein · fragen-strategie · szenarien · praxis-ereignisse
             karriere-fragen · karriere-szenarien (Lebensereignisse + Projektkarten)
-js/ui/      dom.js · modal.js · board-view.js
+js/ui/      dom.js · modal.js · scenery.js (Kulisse Ingelheimer Aue) · board-view.js
 js/main.js  Spielablauf
 tools/validate-content.js   Inhaltsprüfung
 test/engine.test.js         Engine-Tests
 ```
+
+## Kulisse: Ingelheimer Aue
+
+`js/ui/scenery.js` zeichnet die ehemalige Rheininsel schematisch (nicht maßstäblich): GuD-Kraftwerk (KW 3), Müllheizkraftwerk (EGM),
+BHKW mit 10 Gasmotoren, 3 Wärmespeicher, Batteriespeicher, Großwärmepumpe, Motorenkraftwerk, Rechenzentrum Green Rocks (mit Rheinwasser-Kühlung),
+KMW Campus, Containerterminal, Wassersport, Kaiserbrücke und Wiesbaden-Biebrich am Gegenufer. Die nummerierten Projektfelder ①–⑥ am Pfad
+entsprechen den nummerierten Gebäuden. Alle Positionen stehen im Code und lassen sich leicht anpassen.
 
 ## Inhalte pflegen
 
