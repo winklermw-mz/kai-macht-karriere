@@ -6,41 +6,40 @@
   grid-template-columns: minmax(0, 1fr) clamp(280px, 25vw, 360px);
   gap: .75rem;
   height: 100dvh;
+  width: 100%;
+  box-sizing: border-box;
   padding: .6rem;
 }
 .map-wrap { min-height: 0; border-radius: 1.2rem; overflow: hidden; box-shadow: 0 .8rem 2.4rem rgba(0, 0, 0, .4); border: 2px solid rgba(255, 255, 255, .18); background: #a0cc87; }
 .map { width: 100%; height: 100%; display: block; }
 
-/* ---------- Straßen ---------- */
-.road-edge { fill: none; stroke: #5b4a35; stroke-width: 54; stroke-linecap: round; stroke-linejoin: round; }
-.road { fill: none; stroke: #e7d8b3; stroke-width: 46; stroke-linecap: round; stroke-linejoin: round; }
-.road-line { fill: none; stroke: #fff; stroke-width: 2.5; stroke-dasharray: 9 11; stroke-linecap: round; opacity: .55; }
-
-/* ---------- Felder ---------- */
-.node .disc { fill: var(--nc, #4a6882); stroke: #fff; stroke-width: 3; }
-.node .ring { fill: none; stroke: transparent; stroke-width: 4; }
-.node .ico { fill: #fff; pointer-events: none; }
-.node.is-current .ring { stroke: #fff; stroke-width: 5; }
-.n-wissen { --nc: var(--c-wissen); }
-.n-strategie { --nc: var(--c-strategie); }
-.n-szenario { --nc: var(--c-szenario); }
-.n-praxis { --nc: var(--c-praxis); }
-.n-ereignis { --nc: var(--c-ereignis); }
-.n-projekt { --nc: var(--c-projekt); }
-.n-zahltag { --nc: var(--c-zahltag); }
-.n-weg { --nc: #a79a7a; }
-.n-weg .disc { stroke-width: 2; opacity: .85; }
-.n-start { --nc: var(--c-start); }
-.n-gate { --nc: var(--c-gate); }
-.n-gate .disc, .n-ziel .disc { stroke-width: 5; }
-.n-ziel { --nc: var(--c-ziel); }
-.node .fork { pointer-events: none; }
-
-/* ---------- Spielfiguren ---------- */
-.token { transition: transform .22s ease-in-out; pointer-events: none; }
-.token circle { stroke: #fff; stroke-width: 3; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .55)); }
-.token.current circle { stroke: #111; animation: pulse 1s ease-in-out infinite; }
-@keyframes pulse { 50% { stroke-width: 6; } }
+/* ---------- Isometrische Pixelkarte ---------- */
+.map-wrap.iso {
+  position: relative; overflow: hidden; cursor: grab; touch-action: none; outline: none;
+  border-radius: 0; border: 4px solid #0d1b2a;
+  box-shadow: 0 0 0 3px #e9f1f7, 0 0 0 7px #0d1b2a, .6rem .6rem 0 7px rgba(0, 0, 0, .35);
+  background: linear-gradient(#7cc6ec 0%, #b7e3f7 55%, #e4f5fc 100%);
+  margin: 7px;
+}
+.map-wrap.iso:focus-visible { box-shadow: 0 0 0 3px #ffd166, 0 0 0 7px #0d1b2a; }
+.map-wrap.iso.dragging { cursor: grabbing; }
+.iso-stage { position: absolute; left: 0; top: 0; will-change: transform; }
+.iso-stage.anim { transition: transform .45s ease-out; }
+.iso-layer { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: crisp-edges; image-rendering: pixelated; }
+.map-tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; z-index: 2; }
+.map-tools button {
+  width: 38px; height: 38px; font: 800 20px/1 system-ui, sans-serif; color: #0d1b2a; cursor: pointer;
+  background: #fff3c4; border: 3px solid #0d1b2a; border-radius: 0; box-shadow: 3px 3px 0 #0d1b2a;
+}
+.map-tools button:hover { background: #ffd166; }
+.map-tools button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #0d1b2a; }
+.map-tools button:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+.iso-tip {
+  position: absolute; z-index: 3; max-width: 290px; pointer-events: none;
+  background: #0d1b2a; color: #f4f1e6; border: 3px solid #ffd166; padding: .45rem .6rem;
+  font-size: .85rem; line-height: 1.35; box-shadow: 4px 4px 0 rgba(0, 0, 0, .35);
+}
+.iso-tip b { display: block; color: #ffd166; margin-bottom: .15rem; }
 
 /* ---------- Seitenleiste ---------- */
 .side {
@@ -69,7 +68,7 @@
 
 @media (max-width: 900px) {
   .game { grid-template-columns: 1fr; height: auto; }
-  .map-wrap { height: 62vw; }
+  .map-wrap { height: 70vh; }
 }
 
 /* ---------- Kulisse: Dampf und Schiffe ---------- */

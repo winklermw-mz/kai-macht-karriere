@@ -29,18 +29,28 @@ css/        theme.css (Tokens) · map.css (Karte, Seitenpanel, Rad) · ui.css (D
 js/core/    rng.js · board-def.js (Graph, Lanes, Gates, Phasen) · engine.js (DOM-frei, testbar)
 js/content/ fragen-allgemein · fragen-strategie · szenarien · praxis-ereignisse
             karriere-fragen · karriere-szenarien (Lebensereignisse + Projektkarten)
-js/ui/      dom.js · modal.js · scenery.js (Kulisse Ingelheimer Aue) · board-view.js
+js/ui/      dom.js · modal.js · pixel.js · iso-world.js (Pixelkarte) · board-view.js
 js/main.js  Spielablauf
 tools/validate-content.js   Inhaltsprüfung
 test/engine.test.js         Engine-Tests
 ```
 
-## Kulisse: Ingelheimer Aue
+## Karte: isometrische Pixelart
 
-`js/ui/scenery.js` zeichnet die ehemalige Rheininsel schematisch (nicht maßstäblich): GuD-Kraftwerk (KW 3), Müllheizkraftwerk (EGM),
-BHKW mit 10 Gasmotoren, 3 Wärmespeicher, Batteriespeicher, Großwärmepumpe, Motorenkraftwerk, Rechenzentrum Green Rocks (mit Rheinwasser-Kühlung),
-KMW Campus, Containerterminal, Wassersport, Kaiserbrücke und Wiesbaden-Biebrich am Gegenufer. Die nummerierten Projektfelder ①–⑥ am Pfad
-entsprechen den nummerierten Gebäuden. Alle Positionen stehen im Code und lassen sich leicht anpassen.
+Die Karte ist eine Pixel-Diorama der Ingelheimer Aue (schematisch, nicht maßstäblich), gezeichnet auf `<canvas>` im
+2:1-Raster (Bodenkacheln 32×16 px), mit `image-rendering: pixelated` ganzzahlig skaliert.
+
+- `js/ui/pixel.js` – Raster-Grundformen ohne Kantenglättung: Raute, Quader mit Drei-Ton-Schattierung, Satteldach,
+  Zylinder, Bäume, Pixelschrift 3×5, Feldsymbole 7×7.
+- `js/ui/iso-world.js` – Projektion, Gelände (Wiese, Beton, Sand, Rhein, Erdkante), Spielweg, Anlagen der KMW
+  (GuD-Kraftwerk, Müllheizkraftwerk, BHKW ①, Wärmespeicher, Großwärmepumpe ⑤, Motorenkraftwerk ② als Baustelle,
+  Batteriespeicher ③, KMW Campus ⑥, Green Rocks ④, Umspannwerk), Containerterminal, Kaiserbrücke, Biebrich, Mainz,
+  Windkraft, Solar; dazu die bewegte Ebene (Dampf, Schiffe, Rotoren, Wasserglitzern, Figuren). Schilder werden
+  automatisch so platziert, dass sie keine Felder verdecken.
+- `js/ui/board-view.js` – Kamera: folgt der aktiven Figur, Ziehen zum Verschieben, Mausrad/`+`/`−` zum Zoomen (1×–4×),
+  ⌖ zentriert. Tooltips beim Überfahren von Feldern und Gebäuden.
+
+Die nummerierten Projektfelder ①–⑥ entsprechen den nummerierten Gebäuden. Positionen stehen in `iso-world.js` (Brettkoordinaten).
 
 ## Inhalte pflegen
 
@@ -65,5 +75,5 @@ node --test test/engine.test.js
 
 - Projektfakten aus kmw-ag.de, Stand 18.12.2026 – vor Veröffentlichung gegenprüfen.
 - Projekt-Herausforderungen und KMW-Strategie-Fragen sind fiktive Platzhalter.
-- Kein Speicherstand; Layout für Desktop/Querformat optimiert.
+- Kein Speicherstand; Layout für Desktop/Querformat optimiert (Karte per Touch verschiebbar).
 - Einige Kartenpools (Strategie, Szenario, Praxis) sind kleiner als die Zahl der Felder → Wiederholungen.

@@ -1,24 +1,10 @@
-/* Feierabend 4.0 – Brettansicht: SVG-Landschaft mit Karrierepfad, Seitenleiste mit Drehrad. */
+/* Feierabend 4.0 – Brettansicht: isometrische Pixelkarte (Canvas) mit Kamera, Seitenleiste mit Drehrad. */
 (function (root) {
   'use strict';
   const FA = root.FA;
   const { h, s, sleep, reducedMotion } = FA.ui;
   const B = FA.board;
-
-  const NODE_R = 20;
-  const OFFS = [[-11, -11], [11, -11], [-11, 11], [11, 11]];
-  const ZONES = [
-    ['Ausbildung & Studium', 420, 882], ['Festanstellung', 440, 722], ['Karrieresprung', 360, 262],
-    ['Projekte', 1100, 178], ['Ruhestand', 300, 32]
-  ];
-
-  /* ---------- Landschaft (nur Dekoration) ---------- */
-  function landscape() {
-    const g = FA.scenery.build();
-    // Zonenbeschriftung
-    ZONES.forEach(([t, x, y]) => g.append(s('text', { x, y, 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 800, fill: '#1d4a2a', opacity: '.28', 'letter-spacing': 3 }, t.toUpperCase())));
-    return g;
-  }
+  const W = FA.iso;
 
   /* ---------- Drehrad ---------- */
   function wheelSvg() {
@@ -39,42 +25,138 @@
     return h('span', { class: 'stars', title: n + ' von 3 Meilensteinen', 'aria-label': n + ' von 3 Meilensteinen' }, '★'.repeat(n) + '☆'.repeat(3 - n));
   }
 
+  /* ---------- Karte mit Kamera ---------- */
+  function createMap(wrap) {
+    const stage = h('div', { class: 'iso-stage' });
+    const cs = h('canvas', { width: W.CW, height: W.CH, class: 'iso-layer', role: 'img', 'aria-label': 'Spielbrett: isometrische Pixelkarte der Ingelheimer Aue mit dem Karriereweg vom Schulabschluss bis zum Feierabend' });
+    const cd = h('canvas', { width: W.CW, height: W.CH, class: 'iso-layer', 'aria-hidden': 'true' });
+    stage.append(cs, cd);
+    const tip = h('div', { class: 'iso-tip', hidden: true, role: 'tooltip' });
+    const cam = { scale: 2, tx: 0, ty: 0, follow: true, inited: false };
+    const btn = (label, title, fn) => h('button', { type: 'button', title, 'aria-label': title, onclick: e => { e.stopPropagation(); fn(); } }, label);
+    const tools = h('div', { class: 'map-tools' },
+      btn('−', 'Herauszoomen', () => zoom(-1)), btn('+', 'Hineinzoomen', () => zoom(1)), btn('⌖', 'Aktive Figur zentrieren', () => { cam.follow = true; focus(true); }));
+    wrap.append(stage, tools, tip);
+    wrap.tabIndex = 0;
+
+    W.drawStatic(cs.getContext('2d'));
+    const dctx = cd.getContext('2d');
+
+    let tokens = [], curNode = null, focusNode = null;
+
+    function apply(animate) {
+      const ww = wrap.clientWidth, wh = wrap.clientHeight, sw = W.CW * cam.scale, sh = W.CH * cam.scale;
+      cam.tx = sw <= ww ? (ww - sw) / 2 : Math.min(0, Math.max(ww - sw, cam.tx));
+      cam.ty = sh <= wh ? (wh - sh) / 2 : Math.min(0, Math.max(wh - sh, cam.ty));
+      stage.classList.toggle('anim', !!animate && !reducedMotion());
+      stage.style.width = sw + 'px'; stage.style.height = sh + 'px';
+      stage.style.transform = 'translate(' + Math.round(cam.tx) + 'px,' + Math.round(cam.ty) + 'px)';
+    }
+    function centerOn(x, y, animate) { cam.tx = wrap.clientWidth / 2 - x * cam.scale; cam.ty = wrap.clientHeight / 2 - y * cam.scale; apply(animate); }
+    function focus(animate) {
+      if (!focusNode) return apply(animate);
+      const n = B.nodes[focusNode], p = W.proj(n.x, n.y);
+      centerOn(p[0], p[1] - 10, animate);
+    }
+    function zoom(d, fx, fy) {
+      const ns = Math.max(1, Math.min(4, cam.scale + d));
+      if (ns === cam.scale) return;
+      fx = fx == null ? wrap.clientWidth / 2 : fx; fy = fy == null ? wrap.clientHeight / 2 : fy;
+      const wx = (fx - cam.tx) / cam.scale, wy = (fy - cam.ty) / cam.scale;
+      cam.scale = ns; cam.tx = fx - wx * ns; cam.ty = fy - wy * ns;
+      apply(false);
+    }
+    function initCam() {
+      const fit = Math.min(wrap.clientWidth / W.CW, wrap.clientHeight / W.CH);
+      cam.scale = fit >= 2 ? Math.floor(fit) : wrap.clientWidth < 700 ? 1 : 2;
+      cam.inited = true;
+      focus(false);
+    }
+
+    /* Ziehen, Zoomen per Mausrad, Tastatur */
+    let drag = null;
+    wrap.addEventListener('pointerdown', e => {
+      if (e.target.closest('.map-tools')) return;
+      drag = { x: e.clientX, y: e.clientY, tx: cam.tx, ty: cam.ty, moved: false };
+      wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener('pointermove', e => {
+      if (drag) {
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; cam.follow = false; tip.hidden = true; wrap.classList.add('dragging'); }
+        if (drag.moved) { cam.tx = drag.tx + dx; cam.ty = drag.ty + dy; apply(false); }
+        return;
+      }
+      const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / cam.scale, y = (e.clientY - r.top) / cam.scale;
+      const hitRes = W.hit(x, y);
+      if (!hitRes) { tip.hidden = true; return; }
+      tip.textContent = '';
+      tip.append(h('b', null, hitRes.title), hitRes.text ? h('span', null, hitRes.text) : null);
+      tip.hidden = false;
+      const wr = wrap.getBoundingClientRect();
+      let lx = e.clientX - wr.left + 16, ly = e.clientY - wr.top + 16;
+      if (lx + tip.offsetWidth > wr.width - 8) lx = e.clientX - wr.left - tip.offsetWidth - 12;
+      if (ly + tip.offsetHeight > wr.height - 8) ly = e.clientY - wr.top - tip.offsetHeight - 12;
+      tip.style.left = lx + 'px'; tip.style.top = ly + 'px';
+    });
+    const endDrag = () => { drag = null; wrap.classList.remove('dragging'); };
+    wrap.addEventListener('pointerup', endDrag);
+    wrap.addEventListener('pointercancel', endDrag);
+    wrap.addEventListener('pointerleave', () => { tip.hidden = true; });
+    wrap.addEventListener('wheel', e => { e.preventDefault(); const r = wrap.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1 : -1, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    wrap.addEventListener('keydown', e => {
+      const step = 60, k = e.key;
+      if (k === '+' || k === '=') zoom(1); else if (k === '-') zoom(-1);
+      else if (k.startsWith('Arrow')) { cam.follow = false; cam.tx += k === 'ArrowLeft' ? step : k === 'ArrowRight' ? -step : 0; cam.ty += k === 'ArrowUp' ? step : k === 'ArrowDown' ? -step : 0; apply(true); }
+      else return;
+      e.preventDefault();
+    });
+    new ResizeObserver(() => { if (!cam.inited && wrap.clientWidth) initCam(); else apply(false); }).observe(wrap);
+
+    /* Animationsschleife (~12 Bilder/s, passend zum Pixel-Look) */
+    let last = 0;
+    const t0 = performance.now();
+    function draw(now) {
+      const t = Math.max(0, now - t0) / 1000;
+      tokens.forEach(tk => { tk.hop = (now - tk.since) / 220; });
+      W.drawDynamic(dctx, reducedMotion() ? 0 : t, tokens, curNode);
+    }
+    function loop(now) {
+      if (now - last > 80 || tokens.some(tk => tk.hop < 1)) { last = now; draw(now); }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    const prev = {};
+    function update(state, visual, changedTurn) {
+      const cur = state.players[state.current];
+      const byNode = {};
+      state.players.forEach(p => { const id = visual[p.id] || p.node; (byNode[id] = byNode[id] || []).push(p); });
+      const now = performance.now();
+      tokens = state.players.map(p => {
+        const id = visual[p.id] || p.node;
+        const since = prev[p.id] && prev[p.id].node !== id && !reducedMotion() ? now : (prev[p.id] ? prev[p.id].since : -1e9);
+        prev[p.id] = { node: id, since };
+        return { node: id, color: p.color, current: p === cur && state.phase !== 'DONE', idx: byNode[id].indexOf(p), count: byNode[id].length, since, hop: 1 };
+      });
+      // aktive Figur zuletzt zeichnen
+      tokens.sort((a, b) => a.current - b.current);
+      curNode = state.phase === 'DONE' ? null : visual[cur.id] || cur.node;
+      focusNode = curNode;
+      if (changedTurn) cam.follow = true;
+      if (cam.inited && cam.follow) focus(true);
+      draw(now);
+    }
+    return { update };
+  }
+
   function createUI(mount, opts) {
     opts = opts || {};
     mount.textContent = '';
     const refs = {};
-    const nodeEls = {};
-    const tokenEls = {};
-    let wheelAngle = 0;
+    let wheelAngle = 0, lastCurrent = null;
 
-    /* --- Karte --- */
-    const svg = s('svg', { class: 'map', viewBox: '0 0 ' + B.W + ' ' + B.H, role: 'group', 'aria-label': 'Spielbrett: Karriere bei der KMW', preserveAspectRatio: 'xMidYMid meet' });
-    svg.append(s('defs', null, s('linearGradient', { id: 'grass', x1: 0, y1: 0, x2: 0, y2: 1 }, s('stop', { offset: '0', 'stop-color': '#a3cd8a' }), s('stop', { offset: '1', 'stop-color': '#9ccb84' }))));
-    svg.append(landscape());
-    const roadG = s('g', { class: 'roads' });
-    B.roads.forEach(d => roadG.append(s('path', { d, class: 'road-edge' })));
-    B.roads.forEach(d => roadG.append(s('path', { d, class: 'road' })));
-    B.roads.forEach(d => roadG.append(s('path', { d, class: 'road-line' })));
-    svg.append(roadG);
-
-    const nodeG = s('g', { class: 'nodes' });
-    B.list.forEach(n => {
-      const big = n.key === 'gate' || n.key === 'start' || n.key === 'ziel';
-      const r = big ? 29 : NODE_R;
-      const label = n.gate ? n.gate.titel + ': ' + n.gate.untertitel : n.label + (n.phase ? ' · ' + B.PHASES[n.phase].label : '');
-      const g = s('g', { class: 'node n-' + n.key, transform: 'translate(' + n.x + ',' + n.y + ')' },
-        s('title', null, label),
-        s('circle', { r: r + 3, class: 'ring' }),
-        s('circle', { r, class: 'disc' }),
-        n.icon ? s('text', { class: 'ico', y: big ? 10 : 7, 'text-anchor': 'middle', 'font-size': big ? 28 : 19 }, n.icon) : s('circle', { r: 4, fill: '#fff', opacity: '.8' }),
-        n.projektId && FA.scenery.PROJECTS[n.projektId] ? s('g', { class: 'pnum', transform: 'translate(' + (-r + 2) + ',' + (-r + 4) + ')' }, s('circle', { r: 11, fill: '#fff', stroke: '#6d4c41', 'stroke-width': 2.5 }), s('text', { y: 4.5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 800, fill: '#6d4c41' }, FA.scenery.PROJECTS[n.projektId])) : null,
-        n.fork ? s('g', { class: 'fork', transform: 'translate(' + (r - 2) + ',' + (-r + 4) + ')' }, s('circle', { r: 13, fill: '#fff', stroke: '#143049', 'stroke-width': 2 }), s('text', { y: 6, 'text-anchor': 'middle', 'font-size': 16 }, '🔀')) : null);
-      nodeEls[n.id] = g;
-      nodeG.append(g);
-    });
-    svg.append(nodeG);
-    const tokenG = s('g', { class: 'tokens' });
-    svg.append(tokenG);
+    const wrap = h('div', { class: 'map-wrap iso', 'aria-label': 'Karte – ziehen zum Verschieben, Mausrad oder +/− zum Zoomen' });
 
     /* --- Seitenleiste --- */
     const wheel = wheelSvg();
@@ -98,28 +180,14 @@
         h('button', { class: 'btn ghost', type: 'button', onclick: () => opts.onRules && opts.onRules() }, 'Spielregeln'),
         h('button', { class: 'btn ghost', type: 'button', onclick: () => opts.onNew && opts.onNew() }, 'Neues Spiel')));
 
-    mount.append(h('div', { class: 'game' }, h('div', { class: 'map-wrap' }, svg), side));
+    mount.append(h('div', { class: 'game' }, wrap, side));
+    const map = createMap(wrap);
 
-    /* --- Rendering --- */
     function setTokens(state, visual) {
       const cur = state.players[state.current];
-      Object.values(nodeEls).forEach(g => g.classList.remove('is-current'));
-      const byNode = {};
-      state.players.forEach(p => { const id = visual[p.id] || p.node; (byNode[id] = byNode[id] || []).push(p); });
-      state.players.forEach(p => {
-        const id = visual[p.id] || p.node;
-        const n = B.nodes[id];
-        const idx = byNode[id].indexOf(p);
-        const off = byNode[id].length > 1 ? OFFS[idx % 4] : [0, 0];
-        let t = tokenEls[p.id];
-        if (!t) {
-          t = tokenEls[p.id] = s('g', { class: 'token' }, s('circle', { r: 11, fill: p.color }), s('text', { y: 4.5, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 800, fill: '#111' }, p.name[0].toUpperCase()), s('title', null, p.name));
-          tokenG.append(t);
-        }
-        t.style.transform = 'translate(' + (n.x + off[0]) + 'px,' + (n.y + off[1]) + 'px)';
-        t.classList.toggle('current', p === cur && state.phase !== 'DONE');
-        if (p === cur) nodeEls[id].classList.add('is-current');
-      });
+      const changed = cur !== lastCurrent;
+      lastCurrent = cur;
+      map.update(state, visual, changed);
     }
 
     function render(state, visual) {
