@@ -66,7 +66,7 @@
   const terrain = (x, y) => { const i = Math.floor(x / G), j = Math.floor(y / G); return i >= 0 && j >= 0 && i < NX && j < NY ? TER[j][i] : 'out'; };
 
   /* ---------- Sammellisten für Animation, Tooltips, Beschriftung ---------- */
-  let HOT, STACKS, TURBINES, WATER, LABELS, OCC, SHIP_PATH;
+  let HOT, STACKS, TURBINES, WATER, LABELS, OCC, SHIP_PATH, COWS = [], HIKERS = [];
 
   /* ---------- Boden ---------- */
   function ground(P) {
@@ -403,6 +403,53 @@
     });
   }
 
+  /* ---------- Statisten: Windräder am oberen Rand, Kuhweiden, Wanderwege ---------- */
+  function extras(P, add) {
+    const nodeS = B.list.map(n => proj(n.x, n.y));
+    const freeAt = (x, y, r) => terrain(x, y) === 'grass' && !nearRoad(x, y, r) && !OCC.some(o => x > o[0] - 10 && x < o[2] + 10 && y > o[1] - 10 && y < o[3] + 10)
+      && !nodeS.some(([nx, ny]) => { const [sx, sy] = proj(x, y); return Math.abs(nx - sx) < 18 && sy - ny > -8 && sy - ny < 40; });
+    // Windräder entlang der hinteren Kante (oben)
+    let placed = 0;
+    for (let x = 240; x <= 1480 && placed < 5; x += 20) {
+      const y = 28;
+      if (!freeAt(x, y, 46) || TURBINES.some(([tx]) => Math.abs(tx - proj(x, y)[0]) < 40)) continue;
+      const [sx, sy] = proj(x, y);
+      OCC.push([x - 30, y - 30, x + 30, y + 30]);
+      const hgt = 44 + (placed % 3) * 6;
+      add(x + y + 10, () => { P.rect(sx - 1, sy - hgt, 3, hgt, '#f4f6f7'); P.rect(sx + 1, sy - hgt, 1, hgt, '#c9d1d6'); P.rect(sx - 2, sy - hgt - 2, 6, 3, '#dfe4e8'); P.ellipse(sx, sy, 4, 2, '#5b9a3b'); });
+      TURBINES.push([sx, sy - hgt - 1]);
+      HOT.push({ box: [sx - 14, sy - hgt - 14, sx + 14, sy + 2], title: 'Windrad', text: 'Die KMW erzeugt Strom auch in Wind- und Solarparks in der Region.' });
+      placed++; x += 120;
+    }
+    // Kuhweiden: freie Wiesenstücke, auf denen 3–4 Kühe Platz haben
+    const herds = [];
+    for (let i = 0; i < 4000 && herds.length < 4; i++) {
+      const x = 40 + hash(i, 71) * (B.W - 80), y = 40 + hash(i, 72) * (B.H - 80);
+      if (![[0, 0], [30, 0], [0, 25], [30, 25]].every(([dx, dy]) => freeAt(x + dx, y + dy, 40))) continue;
+      if (herds.some(([hx, hy]) => Math.hypot(hx - x, hy - y) < 260)) continue;
+      herds.push([x, y]);
+      OCC.push([x - 15, y - 15, x + 45, y + 40]);
+      const n = 3 + (herds.length % 2);
+      for (let k = 0; k < n; k++) COWS.push({ x: x + (k % 2) * 26 + hash(k, i) * 8, y: y + Math.floor(k / 2) * 20 + hash(i, k) * 6, s: hash(k + 3, i), flip: hash(k, i + 9) < 0.5 });
+      // Weidezaun
+      const C = [proj(x - 10, y - 10), proj(x + 42, y - 10), proj(x + 42, y + 38), proj(x - 10, y + 38)];
+      add(x + y - 20, () => { [[0, 1], [0, 3]].forEach(([a, b]) => { P.line(C[a][0], C[a][1] - 3, C[b][0], C[b][1] - 3, '#8b6a44'); }); for (let k = 0; k < 4; k++) P.rect(C[k][0], C[k][1] - 5, 1, 5, '#6b4a2b'); });
+      add(x + y + 70, () => { [[1, 2], [3, 2]].forEach(([a, b]) => P.line(C[a][0], C[a][1] - 3, C[b][0], C[b][1] - 3, '#8b6a44')); [1, 2, 3].forEach(k => P.rect(C[k][0], C[k][1] - 5, 1, 5, '#6b4a2b')); });
+      HOT.push({ box: [C[3][0] - 4, C[0][1] - 14, C[1][0] + 4, C[2][1] + 2], title: 'Kuhweide', text: 'Auf den Rheinwiesen grasen Kühe – ganz ohne KI.' });
+    }
+    // Wanderwege: zwischen zwei freien Wiesenpunkten
+    for (let i = 0, n = 0; i < 4000 && n < 3; i++) {
+      const a = [60 + hash(i, 81) * (B.W - 120), 60 + hash(i, 82) * (B.H - 120)];
+      const b = [a[0] + (hash(i, 83) - 0.5) * 360, a[1] + (hash(i, 84) - 0.5) * 220];
+      if (!freeAt(a[0], a[1], 30) || !freeAt(b[0], b[1], 30) || Math.hypot(b[0] - a[0], b[1] - a[1]) < 160) continue;
+      let ok = true;
+      for (let k = 1; k < 10 && ok; k++) { const x = a[0] + (b[0] - a[0]) * k / 10, y = a[1] + (b[1] - a[1]) * k / 10; if (terrain(x, y) === 'water' || terrain(x, y) === 'concrete') ok = false; }
+      if (!ok) continue;
+      HIKERS.push({ a, b, sp: 0.012 + hash(i, 85) * 0.01, o: hash(i, 86) });
+      n++;
+    }
+  }
+
   function trees(P, add) {
     const nodeS = B.list.map(n => proj(n.x, n.y));
     for (let i = 0, n = 0; i < 3000 && n < 190; i++) {
@@ -419,13 +466,14 @@
 
   /* ---------- Statische Ebene ---------- */
   function drawStatic(ctx) {
-    HOT = []; STACKS = []; TURBINES = []; WATER = []; LABELS = []; OCC = [];
+    HOT = []; STACKS = []; TURBINES = []; WATER = []; LABELS = []; OCC = []; COWS = []; HIKERS = [];
     const P = PX.create(ctx);
     ctx.clearRect(0, 0, CW, CH);
     ground(P); slab(P); roads(P);
     const objs = [], add = (d, f) => objs.push({ d, f, i: objs.length });
     scenery(P, add);
     fields(P, add);
+    extras(P, add);
     trees(P, add);
     objs.sort((a, b) => a.d - b.d || a.i - b.i).forEach(o => o.f());
     placeLabels(P);
@@ -584,6 +632,45 @@
     const tx = 900 + u * 680, [bx, by] = proj(tx - 18, 906);
     P.box(bx, by, 5, 2, 7, PX.pal('#c0392b'));
     const [cx2, cy2] = proj(tx + 6, 906); P.box(cx2, cy2, 2, 2, 5, PX.pal('#ecf0f1'));
+    // Hubschrauber auf großer Runde, mit Schatten am Boden
+    {
+      const a = t * 0.07, hx = CW / 2 + Math.cos(a) * 380, hy = CH / 2 - 30 + Math.sin(a) * 150, dir = -Math.sin(a) >= 0 ? 1 : -1;
+      P.ellipse(hx, hy + 70, 6, 2, 'rgba(0,0,0,.18)');
+      const X = Math.round(hx), Y = Math.round(hy);
+      const body = ['....ooooo.', '...orrrrro', 'ooorrrwwro', 'oorrrrrrro', '...ooooo..', '...o...o..', '..ooooooo.'];
+      const rows = dir > 0 ? body : body.map(r => r.split('').reverse().join(''));
+      P.sprite(X - 5, Y - 3, rows, { o: '#13202c', r: '#c0392b', w: '#bfe6ff' });
+      const L = Math.floor(t * 20) % 2 ? 9 : 5;
+      P.rect(X - L, Y - 5, 2 * L, 1, '#2c3e50'); P.rect(X, Y - 4, 1, 1, '#2c3e50');
+      const tx = X - dir * 6; P.rect(tx - (Math.floor(t * 20) % 2), Y - 2, 1, 3, '#2c3e50');
+    }
+    // Radfahrer auf Gaßnerallee und Mühlenstraße
+    [[[890, 918], [1590, 918], 0.05, '#27ae60'], [[1590, 606], [900, 606], 0.04, '#8e44ad'], [[900, 924], [1590, 924], 0.06, '#e67e22']].forEach(([a, b, sp, c], i) => {
+      let v = (t * sp + i * 0.31) % 2; if (v > 1) v = 2 - v;
+      const fwd = ((t * sp + i * 0.31) % 2) <= 1, [px, py] = proj(a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v), pd = Math.floor(t * 8 + i) % 2;
+      const goingRight = (b[0] - a[0]) * (fwd ? 1 : -1) > 0;
+      const rows = ['..s..', '..c..', '.cc.h', 'o.c.o', 'ooooo'.replace(/./g, (ch, k) => (k === 1 || k === 3) ? '.' : ch)];
+      P.sprite(px - 2, py - 5, goingRight ? rows : rows.map(r => r.split('').reverse().join('')), { s: '#f2c9a0', c, h: '#6b747c', o: '#2c3e50' });
+      P.px(px - 1 + pd, py - 1, '#2c3e50');
+    });
+    // Wanderer mit Rucksack und Stock
+    HIKERS.forEach((w, i) => {
+      let v = (t * w.sp + w.o) % 2; if (v > 1) v = 2 - v;
+      const x = w.a[0] + (w.b[0] - w.a[0]) * v, y = w.a[1] + (w.b[1] - w.a[1]) * v, [px, py] = proj(x, y), step = Math.floor(t * 4 + i) % 2;
+      P.ellipse(px, py, 2, 1, 'rgba(0,0,0,.25)');
+      P.rect(px, py - 7, 2, 1, '#2e7d32'); P.rect(px, py - 6, 2, 1, '#f2c9a0');
+      P.rect(px, py - 5, 2, 3, ['#c0392b', '#2e86c1', '#d4ac0d'][i % 3]); P.rect(px - 1, py - 5, 1, 2, '#6b4a2b');
+      P.px(px + step, py - 2, '#2c3e50'); P.px(px + 1 - step, py - 2, '#2c3e50'); P.line(px + 2, py - 5, px + 3, py - 1, '#8b6a44');
+    });
+    // Kühe (grasen: Kopf geht auf und ab)
+    COWS.forEach((c, i) => {
+      const [px, py] = proj(c.x, c.y), down = Math.floor(t * 0.8 + c.s * 7) % 3 === 0 ? 1 : 0;
+      P.ellipse(px, py + 1, 4, 1, 'rgba(0,0,0,.2)');
+      const rows = ['.wwkww.', 'wwwwkwH', 'wkwwwww', '.l.l.l.'];
+      const r = c.flip ? rows.map(x => x.split('').reverse().join('')) : rows;
+      P.sprite(px - 3, py - 4, r, { w: '#f4f1e6', k: '#2b2b2b', l: '#4a3b2a', H: '#e8b4a0' });
+      const hx = c.flip ? px - 4 : px + 3; P.rect(hx, py - 4 + down, 1, 2, '#f4f1e6'); P.px(hx, py - 2 + down, '#e8b4a0');
+    });
     // Fußgänger auf dem Gelände
     [[[1130, 640], [1130, 850]], [[1150, 900], [1450, 900]], [[1000, 860], [1110, 860]]].forEach(([a, b], i) => {
       let v = (t * 0.05 + i * 0.37) % 2; if (v > 1) v = 2 - v;
@@ -650,5 +737,5 @@
     return HOT.filter(o => x >= o.box[0] && x <= o.box[2] && y >= o.box[1] && y <= o.box[3]).sort((a, b) => area(a.box) - area(b.box))[0] || null;
   }
 
-  FA.iso = { CW, CH, proj, drawStatic, drawDynamic, hit, PROJECTS, COL, progressOf, skyColors };
+  FA.iso = { CW, CH, proj, drawStatic, drawDynamic, hit, PROJECTS, COL, progressOf, skyColors, extras: () => ({ cows: COWS, hikers: HIKERS }) };
 })(globalThis);

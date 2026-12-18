@@ -59,7 +59,7 @@ Pixelschrift `FeierabendPixel` (aus der 3×5-Kartenschrift, base64 in `css/pixel
 `python3 tools/build-pixel-font.py`), kantige Rahmen in `css/pixel.css`, Drehrad als Pixel-Canvas. Die Spielfigur ändert
 sich mit Lebensphase und Profil (Azubi-Helm, Doktorhut, Laptop, Krawatte, Bauhelm, Strohhut …). Feuerwerk an Meilensteinen
 und im Ziel. Tageslauf: Himmel und Licht wandern mit der Karriere vom Morgen bis zum Abendrot zum Feierabend; dazu Wolken,
-Vögel, Lkw und Leute auf dem Gelände. Alle Animationen ruhen bei „Bewegung reduzieren".
+Vögel, Lkw, Leute auf dem Gelände, Radfahrer, Wanderer, Kühe auf eingezäunten Weiden, ein Hubschrauber und Windräder am oberen Rand. Alle Animationen ruhen bei „Bewegung reduzieren".
 
 ## Struktur
 
