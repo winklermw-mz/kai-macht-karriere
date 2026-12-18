@@ -217,7 +217,7 @@
     /* MuFu */
     bld(P, add, 1145, 762, 75, 75, 18, '#b9c0c6', { win: { rows: 3, color: '#6c7a86', step: 4, gap: 7 }, after: b => P.poly([b.t, b.r, b.f, b.l], '#7fae6e') });
     label(1182, 800, 20, 'MuFu');
-    hot(1140, 760, 1220, 840, 26, 'MuFu', 'Gebäude auf dem KMW-Betriebsgelände zwischen MHKW und Kraftwerk 3.');
+    hot(1140, 760, 1220, 840, 26, 'MuFu – Multifunktionsgebäude', 'Multifunktionsgebäude mit Hochregallager, Büros und dem großen Besprechungsraum.');
 
     /* KMW Campus – Projekt ⑥ (zwischen MuFu und Rechenzentrum) */
     bld(P, add, 1150, 852, 62, 48, 14, '#d8c59a', { roof: [7, '#b5543c'], win: { rows: 1, color: '#7a6a4a', step: 4 } });
@@ -331,24 +331,31 @@
     HOUSES.forEach(([x, y, w, r], i) => { if (!nearRoad(x + 14, y + 12, 36)) bld(P, add, x, y, 28, 24, 12 + (i % 3) * 5, w, { roof: [7, r], win: { rows: 2, color: '#7f9db3' } }); });
     label(40, 780, 22, 'Mainz');
 
-    /* Freibad am Ruhestand */
-    bld(P, add, 6, 10, 92, 62, 3, '#ece6d6', {
-      flat: true, after: () => {
-        const [bx, by] = proj(16, 18);
-        P.box(bx, by - 3, 11, 9, 0, PX.pal('#3fa7e0'), { flat: true, outline: false });
-        for (let k = 1; k < 4; k++) { const [x0, y0] = proj(16, 18 + k * 11), [x1, y1] = proj(70, 18 + k * 11); P.line(x0, y0 - 3, x1, y1 - 3, '#9fd8f5'); }
-        const [lx, ly] = proj(70, 30); P.rect(lx, ly - 7, 1, 4, '#c9d0d6'); P.rect(lx + 2, ly - 6, 1, 4, '#c9d0d6');
+    /* Schrebergarten am Ruhestand */
+    const GX0 = 8, GY0 = 12, GX1 = 98, GY1 = 78;
+    bld(P, add, GX0, GY0, GX1 - GX0, GY1 - GY0, 1, '#7cc25a', { flat: true, outline: false, dz: -400 });
+    const fence = (x0, y0, x1, y1) => {
+      const [a0, b0] = proj(x0, y0), [a1, b1] = proj(x1, y1), n = Math.max(Math.abs(a1 - a0), 1);
+      P.line(a0, b0 - 4, a1, b1 - 4, '#f4efe2'); P.line(a0, b0 - 2, a1, b1 - 2, '#d9d2c0');
+      for (let k = 0; k <= n; k += 4) { const x = a0 + (a1 - a0) * k / n, y = b0 + (b1 - b0) * k / n; P.rect(x, y - 5, 1, 5, '#f4efe2'); }
+    };
+    add(GX0 + GY0 - 1, () => { fence(GX0, GY0, GX1, GY0); fence(GX0, GY0, GX0, GY1); });
+    // Beete mit Gemüse
+    [0, 1, 2].forEach(r => bld(P, add, 46, 22 + r * 16, 44, 9, 2, '#7a5232', {
+      noOcc: true, outline: false, after: b => {
+        for (let k = 0; k < 7; k++) { const x = b.l[0] + 3 + k * 3, y = b.l[1] + 1 - k * 1.5 + (b.f[1] - b.l[1]) * 0.5; P.px(x, y - 1, '#3f8a3c'); P.px(x, y - 2, k % 3 === 1 ? '#e74c3c' : '#5fb84a'); }
       }
-    });
-    bld(P, add, 76, 14, 20, 50, 11, '#f3e6cf', { dz: 2, roof: [6, '#2e86c1'], win: { rows: 1, color: '#7f9db3' } });
-    label(45, 20, 18, 'Feierabend am Schwimmbad', { bg: '#8a5a00', border: '#3d2800', color: '#ffe8a8' });
-    hot(6, 10, 98, 72, 14, 'Mainzer Schwimmbad', 'Endlich Zeit für Freibad und Strandkorb – der verdiente Feierabend.');
+    }));
+    // Gartenlaube
+    bld(P, add, 14, 18, 26, 22, 10, '#c98d4f', { roof: [6, '#b5543c'], win: { rows: 1, color: '#f6e7c1', step: 5 }, after: b => P.rect(b.f[0] - 3, b.f[1] + 2, 2, 6, '#6b4a2b') });
+    // Apfelbaum, Blumen, Gartenzwerg
+    { const [tx, ty] = proj(24, 62); add(24 + 62 + 5, () => { P.tree(tx, ty, 5, 0.1); [[-3, -11], [2, -13], [1, -8], [-1, -14]].forEach(([dx, dy]) => P.px(tx + dx, ty + dy, '#e53935')); }); }
+    { const [fx, fy] = proj(38, 70); add(38 + 70, () => [[0, 0, '#ffd166'], [3, 1, '#f78fb3'], [6, 0, '#ffffff'], [9, 1, '#b392f0'], [12, 0, '#ffd166']].forEach(([dx, dy, c]) => { P.px(fx + dx - 6, fy + dy - 3, '#3f8a3c'); P.px(fx + dx - 6, fy + dy - 4, c); })); }
+    { const [zx, zy] = proj(40, 46); add(40 + 46 + 2, () => P.sprite(zx - 2, zy - 7, ['..r..', '.rrr.', 'rrrrr', '.sss.', '.www.', 'bbbbb', '.b.b.'], { r: '#e53935', s: '#f2c9a0', w: '#ffffff', b: '#2e6fb5' })); }
+    add(GX1 + GY1 + 1, () => { fence(GX1, GY0, GX1, GY1); fence(GX0, GY1, 60, GY1); fence(78, GY1, GX1, GY1); });
+    label(45, 20, 22, 'Feierabend im Schrebergarten', { bg: '#8a5a00', border: '#3d2800', color: '#ffe8a8' });
+    hot(GX0, GY0, GX1, GY1, 16, 'Schrebergarten', 'Ruhestand: Gemüse, Gartenlaube und Zeit für die Familie – der verdiente Feierabend.');
   }
-
-  const STRANDKORB = [
-    '..ooooooooo..', '.obwbwbwbwbo.', 'obwbwbwbwbwbo', 'obwbwbwbwbwbo', 'oKKKKKKKKKKKo',
-    'oWdddddddddWo', 'oWdddddddddWo', 'oWdddddddddWo', 'oWcccccccccWo', 'oWWWWWWWWWWWo',
-    'oWvWvWvWvWvWo', 'oWWWWWWWWWWWo', 'oWvWvWvWvWvWo', 'ooooooooooooo', '.o.........o.'];
 
   /* ---------- Spielfelder ---------- */
   function fields(P, add) {
@@ -363,13 +370,6 @@
       }
       if (n.key === 'ziel') {
         add(d, () => P.box(sx, sy - 6, 6, 6, 4, PX.pal(COL.ziel)));
-        const [kx, ky] = proj(62, 118);
-        OCC.push([30, 90, 95, 150]);
-        add(62 + 118 + 20, () => {
-          P.diamond(kx, ky, 24, '#e9d59a');
-          P.sprite(kx - 6, ky - 16, STRANDKORB, { o: '#3d2a14', b: '#2e6fb5', w: '#ffffff', K: '#1f3f66', W: '#e8d3a0', v: '#c7a868', d: '#6b4a2b', c: '#d9534f' });
-        });
-        HOT.push({ box: [kx - 8, ky - 18, kx + 8, ky + 2], title: 'Strandkorb', text: 'Ruhestand: Füße hoch am Mainzer Schwimmbad.' });
         return;
       }
       add(d, () => {
