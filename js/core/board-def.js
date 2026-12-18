@@ -141,14 +141,14 @@
 
   /* Abzweigungen (Reihenfolge der Optionen = Reihenfolge von next[]) */
   nodes.start.fork = { titel: 'Wie startest du bei der KMW?', options: [
-    { label: 'Ausbildung', desc: 'Z. B. Elektroniker für Automatisierungstechnik, Industriemechaniker oder Industriekaufmann (3 bis 3,5 Jahre). Viel Praxis im Betrieb.' },
-    { label: 'Studium mit Werkstudentenstelle', desc: 'Studium in Vollzeit, parallel als Werkstudent bei der KMW (in Vorlesungszeiten max. 20 Std./Woche). Mehr Theorie und Wissen.' }] };
+    { label: 'Ausbildung', track: 'ausbildung', desc: 'Z. B. Elektroniker für Automatisierungstechnik, Industriemechaniker oder Industriekaufmann (3 bis 3,5 Jahre). Viel Praxis im Betrieb.' },
+    { label: 'Studium mit Werkstudentenstelle', track: 'studium', desc: 'Studium in Vollzeit, parallel als Werkstudent bei der KMW (in Vorlesungszeiten max. 20 Std./Woche). Mehr Theorie und Wissen.' }] };
   nodes.g2.fork = { titel: 'Wie geht es nach der Probezeit weiter?', options: [
-    { label: 'Fachlaufbahn', desc: 'Du wirst Expertin oder Experte: Tiefe im Fach, Technik und Architektur.' },
-    { label: 'Teamleitung', desc: 'Du übernimmst Verantwortung für ein Team: Führung, Regeln, Entscheidungen.' }] };
+    { label: 'Fachlaufbahn', track: 'experte', desc: 'Du wirst Expertin oder Experte: Tiefe im Fach, Technik und Architektur.' },
+    { label: 'Teamleitung', track: 'fuehrung', desc: 'Du übernimmst Verantwortung für ein Team: Führung, Regeln, Entscheidungen.' }] };
   nodes.f3.fork = { titel: 'Welche Projekte begleitest du?', options: [
-    { label: 'Infrastruktur', desc: 'Erzeugung und Netz: Blockheizkraftwerk, Motorenkraftwerk, Batteriespeicher.' },
-    { label: 'Digital & Wärme', desc: 'Green-Rocks-Rechenzentrum, Großwärmepumpe, KMW Campus.' }] };
+    { label: 'Infrastruktur', track: 'infra', desc: 'Erzeugung und Netz: Blockheizkraftwerk, Motorenkraftwerk, Batteriespeicher.' },
+    { label: 'Digital & Wärme', track: 'digital', desc: 'Green-Rocks-Rechenzentrum, Großwärmepumpe, KMW Campus.' }] };
 
   const list = Object.keys(nodes).map(id => nodes[id]);
 

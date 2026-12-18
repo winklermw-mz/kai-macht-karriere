@@ -1,0 +1,77 @@
+/* Feierabend 4.0 – einheitlicher Pixel-Stil für Seitenleiste und Dialoge (überschreibt ui.css/map.css)
+   Pixelschrift nur für Überschriften, Knöpfe und Beschriftungen; Fließtext bleibt gut lesbar. */
+:root { --px-ink: #0d1b2a; --px-hi: #2f4e6b; --px-font: 'FeierabendPixel', ui-monospace, monospace; }
+
+/* Rahmen: kantig, harte Schatten */
+.side, .turn, dialog.modal, .player, .option, .check, .card-body select, .name-input, .badge, .chip, .map-legend {
+  border-radius: 0 !important;
+}
+.side { border: 4px solid var(--px-ink); box-shadow: inset 0 0 0 2px var(--px-hi), 6px 6px 0 rgba(0, 0, 0, .35); background: #16324c; }
+.turn { border: 3px solid var(--px-ink); box-shadow: inset 0 0 0 2px var(--px-hi); background: #1d3d5b; }
+dialog.modal { border: 4px solid var(--px-ink) !important; box-shadow: 0 0 0 3px #e9f1f7, 10px 10px 0 3px rgba(0, 0, 0, .5) !important; }
+dialog.modal[open] { animation: pxpop .16s steps(3) both; }
+@keyframes pxpop { from { transform: scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+.card-head { border-bottom: 3px solid var(--px-ink); border-radius: 0 !important; }
+
+/* Pixelschrift */
+.brand h1, .card-title, .btn, .turn-name, .log-title, .wheel-result, .map-tools button, .card-head .badge,
+.profile-title, .map-legend b, .score-big, .rules-sub, .field-label, .option .letter {
+  font-family: var(--px-font); font-weight: 400; letter-spacing: .02em; -webkit-font-smoothing: none; font-smooth: never;
+}
+.brand h1 { font-size: 28px; line-height: 1.1; }
+.card-title { font-size: 21px; line-height: 1.3; }
+.btn { font-size: 14px; }
+.btn.roll { font-size: 21px; }
+.turn-name, .log-title, .profile-title, .map-legend b, .field-label, .card-head .badge { font-size: 14px; }
+.wheel-result { font-size: 28px; color: var(--accent); }
+.score-big { font-size: 28px; margin: 0; }
+.score-big strong { color: var(--accent); font-weight: 400; }
+.rules-sub { font-size: 14px; margin: .8rem 0 .2rem; color: var(--accent); }
+
+/* Knöpfe */
+.btn { border-radius: 0; border: 3px solid var(--px-ink); box-shadow: 3px 3px 0 var(--px-ink); padding: .6em 1.1em; transition: none; }
+.btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--px-ink); }
+.btn.primary { background: #ffd166; color: var(--px-ink); }
+.btn.primary:hover:not(:disabled) { background: #ffe08f; filter: none; }
+.btn.ghost { background: #24445f; color: #f4f1e6; border-color: var(--px-ink); }
+.btn.ghost:hover { background: #2f5677; }
+.btn:focus-visible, .option:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+
+/* Antwortoptionen und Eingaben */
+.option { border: 3px solid var(--px-ink); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .08); background: #1f3a55; }
+.option:hover:not(:disabled) { background: #28496a; border-color: var(--px-ink); }
+.option .letter { border-radius: 0; background: #ffd166; color: var(--px-ink); font-size: 14px; display: grid; place-items: center; }
+.option.correct { box-shadow: inset 0 0 0 3px var(--ok); }
+.option.wrong { box-shadow: inset 0 0 0 3px var(--bad); }
+.option.chosen { box-shadow: inset 0 0 0 3px var(--accent); }
+.name-input, .card-body select { border: 3px solid var(--px-ink) !important; background: #f4f1e6 !important; color: var(--px-ink) !important; font-size: 1.05rem; }
+.check { border: 2px solid var(--px-ink); }
+.chip { border-width: 2px; }
+.swatch { border-radius: 0; box-shadow: 0 0 0 2px var(--px-ink); }
+
+/* Drehrad */
+.wheel { width: min(170px, 60%); }
+.wheel-canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; }
+
+/* Profil in der Seitenleiste */
+.player { border: 3px solid var(--px-ink); background: #1f3a55; }
+.profile { list-style: none; padding: .55rem .7rem; border: 3px solid var(--px-ink); background: #1a3550; display: grid; gap: .35rem; }
+.profile ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.profile li { display: grid; grid-template-columns: auto 1fr; column-gap: .35rem; font-size: .88rem; }
+.profile li b { font-weight: 700; }
+.profile li small { grid-column: 2; color: #9fe3b4; font-size: .8rem; line-height: 1.25; }
+.profile li small.minus { color: #ff9eb1; }
+.profile p { margin: 0; color: var(--muted); font-size: .85rem; }
+.profile-title { color: var(--accent); }
+
+/* Abzweigungsdialog */
+.option .track { display: grid; gap: .1rem; margin-top: .45rem; padding: .4rem .55rem; background: rgba(0, 0, 0, .22); border-left: 4px solid #ffd166; font-size: .9rem; }
+.option .track .plus { color: #9fe3b4; }
+.option .track .minus { color: #ff9eb1; }
+.hint { margin: 0; color: var(--muted); font-size: .9rem; }
+
+/* Regeln: Farbchips wie auf der Karte */
+.legend-chip { width: 1.4rem; height: 1.4rem; border: 3px solid var(--px-ink); margin-top: .1rem; }
+
+/* Karte: Himmel folgt dem Tageslauf */
+.map-wrap.iso { background: linear-gradient(var(--sky-a, #7cc6ec) 0%, var(--sky-b, #e4f5fc) 100%); transition: background 1.5s; }

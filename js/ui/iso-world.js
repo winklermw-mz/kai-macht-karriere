@@ -461,12 +461,12 @@
       placed.push(r);
       const [, h] = size(t, 1), cx = (r[0] + r[2]) / 2, top = r[1];
       P.rect(cx, top + h, 1, 5, '#5a3d1e'); P.rect(cx + 1, top + h, 1, 5, '#3d2a14');
-      const b = P.plate(cx, top, t, { bg: '#8a6136', border: '#3d2a14', color: '#ffeccc' });
+      const b = P.plate(cx, top, ' ' + t, { bg: '#8a6136', border: '#3d2a14', color: '#ffeccc' });
       P.rect(b[0] + 1, b[1] + 1, 3, b[3] - b[1] - 2, color);
     };
     const signNear = (t, x0, y0, color, maxStrict) => {
       maxStrict = maxStrict == null ? 110 : maxStrict;
-      const [w, h] = size(t, 1), fw = w + 4, fh = h + 5, cands = [];
+      const [w, h] = size(' ' + t, 1), fw = w + 4, fh = h + 5, cands = [];
       for (let y = y0 - 240; y <= y0 + 240; y += 8) for (let x = x0 - 240; x <= x0 + 240; x += 8) {
         if (x < 15 || y < 15 || x > B.W - 15 || y > B.H - 15) continue;
         const tt = terrain(x, y);
@@ -495,11 +495,105 @@
   }
 
   /* ---------- Bewegte Ebene ---------- */
-  const MAN = ['..ooo..', '.ohhho.', '.ossso.', '.ossso.', '..ooo..', '.occco.', 'occccco', 'odcccdo', 'odcccdo', '.oLoLo.', '.oLoLo.', '.oo.oo.'];
   const ARROW = ['ooooooo', 'oyyyyyo', '.oyyyo.', '..oyo..', '...o...'];
   const OFF = [[-5, -1], [5, -1], [-5, 4], [5, 4]];
 
-  function drawDynamic(ctx, t, tokens, curNode) {
+  /* ---------- Spielfigur nach Laufbahn ---------- */
+  const BODY = ['..ooo..', '.ohhho.', '.ossso.', '.ossso.', '..ooo..', '.occco.', 'occccco', 'odcccdo', 'odcccdo', '.oLoLo.', '.oLoLo.', '.oo.oo.'];
+  const HATS = {
+    helmet: { rows: ['..ooo..', '.oHHHo.', 'oHHHHHo'], dx: 0, dy: -2 },
+    cap:    { rows: ['ooooooooo', 'oKKKKKKKo', '..oKKKo..'], dx: -1, dy: -2 },
+    straw:  { rows: ['...ooo...', '..oYYYo..', 'ooYYYYYoo'], dx: -1, dy: -2 }
+  };
+  const ITEMS = {
+    laptop:  { rows: ['ooo', 'oGo', 'ooo'], dx: 6, dy: 6, c: { G: '#9fb3c4' } },
+    folder:  { rows: ['oo', 'oF', 'oF', 'oo'], dx: 6, dy: 6, c: { F: '#8d6e63' } },
+    book:    { rows: ['ooo', 'oBo', 'ooo'], dx: 6, dy: 6, c: { B: '#2e86c1' } },
+    can:     { rows: ['.oo.', 'oWWo', 'oWWo', '.oo.'], dx: 6, dy: 6, c: { W: '#4caf50' } },
+    pack:    { rows: ['oo', 'oP', 'oP', 'oo'], dx: -2, dy: 5, c: { P: '#34495e' } }
+  };
+  function outfit(tk) {
+    const tr = tk.tracks || {}, f = { hair: '#5a3a22', body: tk.color, hat: null, hatColor: null, item: null, tie: false, vest: false };
+    if (tr.karriere === 'fuehrung') { f.body = '#34495e'; f.tie = true; f.item = 'folder'; }
+    if (tr.karriere === 'experte') { f.hat = 'helmet'; f.hatColor = '#f4f6f7'; f.item = 'laptop'; }
+    switch (tk.phase) {
+      case 'ausbildung': f.hat = 'helmet'; f.hatColor = '#ffd166'; f.body = '#2e6fb5'; break;
+      case 'studium': f.hat = 'cap'; f.item = 'pack'; break;
+      case 'festanstellung': f.hat = 'helmet'; f.hatColor = '#f4f6f7'; break;
+      case 'weiterbildung': f.item = 'book'; break;
+      case 'projekt': f.hat = 'helmet'; f.hatColor = '#e67e22'; f.vest = true; break;
+      case 'mentoring': f.hair = '#c9ccd0'; if (!f.item) f.item = 'book'; break;
+      case 'ruhestand': f.hair = '#c9ccd0'; f.hat = 'straw'; f.body = '#e67e22'; f.item = 'can'; f.tie = false; f.vest = false; break;
+      default: break;
+    }
+    return f;
+  }
+  function drawFigure(P, x, y, tk) {
+    const f = outfit(tk), X = x - 3, Y = y - 12, O = '#13202c';
+    P.sprite(X, Y, BODY, { o: O, h: f.hair, s: '#f2c9a0', c: f.body, d: PX.shade(f.body, 0.7), L: '#2c3e50' });
+    if (f.vest) { P.rect(X + 1, Y + 7, 5, 1, '#ffd166'); P.rect(X + 1, Y + 8, 5, 1, '#e67e22'); }
+    if (f.tie) { P.px(X + 3, Y + 5, '#c0392b'); P.px(X + 3, Y + 6, '#c0392b'); P.px(X + 3, Y + 7, '#a93226'); }
+    if (f.hat) { const hh = HATS[f.hat]; P.sprite(X + hh.dx, Y + hh.dy, hh.rows, { o: O, H: f.hatColor || '#fff', K: '#1d1d1d', Y: '#f4d35e' }); if (f.hat === 'cap') P.px(X + 7, Y + 1, '#ffd166'); }
+    if (f.item) { const it = ITEMS[f.item]; P.sprite(X + it.dx, Y + it.dy, it.rows, Object.assign({ o: O }, it.c)); }
+  }
+
+  /* ---------- Feuerwerk ---------- */
+  const FW = ['#ffd166', '#ef476f', '#4cc9f0', '#95e06c', '#ffffff', '#b392f0'];
+  function fireworks(P, cx, cy, age) {
+    [[0, -18, -38], [0.35, 16, -46], [0.7, 0, -58]].forEach(([d, ox, oy], k) => {
+      const a = age - d; if (a < 0) return;
+      const bx = cx + ox, by = cy + oy;
+      if (a < 0.3) { const yy = cy - 6 + (oy + 6) * (a / 0.3); P.rect(bx, yy, 1, 3, '#fff3c4'); P.px(bx, yy + 3, '#ffb703'); return; }
+      const b = a - 0.3; if (b > 1.3) return;
+      const r = Math.round(26 * (1 - Math.pow(1 - Math.min(1, b / 0.9), 2))), drop = Math.round(b * b * 8);
+      for (let i = 0; i < 16; i++) {
+        const ang = i * Math.PI / 8 + k, px = bx + Math.round(Math.cos(ang) * r), py = by + Math.round(Math.sin(ang) * r * 0.85) + drop;
+        const c = FW[(i + k * 2) % FW.length];
+        if (b < 0.9 || (i + Math.floor(b * 20)) % 2) { P.rect(px, py, 2, 2, c); if (b < 0.5) P.px(px - Math.round(Math.cos(ang) * 3), py - Math.round(Math.sin(ang) * 2), PX.shade(c, 0.8)); }
+      }
+      if (b < 0.15) P.disc(bx, by, 3, '#fffbe6');
+    });
+  }
+
+  /* ---------- Tageslauf (Fortschritt der Karriere) ---------- */
+  const STAGE = { start: 0, ausbildung: 0.1, studium: 0.1, festanstellung: 0.28, experte: 0.45, fuehrung: 0.45, weiterbildung: 0.58, projekt: 0.7, mentoring: 0.85, ruhestand: 1 };
+  function progressOf(id) { const n = B.nodes[id]; return n && n.phase && STAGE[n.phase] != null ? (id === 'ziel' ? 1 : STAGE[n.phase]) : null; }
+  const SKY = [[0, '#a9d8f0', '#fde9cf'], [0.45, '#6fc3ef', '#d8f1fb'], [0.75, '#86bde0', '#fbe3b6'], [0.9, '#f0a868', '#fde0b0'], [1, '#d9735a', '#fbc98a']];
+  const TINT = [[0, [255, 214, 170, 0.07]], [0.3, [255, 255, 255, 0]], [0.6, [255, 255, 255, 0]], [0.85, [255, 170, 80, 0.13]], [1, [255, 110, 60, 0.22]]];
+  const mix = (a, b, f) => a + (b - a) * f;
+  function lerpHex(a, b, f) { const A = parseInt(a.slice(1), 16), Bb = parseInt(b.slice(1), 16); return '#' + [16, 8, 0].map(sh => Math.round(mix((A >> sh) & 255, (Bb >> sh) & 255, f)).toString(16).padStart(2, '0')).join(''); }
+  function keyed(list, p) { let i = 0; while (i < list.length - 2 && p > list[i + 1][0]) i++; const a = list[i], b = list[i + 1]; return [a, b, Math.max(0, Math.min(1, (p - a[0]) / (b[0] - a[0] || 1)))]; }
+  function skyColors(p) { const [a, b, f] = keyed(SKY, p || 0); return [lerpHex(a[1], b[1], f), lerpHex(a[2], b[2], f)]; }
+  function tint(p) { const [a, b, f] = keyed(TINT, p || 0); const c = a[1].map((v, i) => mix(v, b[1][i], f)); return c[3] > 0.005 ? 'rgba(' + c.slice(0, 3).map(Math.round).join(',') + ',' + c[3].toFixed(3) + ')' : null; }
+
+  /* ---------- Leben auf der Aue ---------- */
+  function life(P, t) {
+    // Wolken am Himmel
+    for (let i = 0; i < 4; i++) {
+      const x = ((t * (4 + i) + i * 290) % (CW + 160)) - 80, y = 14 + i * 13;
+      [[0, 0, 7], [8, -3, 8], [17, 0, 6], [-8, 2, 5]].forEach(([dx, dy, r]) => P.disc(x + dx, y + dy + 1, r, '#dfe9f0'));
+      [[0, 0, 7], [8, -3, 8], [17, 0, 6], [-8, 2, 5]].forEach(([dx, dy, r]) => P.disc(x + dx, y + dy, r - 1, '#ffffff'));
+    }
+    // Vögel
+    for (let i = 0; i < 3; i++) {
+      const x = ((t * 18 + i * 14) % (CW + 100)) - 50, y = 40 + i * 5 + Math.round(Math.sin(t * 2 + i) * 2), up = Math.floor(t * 6 + i) % 2;
+      P.px(x - 2, y - up, '#2c3e50'); P.px(x - 1, y + 1 - up, '#2c3e50'); P.px(x, y, '#2c3e50'); P.px(x + 1, y + 1 - up, '#2c3e50'); P.px(x + 2, y - up, '#2c3e50');
+    }
+    // Lkw auf der Gaßnerallee (hin und zurück)
+    let u = (t * 0.03) % 2; if (u > 1) u = 2 - u;
+    const tx = 900 + u * 680, [bx, by] = proj(tx - 18, 906);
+    P.box(bx, by, 5, 2, 7, PX.pal('#c0392b'));
+    const [cx2, cy2] = proj(tx + 6, 906); P.box(cx2, cy2, 2, 2, 5, PX.pal('#ecf0f1'));
+    // Fußgänger auf dem Gelände
+    [[[1130, 640], [1130, 850]], [[1150, 900], [1450, 900]], [[1000, 860], [1110, 860]]].forEach(([a, b], i) => {
+      let v = (t * 0.05 + i * 0.37) % 2; if (v > 1) v = 2 - v;
+      const [px, py] = proj(a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v), step = Math.floor(t * 5 + i) % 2;
+      P.rect(px, py - 5, 1, 1, '#f2c9a0'); P.rect(px, py - 4, 1, 2, ['#e67e22', '#2e86c1', '#8e44ad'][i]); P.px(px - step, py - 2, '#2c3e50'); P.px(px + 1 - step, py - 2, '#2c3e50');
+    });
+  }
+
+  function drawDynamic(ctx, t, tokens, curNode, extra) {
+    extra = extra || {};
     const P = PX.create(ctx);
     ctx.clearRect(0, 0, CW, CH);
     WATER.forEach(([x, y, h]) => {
@@ -528,13 +622,17 @@
       const n = B.nodes[curNode], [sx, sy] = proj(n.x, n.y);
       P.diamondRing(sx, sy - 3, n.gate || n.key === 'start' || n.key === 'ziel' ? 32 : 28, (t * 2) % 1 < 0.55 ? '#ffffff' : '#ffd166');
     }
+    life(P, t);
     tokens.forEach(tk => {
       const n = B.nodes[tk.node], [sx, sy] = proj(n.x, n.y), off = tk.count > 1 ? OFF[tk.idx % 4] : [0, 0];
       const x = sx + off[0], y = sy - 3 + off[1] - Math.round(Math.sin(Math.min(1, tk.hop) * Math.PI) * 6 * (tk.hop < 1 ? 1 : 0));
       P.ellipse(x, sy - 2 + off[1], 4, 1, 'rgba(0,0,0,.35)');
-      P.sprite(x - 3, y - 12, MAN, { o: '#13202c', h: '#5a3a22', s: '#f2c9a0', c: tk.color, d: PX.shade(tk.color, 0.7), L: '#2c3e50' });
-      if (tk.current) P.sprite(x - 3, y - 21 - Math.round(Math.abs(Math.sin(t * 4)) * 3), ARROW, { o: '#13202c', y: '#ffd166' });
+      drawFigure(P, x, y, tk);
+      if (tk.current) P.sprite(x - 3, y - 22 - Math.round(Math.abs(Math.sin(t * 4)) * 3), ARROW, { o: '#13202c', y: '#ffd166' });
     });
+    (extra.fx || []).forEach(f => { const n = B.nodes[f.node]; if (!n) return; const [sx, sy] = proj(n.x, n.y); fireworks(P, sx, sy - 10, f.age); });
+    const tc = tint(extra.progress);
+    if (tc) { ctx.fillStyle = tc; ctx.fillRect(0, 0, CW, CH); }
   }
 
   /* ---------- Tooltips ---------- */
@@ -552,5 +650,5 @@
     return HOT.filter(o => x >= o.box[0] && x <= o.box[2] && y >= o.box[1] && y <= o.box[3]).sort((a, b) => area(a.box) - area(b.box))[0] || null;
   }
 
-  FA.iso = { CW, CH, proj, drawStatic, drawDynamic, hit, PROJECTS, COL };
+  FA.iso = { CW, CH, proj, drawStatic, drawDynamic, hit, PROJECTS, COL, progressOf, skyColors };
 })(globalThis);

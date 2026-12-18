@@ -5,7 +5,7 @@ Du durchläufst eine KMW-Karriere – Ausbildung oder Studium, Festanstellung, F
 Weiterbildung, Projekte, Mentoring – bis zum Ruhestand im Schrebergarten. In jeder Lebensphase begleiten dich KI-Fragen, Szenarien und Praxisfälle.
 
 Technik: reines HTML/CSS/Vanilla-JS, kein Framework, kein Build, kein Hosting.
-**Start: `index.html` per Doppelklick öffnen** (läuft über `file://`). Hot-Seat für 1–4 Personen.
+**Start: `index.html` per Doppelklick öffnen** (läuft über `file://`). Einzelspiel für das Selbststudium.
 
 ## Spielprinzip
 
@@ -20,6 +20,29 @@ Technik: reines HTML/CSS/Vanilla-JS, kein Framework, kein Build, kein Hosting.
 - **Meilensteine** (Abschlussprüfung, Festanstellung nach Probezeit, Karrieresprung, Wissensübergabe vor dem Ruhestand): 2 Fragen, mind. 1 richtig
   zum Bestehen (+1 K), sonst im nächsten Zug erneut.
 - **Wertung:** Kompetenz (K) − Risiko (R); Zielbonus 3/2/1 für die ersten drei im Ruhestand; Projekte werden zusätzlich ausgewiesen.
+
+## Laufbahn-Profile
+
+Jede Abzweigung gibt ein Profil, das für den Rest der Karriere gilt (Definition: `TRACKS` in `js/core/engine.js`):
+
+| Abzweigung | Profil | Vorteil | Nachteil |
+|---|---|---|---|
+| Ausbildung | Praxisprofi | Praxisaufgaben +1 K | eher leichte Fragen |
+| Studium | Theoriestark | jede richtige Antwort +1 K | schwerere Fragen, falsche Antwort +1 R |
+| Fachlaufbahn | Fachexpertise | Wissensfragen (KI allgemein) +1 K | keine Führungszulage |
+| Teamleitung | Führungsverantwortung | Szenario-Kompetenz doppelt, Zahltag +1 | Szenario-Risiko +1 |
+| Infrastruktur | Großprojekte | Projekterfolg +2 K | Fehlschlag +2 R |
+| Digital & Wärme | Agil & digital | Teilerfolg zählt als abgeschlossen | kein Extra-Bonus |
+
+Alle drei Projekte des gewählten Projektzweigs abgeschlossen: +3 K Portfolio-Bonus im Ruhestand.
+
+## Optik
+
+Pixelschrift `FeierabendPixel` (aus der 3×5-Kartenschrift, base64 in `css/pixel-font.css`, neu erzeugen mit
+`python3 tools/build-pixel-font.py`), kantige Rahmen in `css/pixel.css`, Drehrad als Pixel-Canvas. Die Spielfigur ändert
+sich mit Lebensphase und Profil (Azubi-Helm, Doktorhut, Laptop, Krawatte, Bauhelm, Strohhut …). Feuerwerk an Meilensteinen
+und im Ziel. Tageslauf: Himmel und Licht wandern mit der Karriere vom Morgen bis zum Abendrot zum Feierabend; dazu Wolken,
+Vögel, Lkw und Leute auf dem Gelände. Alle Animationen ruhen bei „Bewegung reduzieren".
 
 ## Struktur
 

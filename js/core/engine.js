@@ -17,6 +17,24 @@
   const GATE_MIN_CORRECT = 1;
   const SPIN_MAX = 10;              // Drehrad 1..10 wie im Original
   const ZAHLTAG_BONUS = 1;
+  const PORTFOLIO_BONUS = 3;        // alle drei Projekte des gewählten Zweigs abgeschlossen
+
+  /* Laufbahn-Profile: jede Abzweigung prägt den Rest der Karriere */
+  const TRACKS = {
+    ausbildung: { slot: 'start', label: 'Praxisprofi', icon: '🔧',
+      plus: 'Praxisaufgaben +1 Kompetenz', minus: 'eher leichte Fragen (weniger Punkte je Frage)' },
+    studium: { slot: 'start', label: 'Theoriestark', icon: '🎓',
+      plus: 'jede richtige Antwort +1 Kompetenz', minus: 'schwerere Fragen; falsche Antwort +1 Risiko' },
+    experte: { slot: 'karriere', label: 'Fachexpertise', icon: '🧪',
+      plus: 'Wissensfragen zu KI allgemein +1 Kompetenz', minus: 'keine Führungszulage' },
+    fuehrung: { slot: 'karriere', label: 'Führungsverantwortung', icon: '👔',
+      plus: 'Szenarien: Kompetenzgewinn doppelt; Zahltag +1', minus: 'Szenarien: jedes Risiko +1 zusätzlich' },
+    infra: { slot: 'projekt', label: 'Großprojekte', icon: '🏗️',
+      plus: 'Projekterfolg +2 Kompetenz extra', minus: 'Fehlschlag +2 Risiko extra' },
+    digital: { slot: 'projekt', label: 'Agil & digital', icon: '💡',
+      plus: 'Teilerfolg zählt als abgeschlossenes Projekt', minus: 'kein Extra-Bonus bei Erfolg' }
+  };
+  const has = (p, t) => !!p.tracks && Object.values(p.tracks).includes(t);
 
   /* ---------- Spielaufbau ---------- */
 
@@ -38,7 +56,8 @@
         projects: [],                 // abgeschlossene Projekte (projektId)
         finished: false, finishOrder: null,
         gatesPassed: [], gatePending: false,
-        answered: 0, correct: 0
+        answered: 0, correct: 0,
+        tracks: {}                    // Laufbahn-Profile: { start, karriere, projekt }
       })),
       current: 0, round: 1, finishCounter: 0, phase: 'PLAY'
     };
@@ -92,7 +111,23 @@
     p.node = id;
     const n = nodeOf(p);
     if (n.phase) p.phase = n.phase;
+    updateTracks(p, id);
     return n;
+  }
+
+  /** Merkt sich, welchen Zweig jemand an einer Abzweigung gewählt hat. */
+  function updateTracks(p, id) {
+    p.tracks = p.tracks || {};
+    const n = B.nodes[id];
+    if (n.phase && TRACKS[n.phase]) p.tracks[TRACKS[n.phase].slot] = n.phase;
+    if (/^P1\d/.test(id)) p.tracks.projekt = 'infra';
+    if (/^P2\d/.test(id)) p.tracks.projekt = 'digital';
+  }
+  function profile(p) { return Object.values(p.tracks || {}).map(t => Object.assign({ id: t }, TRACKS[t])); }
+  /** Projekte des gewählten Zweigs (für den Portfolio-Bonus). */
+  function branchProjects(p) {
+    const lane = p.tracks && p.tracks.projekt === 'infra' ? 'P1' : p.tracks && p.tracks.projekt === 'digital' ? 'P2' : null;
+    return lane ? B.lanes[lane].map(id => B.nodes[id].projektId).filter(Boolean) : [];
   }
 
   /** Muss der Zug auf dem aktuellen Feld enden? (Ziel oder nicht bestandener Meilenstein) */
@@ -131,8 +166,10 @@
     p.gatePending = false;
     p.finishOrder = ++state.finishCounter;
     const bonus = FINISH_BONUS[p.finishOrder - 1] || 0;
-    p.k += bonus;
-    return { place: p.finishOrder, bonus };
+    const bp = branchProjects(p);
+    const portfolio = bp.length && bp.every(id => p.projects.includes(id)) ? PORTFOLIO_BONUS : 0;
+    p.k += bonus + portfolio;
+    return { place: p.finishOrder, bonus, portfolio };
   }
 
   /* ---------- Feld auflösen ---------- */
@@ -151,12 +188,13 @@
     const n = nodeOf(p);
     const ph = n.phase || p.phase;
     switch (n.key) {
-      case 'wissen': {
-        const card = drawForPhase(state, 'frage', c => c.thema === 'allgemein', ph);
-        return card ? { kind: 'frage', card } : { kind: 'none' };
-      }
+      case 'wissen':
       case 'strategie': {
-        const card = drawForPhase(state, 'frage', c => c.thema === 'strategie', ph);
+        const base = c => c.thema === (n.key === 'wissen' ? 'allgemein' : 'strategie');
+        const lvl = c => c.schwierigkeit || 1;
+        const pref = has(p, 'studium') ? c => lvl(c) >= 2 : has(p, 'ausbildung') ? c => lvl(c) === 1 : null;
+        const card = (pref && draw(state, 'frage', c => base(c) && pref(c) && (c.phase === ph || generic(c)), false))
+          || drawForPhase(state, 'frage', base, ph);
         return card ? { kind: 'frage', card } : { kind: 'none' };
       }
       case 'szenario':
@@ -169,9 +207,11 @@
         const card = state.cards.find(c => c.typ === 'projekt' && c.projektId === n.projektId);
         return card ? { kind: 'projekt', card } : { kind: 'none' };
       }
-      case 'zahltag':
-        apply(p, { k: ZAHLTAG_BONUS });
-        return { kind: 'zahltag', dk: ZAHLTAG_BONUS };
+      case 'zahltag': {
+        const dk = ZAHLTAG_BONUS + (has(p, 'fuehrung') ? 1 : 0);
+        apply(p, { k: dk });
+        return { kind: 'zahltag', dk };
+      }
       case 'gate':
         return p.gatesPassed.includes(n.gate.id) ? { kind: 'none' } : gateEncounter(state, p, n.gate);
       case 'ziel':
@@ -190,31 +230,41 @@
 
   function evaluateQuestion(state, p, card, choice) {
     const correct = choice === card.korrekt;
-    const dk = correct ? (card.schwierigkeit || 1) : 0;
-    apply(p, { k: dk });
+    let dk = correct ? (card.schwierigkeit || 1) : 0, dr = 0;
+    if (correct && has(p, 'studium')) dk += 1;
+    if (correct && has(p, 'experte') && card.thema === 'allgemein') dk += 1;
+    if (!correct && has(p, 'studium')) dr += 1;
+    apply(p, { k: dk, r: dr });
     p.answered++;
     if (correct) p.correct++;
-    return { correct, dk, dr: 0 };
+    return { correct, dk, dr };
   }
 
   function evaluateScenario(state, p, card, idx) {
     const o = card.optionen[idx];
-    apply(p, o);
+    let dk = o.k || 0, dr = o.r || 0;
+    if (has(p, 'fuehrung')) { dk *= 2; if (dr > 0) dr += 1; }
+    apply(p, { k: dk, r: dr });
     p.answered++;
-    return { dk: o.k || 0, dr: o.r || 0, feedback: o.feedback || '' };
+    return { dk, dr, feedback: o.feedback || '' };
   }
 
   /** Projekt-Herausforderung. ergebnis: 'erfolg' (Projektkarte), 'teil' oder 'fehl'. */
   function evaluateProject(state, p, card, idx) {
     const o = card.herausforderung.optionen[idx];
-    apply(p, o);
+    let dk = o.k || 0, dr = o.r || 0;
+    if (has(p, 'infra') && o.ergebnis === 'erfolg') dk += 2;
+    if (has(p, 'infra') && o.ergebnis === 'fehl') dr += 2;
+    apply(p, { k: dk, r: dr });
     p.answered++;
-    if (o.ergebnis === 'erfolg' && !p.projects.includes(card.projektId)) p.projects.push(card.projektId);
-    return { dk: o.k || 0, dr: o.r || 0, feedback: o.feedback || '', ergebnis: o.ergebnis };
+    const done = o.ergebnis === 'erfolg' || (o.ergebnis === 'teil' && has(p, 'digital'));
+    if (done && !p.projects.includes(card.projektId)) p.projects.push(card.projektId);
+    return { dk, dr, feedback: o.feedback || '', ergebnis: o.ergebnis, abgeschlossen: done };
   }
 
   function evaluatePractice(state, p, card, ticked) {
-    const dk = Math.round((ticked / card.checkliste.length) * 2);
+    let dk = Math.round((ticked / card.checkliste.length) * 2);
+    if (ticked > 0 && has(p, 'ausbildung')) dk += 1;
     apply(p, { k: dk });
     return { dk, dr: 0 };
   }
@@ -265,7 +315,7 @@
   }
 
   FA.engine = {
-    PLAYER_COLORS, FINISH_BONUS, GATE_PASS_BONUS, GATE_QUESTIONS, GATE_MIN_CORRECT, SPIN_MAX,
+    TRACKS, PORTFOLIO_BONUS, profile, branchProjects, PLAYER_COLORS, FINISH_BONUS, GATE_PASS_BONUS, GATE_QUESTIONS, GATE_MIN_CORRECT, SPIN_MAX,
     createGame, current, score, nodeOf, draw, drawForPhase, shuffledOrder, spin, options, stepTo, mustStop,
     moveSimple, finish, resolveField, gateEncounter, evaluateQuestion, evaluateScenario,
     evaluateProject, evaluatePractice, applyEvent, resolveGate, beginTurn, endTurn, ranking

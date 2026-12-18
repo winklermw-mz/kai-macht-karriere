@@ -6,18 +6,30 @@
   const B = FA.board;
   const W = FA.iso;
 
-  /* ---------- Drehrad ---------- */
-  function wheelSvg() {
-    const N = 10, R = 70, colors = ['#ffb703', '#4cc9f0', '#f78fb3', '#95e06c', '#b392f0'];
-    const svg = s('svg', { viewBox: '-80 -90 160 170', class: 'wheel-svg', role: 'img', 'aria-label': 'Drehrad 1 bis 10' });
-    const rot = s('g', { class: 'wheel-rot' });
-    for (let i = 0; i < N; i++) {
-      const a0 = (i * 360 / N - 90) * Math.PI / 180, a1 = ((i + 1) * 360 / N - 90) * Math.PI / 180, am = (a0 + a1) / 2;
-      rot.append(s('path', { d: 'M0 0 L' + (R * Math.cos(a0)).toFixed(2) + ' ' + (R * Math.sin(a0)).toFixed(2) + ' A' + R + ' ' + R + ' 0 0 1 ' + (R * Math.cos(a1)).toFixed(2) + ' ' + (R * Math.sin(a1)).toFixed(2) + ' Z', fill: colors[i % 5], stroke: '#143049', 'stroke-width': 1.5 }));
-      rot.append(s('text', { x: (R * .68 * Math.cos(am)).toFixed(2), y: (R * .68 * Math.sin(am) + 5).toFixed(2), 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 800, fill: '#1a1a1a' }, i + 1));
+  /* ---------- Drehrad (Pixel, wird je Bild neu gerastert) ---------- */
+  function createWheel() {
+    const S = 64, C = 31.5, R = 28, colors = ['#ffb703', '#4cc9f0', '#f78fb3', '#95e06c', '#b392f0'];
+    const cv = h('canvas', { width: S, height: S + 6, class: 'wheel-canvas', role: 'img', 'aria-label': 'Drehrad 1 bis 10' });
+    const ctx = cv.getContext('2d'), P = FA.pixel.create(ctx);
+    function render(rot) {
+      ctx.clearRect(0, 0, S, S + 6);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const dx = x - C, dy = y + 6 - C - 6, d = Math.hypot(dx, dy);
+        if (d > R + 1.5) continue;
+        if (d > R - 0.5) { P.px(x, y + 6, '#13202c'); continue; }
+        const ang = Math.atan2(dy, dx) * 180 / Math.PI, rel = (((ang - rot + 90) % 360) + 360) % 360, seg = Math.floor(rel / 36);
+        const edge = Math.abs(rel - Math.round(rel / 36) * 36) * Math.PI / 180 * d < 0.6;
+        P.px(x, y + 6, edge ? '#13202c' : FA.pixel.shade(colors[seg % 5], d < 10 ? 1.15 : 1));
+      }
+      for (let i = 0; i < 10; i++) {
+        const c = ((i + 0.5) * 36 - 90 + rot) * Math.PI / 180, t = String(i + 1), w = P.textWidth(t);
+        P.text(Math.round(C + Math.cos(c) * 19 - w / 2 + 0.5), Math.round(C + 6 + Math.sin(c) * 19 - 2), t, '#13202c');
+      }
+      P.disc(C, C + 6, 3, '#13202c'); P.disc(C, C + 6, 1, '#ffffff');
+      P.sprite(Math.round(C) - 4, 0, ['ooooooooo', '.owwwwwo.', '..owwwo..', '...owo...', '....o....'], { o: '#13202c', w: '#ffffff' });
     }
-    svg.append(rot, s('circle', { r: 8, fill: '#143049', stroke: '#fff', 'stroke-width': 2 }), s('polygon', { points: '-9,-84 9,-84 0,-68', fill: '#fff', stroke: '#143049', 'stroke-width': 2 }));
-    return { svg, rot };
+    render(0);
+    return { el: cv, render };
   }
 
   function milestones(p) {
@@ -49,7 +61,8 @@
     W.drawStatic(cs.getContext('2d'));
     const dctx = cd.getContext('2d');
 
-    let tokens = [], curNode = null, focusNode = null;
+    let tokens = [], curNode = null, focusNode = null, progress = 0;
+    const fx = [];
 
     function apply(animate) {
       const ww = wrap.clientWidth, wh = wrap.clientHeight, sw = W.CW * cam.scale, sh = W.CH * cam.scale;
@@ -126,10 +139,11 @@
     function draw(now) {
       const t = Math.max(0, now - t0) / 1000;
       tokens.forEach(tk => { tk.hop = (now - tk.since) / 220; });
-      W.drawDynamic(dctx, reducedMotion() ? 0 : t, tokens, curNode);
+      while (fx.length && now - fx[0].t0 > 2600) fx.shift();
+      W.drawDynamic(dctx, reducedMotion() ? 0 : t, tokens, curNode, { fx: fx.map(f => ({ node: f.node, age: (now - f.t0) / 1000 })), progress });
     }
     function loop(now) {
-      if (now - last > 80 || tokens.some(tk => tk.hop < 1)) { last = now; draw(now); }
+      if (now - last > 80 || tokens.some(tk => tk.hop < 1) || fx.length) { last = now; draw(now); }
       requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
@@ -144,17 +158,20 @@
         const id = visual[p.id] || p.node;
         const since = prev[p.id] && prev[p.id].node !== id && !reducedMotion() ? now : (prev[p.id] ? prev[p.id].since : -1e9);
         prev[p.id] = { node: id, since };
-        return { node: id, color: p.color, current: p === cur && state.phase !== 'DONE', idx: byNode[id].indexOf(p), count: byNode[id].length, since, hop: 1 };
+        return { node: id, color: p.color, phase: p.finished ? 'ruhestand' : p.phase, tracks: Object.assign({}, p.tracks), current: p === cur && state.phase !== 'DONE', idx: byNode[id].indexOf(p), count: byNode[id].length, since, hop: 1 };
       });
       // aktive Figur zuletzt zeichnen
       tokens.sort((a, b) => a.current - b.current);
       curNode = state.phase === 'DONE' ? null : visual[cur.id] || cur.node;
+      const pg = W.progressOf(cur.finished ? 'ziel' : (visual[cur.id] || cur.node));
+      if (pg != null) progress = pg;
+      wrap.style.setProperty('--sky-a', W.skyColors(progress)[0]); wrap.style.setProperty('--sky-b', W.skyColors(progress)[1]);
       focusNode = curNode;
       if (changedTurn) cam.follow = true;
       if (cam.inited && cam.follow) focus(true);
       draw(now);
     }
-    return { update };
+    return { update, celebrate: id => { fx.push({ node: id, t0: performance.now() }); } };
   }
 
   function createUI(mount, opts) {
@@ -166,12 +183,12 @@
     const wrap = h('div', { class: 'map-wrap iso', 'aria-label': 'Karte – ziehen zum Verschieben, Mausrad oder +/− zum Zoomen' });
 
     /* --- Seitenleiste --- */
-    const wheel = wheelSvg();
+    const wheel = createWheel();
     refs.rollBtn = h('button', { class: 'btn primary roll', type: 'button', disabled: true }, 'Drehen');
     refs.turnName = h('div', { class: 'turn-name' }, 'Spiel wird vorbereitet …');
     refs.status = h('p', { class: 'status', 'aria-live': 'polite' });
     refs.result = h('div', { class: 'wheel-result', 'aria-live': 'polite' }, '');
-    refs.players = h('ul', { class: 'players' });
+    refs.players = h('ul', { class: 'players', 'aria-live': 'polite' });
     refs.log = h('ol', { class: 'log', 'aria-label': 'Spielprotokoll' });
     if (opts.debug) {
       refs.force = h('select', { class: 'debug-force', 'aria-label': 'Drehwert erzwingen (Debug)' },
@@ -180,7 +197,7 @@
     }
     const side = h('aside', { class: 'side' },
       h('header', { class: 'brand' }, h('h1', null, 'Feierabend ', h('span', null, '4.0')), h('p', null, 'Deine Karriere bei den Kraftwerken Mainz-Wiesbaden – und die KI begleitet dich.')),
-      h('div', { class: 'turn' }, refs.turnName, h('div', { class: 'wheel' }, wheel.svg), refs.result, refs.rollBtn, refs.force || null, refs.status),
+      h('div', { class: 'turn' }, refs.turnName, h('div', { class: 'wheel' }, wheel.el), refs.result, refs.rollBtn, refs.force || null, refs.status),
       refs.players,
       h('h2', { class: 'log-title' }, 'Protokoll'), refs.log,
       h('footer', { class: 'toolbar' },
@@ -199,21 +216,23 @@
 
     function render(state, visual) {
       const cur = state.players[state.current];
-      refs.turnName.textContent = state.phase === 'DONE' ? 'Spiel beendet' : cur.name + ' ist am Zug · Runde ' + state.round;
+      refs.turnName.textContent = state.phase === 'DONE' ? 'Spiel beendet' : 'Runde ' + state.round + ' · ' + B.PHASES[cur.phase].label;
       refs.players.textContent = '';
-      state.players.forEach(p => {
-        refs.players.append(h('li', {
-          class: 'player' + (p === cur && state.phase !== 'DONE' ? ' is-current' : '') + (p.finished ? ' is-finished' : ''),
-          style: { '--pc': p.color }
-        },
-          h('span', { class: 'swatch', 'aria-hidden': 'true' }, p.name[0].toUpperCase()),
-          h('span', { class: 'pname' }, p.name),
-          h('span', { class: 'pstats' }, h('b', { title: 'Kompetenz' }, 'K ' + p.k), ' · ', h('b', { class: 'risk', title: 'Risiko' }, 'R ' + p.r)),
-          h('span', { class: 'pprog' },
-            p.finished ? 'Feierabend (' + p.finishOrder + '.)' : B.PHASES[p.phase].label, ' · ', milestones(p),
-            ' · ', h('span', { title: 'Abgeschlossene Projekte' }, '🏗️ ' + p.projects.length),
-            p.gatePending ? h('span', { class: 'pending', title: 'Meilenstein-Test wird wiederholt' }, ' ⟳') : null)));
-      });
+      const p = state.players[0], E = FA.engine, bp = E.branchProjects(p);
+      refs.players.append(h('li', { class: 'player is-current', style: { '--pc': p.color } },
+        h('span', { class: 'swatch', 'aria-hidden': 'true' }, p.name[0].toUpperCase()),
+        h('span', { class: 'pname' }, p.name),
+        h('span', { class: 'pstats' }, h('b', { title: 'Kompetenz' }, 'K ' + p.k), ' · ', h('b', { class: 'risk', title: 'Risiko' }, 'R ' + p.r)),
+        h('span', { class: 'pprog' },
+          p.finished ? 'Feierabend' : B.PHASES[p.phase].label, ' · ', milestones(p),
+          ' · ', h('span', { title: 'Abgeschlossene Projekte' }, '🏗️ ' + p.projects.length + (bp.length ? '/' + bp.length : '')),
+          p.gatePending ? h('span', { class: 'pending', title: 'Meilenstein-Test wird wiederholt' }, ' ⟳') : null)));
+      const prof = E.profile(p);
+      refs.players.append(h('li', { class: 'profile' },
+        h('span', { class: 'profile-title' }, 'Laufbahn-Profil'),
+        prof.length ? h('ul', null, prof.map(t => h('li', { title: '+ ' + t.plus + ' / − ' + t.minus },
+          h('span', { 'aria-hidden': 'true' }, t.icon + ' '), h('b', null, t.label), h('small', null, '＋ ' + t.plus), h('small', { class: 'minus' }, '－ ' + t.minus))))
+          : h('p', null, 'Entsteht an den Abzweigungen.')));
       setTokens(state, visual);
     }
 
@@ -236,14 +255,22 @@
       const target = -((value - 0.5) * 36);
       const turns = reducedMotion() ? 0 : 4;
       const delta = (((target - wheelAngle) % 360) + 360) % 360;
-      wheelAngle = wheelAngle + 360 * turns + delta;
-      wheel.rot.style.transition = reducedMotion() ? 'none' : 'transform 2.2s cubic-bezier(.12,.7,.15,1)';
-      wheel.rot.style.transform = 'rotate(' + wheelAngle + 'deg)';
-      if (!reducedMotion()) await sleep(2300);
+      const from = wheelAngle, to = wheelAngle + 360 * turns + delta;
+      wheelAngle = to;
+      if (reducedMotion()) { wheel.render(to); refs.result.textContent = String(value); return; }
+      const dur = 2200, t0 = performance.now();
+      await new Promise(done => {
+        const step = now => {
+          const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3.2);
+          wheel.render(from + (to - from) * e);
+          if (k < 1) requestAnimationFrame(step); else done();
+        };
+        requestAnimationFrame(step);
+      });
       refs.result.textContent = String(value);
     }
 
-    return { render, setTokens, setStatus, log, waitRoll, animateWheel };
+    return { render, setTokens, setStatus, log, waitRoll, animateWheel, celebrate: id => map.celebrate(id) };
   }
 
   FA.ui.createUI = createUI;

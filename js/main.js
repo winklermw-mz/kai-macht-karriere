@@ -46,6 +46,8 @@
     ui.render(state, visual);
     if (res.passed) {
       ui.log(p.name + ' besteht ' + enc.gate.titel + ' (' + res.correctCount + '/' + res.total + ')');
+      ui.celebrate(p.node);
+      if (!reducedMotion()) await sleep(1400);
       await M.info({ kind: 'gate', sub: enc.gate.titel, title: 'Meilenstein geschafft! 🚩',
         body: text(res.correctCount + ' von ' + res.total + ' Fragen richtig. Bonus: +' + res.bonus + ' Kompetenz. ' + enc.gate.untertitel + ': erreicht!'), button: 'Weiter' });
     } else {
@@ -78,7 +80,7 @@
       }
       case 'projekt': {
         const r = await M.projekt({ card: enc.card, sub: p.name, evaluate: i => E.evaluateProject(state, p, enc.card, i) });
-        ui.log(p.name + ': Projekt „' + enc.card.titel + '" ' + (r.ergebnis === 'erfolg' ? 'abgeschlossen' : r.ergebnis === 'teil' ? 'mit Verzögerung' : 'im Stocken') + ' (' + (fmt(r) || '±0') + ')');
+        ui.log(p.name + ': Projekt „' + enc.card.titel + '" ' + (r.abgeschlossen ? 'abgeschlossen' : r.ergebnis === 'teil' ? 'verzögert' : 'im Stocken') + ' (' + (fmt(r) || '±0') + ')');
         break;
       }
       case 'zahltag':
@@ -111,9 +113,11 @@
     if (E.nodeOf(p).key === 'ziel') {
       const fin = E.finish(state, p);
       ui.render(state, visual);
-      ui.log(p.name + ' geht in den Ruhestand (Platz ' + fin.place + ')');
+      ui.log(p.name + ' geht in den Ruhestand');
+      ui.celebrate(p.node);
+      if (!reducedMotion()) await sleep(1600);
       await M.info({ kind: 'ziel', sub: p.name, title: 'Feierabend! 🏡',
-        body: text('Platz ' + fin.place + (fin.bonus ? ' – Bonus: +' + fin.bonus + ' Kompetenz.' : '.') + ' Ein erfülltes Berufsleben bei der KMW geht zu Ende.'), button: 'Weiter' });
+        body: text('Ruhestandsbonus: +' + fin.bonus + ' Kompetenz.' + (fin.portfolio ? ' Portfolio komplett: +' + fin.portfolio + ' Kompetenz!' : '') + ' Ein erfülltes Berufsleben bei der KMW geht zu Ende.'), button: 'Weiter' });
       return;
     }
     if (full || mv.gate) await handleEncounter(p, E.resolveField(state, p));
@@ -130,7 +134,7 @@
         const fork = E.nodeOf(p).fork;
         const i = await M.choose({ fork, sub: p.name + ' · ' + remaining + ' Feld(er) übrig', kind: 'start' });
         id = opts[i];
-        ui.log(p.name + ' wählt: ' + fork.options[i].label);
+        ui.log(p.name + ' wählt: ' + fork.options[i].label + (fork.options[i].track ? ' – Profil „' + E.TRACKS[fork.options[i].track].label + '"' : ''));
       }
       E.stepTo(state, p, id);
       await showAt(p, id);
@@ -173,17 +177,17 @@
       onRules: () => M.rules(),
       onNew: () => { if (window.confirm('Neues Spiel starten? Der aktuelle Spielstand geht verloren.')) location.reload(); }
     });
-    const names = await M.setup();
-    state = E.createGame({ names, seed: seedParam });
+    const name = await M.setup();
+    state = E.createGame({ names: [name], seed: seedParam });
     FA.game = state;
     state.players.forEach(p => { visual[p.id] = p.node; });
-    ui.log('Spiel gestartet (' + state.players.length + (state.players.length === 1 ? ' Person' : ' Personen') + ')');
+    ui.log('Karriere gestartet. Viel Erfolg, ' + name + '!');
     ui.render(state, visual);
 
     while (state.phase !== 'DONE') await playTurn();
 
     ui.render(state, visual);
-    await M.end(E.ranking(state), E.score);
+    await M.end(state.players[0], E.score, state.round);
     location.reload();
   }
 

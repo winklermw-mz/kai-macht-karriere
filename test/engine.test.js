@@ -281,6 +281,53 @@ test('Determinismus: gleicher Seed zieht dieselben Karten', () => {
   assert.notDeepEqual(seq(5), seq(6));
 });
 
+/* ---------- Laufbahn-Profile ---------- */
+
+test('Profil: Abzweigung setzt Laufbahn, Projektzweig wird erkannt', () => {
+  const s = newGame(); const p = s.players[0];
+  E.stepTo(s, p, 'S1');
+  assert.equal(p.tracks.start, 'studium');
+  place(p, 'g2'); E.stepTo(s, p, 'L1');
+  assert.equal(p.tracks.karriere, 'fuehrung');
+  place(p, 'f3'); E.stepTo(s, p, 'P21');
+  assert.equal(p.tracks.projekt, 'digital');
+  assert.deepEqual(E.profile(p).map(t => t.id).sort(), ['digital', 'fuehrung', 'studium']);
+  Object.values(B.nodes.start.fork.options).concat(B.nodes.g2.fork.options, B.nodes.f3.fork.options).forEach(o => assert.ok(E.TRACKS[o.track], o.label));
+});
+
+test('Profil Studium: +1 K bei richtig, +1 R bei falsch; Ausbildung: Praxis +1', () => {
+  const s = newGame(); const p = s.players[0]; p.tracks = { start: 'studium' };
+  const q = s.cards.find(c => c.id === 'AW-004');
+  assert.equal(E.evaluateQuestion(s, p, q, q.korrekt).dk, (q.schwierigkeit || 1) + 1);
+  assert.equal(E.evaluateQuestion(s, p, q, (q.korrekt + 1) % 4).dr, 1);
+  const a = newGame().players[0]; a.tracks = { start: 'ausbildung' };
+  assert.equal(E.evaluatePractice(s, a, s.cards.find(c => c.id === 'PX-001'), 4).dk, 3);
+  assert.equal(E.evaluatePractice(s, a, s.cards.find(c => c.id === 'PX-001'), 0).dk, 0);
+});
+
+test('Profil Teamleitung: Szenario-Kompetenz doppelt, Risiko +1, Zahltag +1', () => {
+  const s = newGame(); const p = s.players[0]; p.tracks = { karriere: 'fuehrung' };
+  const sz = s.cards.find(c => c.id === 'SZ-001');
+  const good = sz.optionen.findIndex(o => o.k > 0), bad = sz.optionen.findIndex(o => o.r > 0);
+  assert.equal(E.evaluateScenario(s, p, sz, good).dk, sz.optionen[good].k * 2);
+  assert.equal(E.evaluateScenario(s, p, sz, bad).dr, sz.optionen[bad].r + 1);
+  place(p, 'q');
+  assert.equal(E.resolveField(s, p).dk, 2);
+});
+
+test('Profil Projekte: Infrastruktur +2/+2, Digital zählt Teilerfolg, Portfolio-Bonus', () => {
+  const s = newGame(); const p = s.players[0]; p.tracks = { projekt: 'infra' };
+  const card = s.cards.find(c => c.projektId === 'bhkw');
+  const o = card.herausforderung.optionen, ok = o.findIndex(x => x.ergebnis === 'erfolg'), bad = o.findIndex(x => x.ergebnis === 'fehl');
+  assert.equal(E.evaluateProject(s, p, card, ok).dk, (o[ok].k || 0) + 2);
+  assert.equal(E.evaluateProject(s, p, card, bad).dr, (o[bad].r || 0) + 2);
+  const d = newGame().players[0]; d.tracks = { projekt: 'digital' };
+  const gr = s.cards.find(c => c.projektId === 'green-rocks'), part = gr.herausforderung.optionen.findIndex(x => x.ergebnis === 'teil');
+  if (part >= 0) { E.evaluateProject(s, d, gr, part); assert.deepEqual(d.projects, ['green-rocks']); }
+  const f = newGame(); const fp = f.players[0]; fp.tracks = { projekt: 'infra' }; fp.projects = ['bhkw', 'motorenkraftwerk', 'batteriespeicher'];
+  assert.equal(E.finish(f, fp).portfolio, E.PORTFOLIO_BONUS);
+});
+
 /* ---------- Simulation ---------- */
 
 function simulate(seed, names) {
