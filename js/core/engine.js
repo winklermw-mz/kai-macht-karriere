@@ -66,6 +66,7 @@
         projects: [],                 // abgeschlossene Projekte (projektId)
         finished: false, finishOrder: null,
         gatesPassed: [], gatePending: false,
+        album: [],                    // erreichte Meilensteine fürs Erinnerungsalbum: { szene, round, try }
         answered: 0, correct: 0,
         tracks: {},                   // Laufbahn-Profile: { start, karriere, projekt }
         perks: {}, shield: 0, absorbed: 0, // Kompetenz-Börse
@@ -326,12 +327,17 @@
     const correctCount = results.filter(Boolean).length;
     const passed = correctCount >= GATE_MIN_CORRECT;
     if (passed) {
-      if (!p.gatesPassed.includes(gate.id)) p.gatesPassed.push(gate.id);
+      if (!p.gatesPassed.includes(gate.id)) {
+        p.gatesPassed.push(gate.id);
+        p.album.push({ szene: gate.szene || gate.id, round: state.round, attempts: (p.gateTries || 0) + 1 });
+      }
+      p.gateTries = 0;
       p.gatePending = false;
       apply(p, { k: GATE_PASS_BONUS });
     } else {
       p.gatePending = true;
       p.gateFails = (p.gateFails || 0) + 1;
+      p.gateTries = (p.gateTries || 0) + 1;
     }
     return { passed, correctCount, total: results.length, bonus: passed ? GATE_PASS_BONUS : 0 };
   }

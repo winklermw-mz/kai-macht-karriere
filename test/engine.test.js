@@ -438,6 +438,10 @@ test('Simulation: 40 Zufallsspiele mit 1 bis 4 Personen terminieren konsistent',
     s.players.forEach(p => {
       assert.ok(p.finished && p.k >= 0 && p.r >= 0);
       assert.deepEqual(p.gatesPassed.sort(), ['m1', 'm2', 'm3', 'm4'], 'Alle Meilensteine müssen bestanden sein');
+      assert.equal(p.album.length, 4);
+      assert.deepEqual([p.album[0].szene, p.album[1].szene, p.album[3].szene], ['m1', 'm2', 'm4']);
+      assert.ok(['m3x', 'm3l'].includes(p.album[2].szene));
+      p.album.forEach((a, i) => { assert.ok(a.attempts >= 1); if (i) assert.ok(a.round >= p.album[i - 1].round); });
     });
     maxRounds = Math.max(maxRounds, s.round); totalRounds += s.round;
   }

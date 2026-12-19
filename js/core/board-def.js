@@ -39,15 +39,15 @@
 
   /* Meilensteine (Pflicht-Stopp). Test-Pool über pick(). */
   const GATES = {
-    m1:  { id: 'm1', titel: 'Meilenstein 1', untertitel: 'Abschlussprüfung',
+    m1:  { id: 'm1', szene: 'm1', titel: 'Meilenstein 1', untertitel: 'Abschlussprüfung',
            pick: c => c.thema === 'allgemein' && !tag(c, 'regeln') },
-    m2:  { id: 'm2', titel: 'Meilenstein 2', untertitel: 'Festanstellung nach der Probezeit',
+    m2:  { id: 'm2', szene: 'm2', titel: 'Meilenstein 2', untertitel: 'Festanstellung nach der Probezeit',
            pick: c => tag(c, 'regeln') },
-    m3x: { id: 'm3', titel: 'Meilenstein 3', untertitel: 'Karrieresprung zur Fachexpertin / zum Fachexperten',
+    m3x: { id: 'm3', szene: 'm3x', titel: 'Meilenstein 3', untertitel: 'Karrieresprung zur Fachexpertin / zum Fachexperten',
            pick: c => c.phase === 'experte' || ['architektur', 'ml', 'rag'].some(t => tag(c, t)) },
-    m3l: { id: 'm3', titel: 'Meilenstein 3', untertitel: 'Karrieresprung zur Teamleitung',
+    m3l: { id: 'm3', szene: 'm3l', titel: 'Meilenstein 3', untertitel: 'Karrieresprung zur Teamleitung',
            pick: c => c.phase === 'fuehrung' || c.thema === 'strategie' },
-    m4:  { id: 'm4', titel: 'Meilenstein 4', untertitel: 'Wissensübergabe vor dem Ruhestand',
+    m4:  { id: 'm4', szene: 'm4', titel: 'Meilenstein 4', untertitel: 'Wissensübergabe vor dem Ruhestand',
            pick: c => c.phase === 'ruhestand' || tag(c, 'wissen') || tag(c, 'regeln') }
   };
 

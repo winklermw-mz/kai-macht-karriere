@@ -178,10 +178,11 @@
   }
 
   /** Allgemeiner Infodialog. */
-  function info({ kind, title, sub, body, button }) {
+  function info({ kind, title, sub, body, button, art }) {
     return show(close => h('div', { class: 'card' },
       head(kind || 'start', sub || '', null),
       h('div', { class: 'card-body' },
+        art || null,
         title ? h('h2', { class: 'card-title' }, title) : null,
         body,
         h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, button || 'OK')))));
@@ -293,6 +294,20 @@
     });
   }
 
+  /** Pinnwand mit Polaroids der erreichten Meilensteine. */
+  function album(p) {
+    const S = FA.ui.scenes, list = (p.album || []).filter(a => S.CAPTIONS[a.szene]);
+    if (!list.length) return null;
+    const tilt = [-3, 2.5, -1.5, 3, -2];
+    return h('section', { class: 'album', 'aria-label': 'Dein Werdegang in Bildern' },
+      h('p', { class: 'field-label' }, '📸 Dein Werdegang'),
+      h('ul', { class: 'polaroids' }, list.map((a, i) => h('li', { class: 'polaroid', style: { '--tilt': tilt[i % tilt.length] + 'deg', '--delay': (0.35 + i * 0.45) + 's' } },
+        h('span', { class: 'pin', 'aria-hidden': 'true' }),
+        h('div', { class: 'photo' }, S.canvas(a.szene, { still: true })),
+        h('p', { class: 'caption' }, S.CAPTIONS[a.szene]),
+        h('p', { class: 'meta' }, 'Runde ' + a.round + (a.attempts > 1 ? ' · ' + a.attempts + '. Versuch' : ''))))));
+  }
+
   function end(p, score, rounds, award) {
     const quote = p.answered ? Math.round(100 * p.correct / p.answered) : 0;
     const row = (k, v) => h('tr', null, h('th', null, k), h('td', null, v));
@@ -302,6 +317,7 @@
       h('div', { class: 'card-body' },
         h('h2', { class: 'card-title' }, 'Feierabend, ' + p.name + '!'),
         h('p', { class: 'score-big' }, 'Wertung: ', h('strong', null, score(p))),
+        album(p),
         h('table', { class: 'result' }, h('tbody', null,
           row('Kompetenz', p.k), row('Risiko', p.r), row('Abgeschlossene Projekte', p.projects.length),
           row('Fragen richtig', p.correct + ' von ' + p.answered + ' (' + quote + ' %)'), row('Runden', rounds))),
