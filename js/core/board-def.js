@@ -123,8 +123,9 @@
   lane('F', 'g1', 'g2', [[790, 800], [900, 700], [820, 620], [620, 640], [430, 610], [250, 640]], 'wt.ez$wptezw.t$z', 'festanstellung');
   lane('X', 'g2', 'gx', [[150, 470], [300, 385], [470, 345]], 'tpwze$tw', 'experte');
   lane('L', 'g2', 'gl', [[250, 540], [420, 500], [570, 480]], 'tzwpe$zt', 'fuehrung');
-  nodes.gx.next = ['q'];
-  nodes.gl.next = ['q'];
+  // Nach Meilenstein 3 je ein Feld, dann münden beide Wege im Zahltag-Feld vor der Weiterbildung
+  lane('XQ', 'gx', 'q', [[690, 335], [728, 352]], 'w', 'experte');
+  lane('LQ', 'gl', 'q', [[706, 438], [718, 408]], 't', 'fuehrung');
   lane('W', 'q', 'w', [[790, 460], [890, 512], [1010, 520], [1090, 478]], 'tw.ez$pwtz', 'weiterbildung');
   lane('C', 'w', 'f3', [[1200, 420], [1300, 368]], 'we$tz', 'projekt');
   lane('P1', 'f3', 'm4', [[1480, 190], [1330, 105], [1080, 95], [820, 120]], 'zejw.tjp$zwejz', 'projekt');
