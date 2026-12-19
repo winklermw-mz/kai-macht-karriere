@@ -494,8 +494,17 @@ test('Spätfolge: Entscheidung wird geplant und später ausgelöst', () => {
 test('Kollegen-Netzwerk: kennenlernen und einmal je Lebensphase fragen', () => {
   const s = E.createGame({ names: ['A'], seed: 9 }); const p = s.players[0];
   p.phase = 'festanstellung';
-  assert.deepEqual(E.noteTopics(p, ['datenschutz']), []);
-  assert.deepEqual(E.noteTopics(p, ['datenschutz', 'personal']), ['dana']);
+  assert.deepEqual(E.noteTopics(p, ['datenschutz']), [], 'Dana nur in ihrem Abschnitt (Fachlaufbahn/Teamleitung)');
+  p.phase = 'ausbildung';
+  assert.deepEqual(E.noteTopics(p, ['sicherheit']), ['ivo'], 'passendes Thema im eigenen Abschnitt');
+  p.phase = 'weiterbildung';
+  assert.deepEqual(E.noteTopics(p, ['llm']), [], 'Mike braucht zwei passende Antworten');
+  assert.deepEqual(E.noteTopics(p, ['rag']), ['mike']);
+  p.phase = 'festanstellung';
+  assert.deepEqual(E.noteTopics(p, ['energie']), ['kemal'], 'fremdes Thema zählt halb (zusammen mit der Datenschutz-Antwort oben)');
+  p.phase = 'fuehrung';
+  assert.deepEqual(E.noteTopics(p, ['energie']), ['dana'], 'kurzer Abschnitt: eine gute Antwort genügt');
+  p.phase = 'festanstellung';
   const card = { tags: ['datenschutz'], optionen: ['a', 'b', 'c', 'd'], korrekt: 2 };
   assert.deepEqual(E.contactsFor(p, card), ['dana']);
   const hide = E.useContact(s, p, 'dana', card, [0]);
@@ -503,7 +512,32 @@ test('Kollegen-Netzwerk: kennenlernen und einmal je Lebensphase fragen', () => {
   assert.deepEqual(E.contactsFor(p, card), [], 'in derselben Phase verbraucht');
   p.phase = 'experte';
   assert.deepEqual(E.contactsFor(p, card), ['dana'], 'in der nächsten Phase wieder da');
-  assert.deepEqual(E.contactsFor(p, { tags: ['llm'] }), []);
+  assert.deepEqual(E.contactsFor(p, { tags: ['beschaffung'] }), ['ivo']);
+  assert.deepEqual(E.contactsFor(p, { tags: ['wetter'] }), []);
+});
+
+test('Kollegen-Netzwerk: jede Person hat einen eigenen Abschnitt und Platz auf der Karte', () => {
+  const seen = new Set();
+  Object.entries(FA.KONTAKTE).forEach(([id, k]) => {
+    assert.ok(k.bereich && k.bereich.length && k.treff, id);
+    k.bereich.forEach(ph => { assert.ok(B.PHASES[ph], id + ': ' + ph); assert.ok(!seen.has(ph), 'Abschnitt doppelt: ' + ph); seen.add(ph); });
+    assert.ok(B.lanes[k.ort.lane] && B.nodes[B.lanes[k.ort.lane][0]].phase && k.bereich.includes(B.nodes[B.lanes[k.ort.lane][0]].phase), id + ': Ort liegt im Abschnitt');
+  });
+});
+
+test('Ruhestand: fünf Enden je nach Weg', () => {
+  const s = E.createGame({ names: ['A'], seed: 3 }); const p = s.players[0];
+  p.album = [{ szene: 'm4', attempts: 1 }]; p.gateFails = 0; p.contacts = ['ivo', 'kemal']; p.k = 10; p.r = 0;
+  p.tracks = { start: 'studium', karriere: 'experte', projekt: 'infra' };
+  assert.equal(E.ending(p), 'dozent');
+  p.tracks = { start: 'ausbildung', karriere: 'fuehrung', projekt: 'digital' };
+  assert.equal(E.ending(p), 'zeitzeuge');
+  p.gateFails = 1;
+  assert.equal(E.ending(p), 'garten');
+  p.k = 60; assert.equal(E.ending(p), 'reise');
+  p.tracks.karriere = 'experte'; p.contacts = Object.keys(FA.KONTAKTE);
+  assert.equal(E.ending(p), 'botschafter');
+  assert.deepEqual(Object.keys(E.ENDINGS).sort(), ['botschafter', 'dozent', 'garten', 'reise', 'zeitzeuge']);
 });
 
 test('Party: zu zweit auf demselben Feld, nicht am Start', () => {

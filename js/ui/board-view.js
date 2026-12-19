@@ -61,7 +61,7 @@
     W.drawStatic(cs.getContext('2d'));
     const dctx = cd.getContext('2d');
 
-    let tokens = [], curNode = null, focusNode = null, progress = 0;
+    let tokens = [], curNode = null, focusNode = null, progress = 0, known = [];
     const fx = [];
 
     function apply(animate) {
@@ -140,7 +140,7 @@
       const t = Math.max(0, now - t0) / 1000;
       tokens.forEach(tk => { tk.hop = (now - tk.since) / 220; });
       while (fx.length && now - fx[0].t0 > 2600) fx.shift();
-      W.drawDynamic(dctx, reducedMotion() ? 0 : t, tokens, curNode, { fx: fx.map(f => ({ node: f.node, age: (now - f.t0) / 1000 })), progress });
+      W.drawDynamic(dctx, reducedMotion() ? 0 : t, tokens, curNode, { fx: fx.map(f => ({ node: f.node, age: (now - f.t0) / 1000 })), progress, contacts: known });
     }
     function loop(now) {
       if (now - last > 80 || tokens.some(tk => tk.hop < 1) || fx.length) { last = now; draw(now); }
@@ -169,6 +169,7 @@
       const vn = B.nodes[cur.finished ? 'ziel' : (visual[cur.id] || cur.node)];
       if (W.setEra(cur.finished ? 'ruhestand' : (vn && vn.phase) || cur.phase, progress)) { W.drawStatic(cs.getContext('2d')); wrap.dataset.season = W.season(); }
       wrap.style.setProperty('--sky-a', W.skyColors(progress)[0]); wrap.style.setProperty('--sky-b', W.skyColors(progress)[1]);
+      known = (cur.contacts || []).slice();
       focusNode = curNode;
       if (changedTurn) cam.follow = true;
       if (cam.inited && cam.follow) focus(true);
@@ -249,7 +250,7 @@
         h('ul', { class: 'contacts' }, Object.keys(KT).map(id => {
           const known = (p.contacts || []).includes(id), used = known && ((p.contactUsed || {})[id] || []).includes(p.phase), k = KT[id];
           return h('li', { class: 'contact' + (known ? '' : ' unknown') + (used ? ' used' : ''),
-            title: known ? k.name + ' · ' + k.rolle + (used ? ' – in dieser Lebensphase schon gefragt' : ' – hilft bei passenden Fragen') : 'Noch unbekannt: gute Antworten zu passenden Themen bringen neue Kontakte.' },
+            title: known ? k.name + ' · ' + k.rolle + (used ? ' – in dieser Lebensphase schon gefragt' : ' – hilft bei passenden Fragen') : 'Noch unbekannt – ' + k.rolle + ', zu treffen in: ' + k.treff + '. Auf der Karte steht die Person mit „?“-Sprechblase.' },
             FA.ui.scenes.portrait(id, known), h('small', null, known ? k.name : '?'));
         }))));
       const prof = E.profile(p);

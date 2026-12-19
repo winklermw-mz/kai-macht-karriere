@@ -309,7 +309,7 @@
     let dk = Math.round((ticked / card.checkliste.length) * 2);
     if (ticked > 0 && has(p, 'ausbildung')) dk += 1;
     apply(p, { k: dk });
-    return { dk, dr: 0 };
+    return { dk, dr: 0, kontakte: ticked * 2 >= card.checkliste.length ? noteTopics(p, card.tags) : [] };
   }
 
   /** Lebensereignis. Bei Karten mit `wahl` bestimmt choice die gewählte Variante. */
@@ -357,20 +357,24 @@
   }
 
   /* ---------- Kollegen-Netzwerk ---------- */
-  const KONTAKT_SCHWELLE = 2;   // so viele gute Antworten zu Themen einer Person, dann lernt man sie kennen
+  const KONTAKT_SCHWELLE = 1;   // so viele gute Antworten zu Themen einer Person (in ihrem Abschnitt), dann lernt man sie kennen
   const KT = () => FA.KONTAKTE || {};
   function meet(p, id) {
     if (!KT()[id] || p.contacts.includes(id)) return false;
     p.contacts.push(id);
     return true;
   }
-  /** Zählt gute Antworten je Kontakt; liefert neu kennengelernte Kontakte. */
+  /** Zählt gute Antworten im Abschnitt einer Person: passendes Thema zählt voll, jedes andere halb.
+      Liefert neu kennengelernte Kontakte. */
   function noteTopics(p, tags) {
     const met = [];
     Object.entries(KT()).forEach(([id, k]) => {
-      if (p.contacts.includes(id) || !(tags || []).some(t => k.tags.includes(t))) return;
-      p.contactHits[id] = (p.contactHits[id] || 0) + 1;
-      if (p.contactHits[id] >= KONTAKT_SCHWELLE && meet(p, id)) met.push(id);
+      if (p.contacts.includes(id)) return;
+      if (k.bereich && !k.bereich.includes(p.phase)) return;   // nur im eigenen Abschnitt des Spielplans
+      const passt = (tags || []).some(t => k.tags.includes(t));
+      if (!passt && !k.bereich) return;
+      p.contactHits[id] = (p.contactHits[id] || 0) + (passt ? 1 : 0.5);
+      if (p.contactHits[id] >= (k.schwelle || KONTAKT_SCHWELLE) && meet(p, id)) met.push(id);
     });
     return met;
   }
@@ -410,17 +414,21 @@
   /* ---------- Ruhestand: verschiedene Enden ---------- */
   const ENDINGS = {
     botschafter: { titel: 'KI-Botschafter im Unruhestand', icon: '🎤', text: 'Mit Fachwissen und einem großen Netzwerk bleibst du gefragt: Du hältst Vorträge, berätst Stadtwerke und Start-ups und erklärst auf Konferenzen, wie KI in der Energiewirtschaft verantwortungsvoll gelingt.' },
-    mentor:      { titel: 'Mentor im Ehrenamt', icon: '🧑‍🏫', text: 'Dein Wissen hast du vorbildlich übergeben. Als ehrenamtlicher KI-Pate begleitest du jetzt Azubis und Schulklassen und zeigst, wie man KI klug und kritisch nutzt.' },
+    dozent:      { titel: 'Gastdozent an der Hochschule', icon: '🎓', text: 'Dein Wissen hast du vorbildlich übergeben, und das hat sich herumgesprochen. Mit einem Lehrauftrag zu KI in der Energiewirtschaft zeigst du Studierenden, was in keinem Lehrbuch steht: wie KI im echten Kraftwerksalltag funktioniert und wo ihre Grenzen liegen.' },
+    zeitzeuge:   { titel: 'Zeitzeuge und Kraftwerksführer', icon: '🦺', text: 'Niemand kennt die Ingelheimer Aue so gut wie du. Als Zeitzeuge führst du Schulklassen und Besuchergruppen über das Gelände, erzählst vom alten Kraftwerk und zeigst, wie Energiewende und KI heute zusammenspielen.' },
     reise:       { titel: 'Unterwegs im Wohnmobil', icon: '🚐', text: 'Die Karriere war ein voller Erfolg. Jetzt geht es im Wohnmobil die Küsten Europas entlang, mit gelegentlichen Postkarten ans alte Team.' },
     garten:      { titel: 'Feierabend im Schrebergarten', icon: '🌻', text: 'Tomaten, Sonnenblumen und eine Bank mit Blick auf den Rhein: Im Schrebergarten genießt du den verdienten Ruhestand.' }
   };
-  const REISE_SCORE = 33;
+  const REISE_SCORE = 30, BOTSCHAFTER_SCORE = 34;
   /** Bestimmt das Ende aus Laufbahn, Netzwerk, Meilenstein M4 und Wertung. */
   function ending(p) {
     const net = (p.contacts || []).length;
-    if ((has(p, 'digital') || has(p, 'experte')) && net >= 4 && ['mike', 'kemal'].every(c => (p.contacts || []).includes(c))) return 'botschafter';
     const m4 = (p.album || []).find(a => a.szene === 'm4');
-    if (m4 && m4.attempts === 1 && (p.gateFails || 0) === 0 && net >= 3) return 'mentor';
+    const vorbildlich = m4 && m4.attempts === 1 && (p.gateFails || 0) === 0;
+    if ((has(p, 'digital') || has(p, 'experte')) && net >= 4 && score(p) >= BOTSCHAFTER_SCORE) return 'botschafter';
+    // Vorbildliche Wissensübergabe: ein eher theoretischer Weg (mind. zwei von Studium, Fachlaufbahn, Digital & Wärme)
+    // führt an die Hochschule, ein praktischer Weg auf Führungen über die Ingelheimer Aue
+    if (vorbildlich && net >= 2) return ['studium', 'experte', 'digital'].filter(t => has(p, t)).length >= 2 ? 'dozent' : 'zeitzeuge';
     if (score(p) >= REISE_SCORE) return 'reise';
     return 'garten';
   }

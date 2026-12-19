@@ -129,6 +129,7 @@
       case 'praxis': {
         const r = await M.practice({ card: enc.card, sub: p.name + ' · ' + B.PHASES[p.phase].label, evaluate: n => E.evaluatePractice(state, p, enc.card, n) });
         ui.log(p.name + ': Praxis „' + enc.card.titel + '" (' + (fmt(r) || '±0') + ')');
+        await meetContacts(p, r.kontakte);
         break;
       }
       case 'projekt': {
@@ -178,7 +179,7 @@
       const late = state.players.length > 1 && !fin.bonus, firstP = state.players.find(q => q.finishOrder === 1);
       await M.info({ kind: 'ziel', sub: p.name, title: 'Feierabend! 🏡',
         art: FA.ui.scenes.canvas('end-' + fin.ending),
-        body: text((late ? firstP.name + ' war schneller im Ziel – für dich gibt es leider keinen Zielbonus mehr.' : 'Zielbonus: +' + fin.bonus + ' Kompetenz' + (state.players.length > 1 ? ' – du bist zuerst angekommen!' : '.')) + (fin.portfolio ? ' Portfolio komplett: +' + fin.portfolio + ' Kompetenz!' : '') + ' Dein Weg führt dich ' + ({ garten: 'in den Schrebergarten', mentor: 'ins Ehrenamt als KI-Pate', reise: 'auf große Reise', botschafter: 'als KI-Botschafter auf die Bühne' })[fin.ending] + '.'), button: 'Weiter' });
+        body: text((late ? firstP.name + ' war schneller im Ziel – für dich gibt es leider keinen Zielbonus mehr.' : 'Zielbonus: +' + fin.bonus + ' Kompetenz' + (state.players.length > 1 ? ' – du bist zuerst angekommen!' : '.')) + (fin.portfolio ? ' Portfolio komplett: +' + fin.portfolio + ' Kompetenz!' : '') + ' Dein Weg führt dich ' + ({ garten: 'in den Schrebergarten', dozent: 'als Gastdozent an die Hochschule', zeitzeuge: 'als Zeitzeuge auf Führungen über die Aue', reise: 'auf große Reise', botschafter: 'als KI-Botschafter auf die Bühne' })[fin.ending] + '.'), button: 'Weiter' });
       await partyCheck(p);
       return;
     }

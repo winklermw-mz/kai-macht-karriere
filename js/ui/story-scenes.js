@@ -32,23 +32,80 @@
     mug(P, 132, 62);
   }, 'Ruhestand im Schrebergarten: Laube mit KMW-Wimpel, Tomatenbeet, Sonnenblumen und ein Nickerchen in der Hängematte.');
 
-  S.register('end-mentor', (ctx, P, t) => {
-    room(P, '#3d5566', { window: [154, 10], t, lamps: [60, 130] });
-    sign(P, 82, 8, 'KI-PATEN');
-    logoPlate(P, 26, 22, 2);
-    // Tafel mit „Prompt“
-    P.rect(56, 22, 60, 30, OUT); P.rect(57, 23, 58, 28, '#2f4f3f'); dither(P, 57, 23, 58, 2, '#3a5c4a');
-    P.text(60, 26, 'GUTER PROMPT:', '#e8eef2'); P.text(60, 34, '1 ROLLE', '#f4d35e'); P.text(60, 40, '2 KONTEXT', '#f4d35e'); P.text(60, 46 - 0, '3 PRÜFEN!', KMW_RED);
-    shadow(P, 40);
-    fig(ctx, 40, FEET, A(SENIOR, { body: '#4f7cac', badge: true, arms: { r: 'point' } }));
-    // Azubis an Tischen mit Laptops
-    [[110, '#7a4a28', '#27ae60'], [140, '#1e1410', '#8e44ad'], [170, '#c0703a', KMW_RED]].forEach(([x, hair, body], i) => {
-      kid(P, x, FEET - 6, { body, pants: '#2b3140', hair, pigtails: i === 2, up: i === 1 && blink(t, 1.5) });
-      P.rect(x - 12, 62, 24, 3, OUT); P.rect(x - 11, 62, 22, 2, '#8d5a3b'); P.rect(x - 10, 65, 2, 7, '#6d4430'); P.rect(x + 8, 65, 2, 7, '#6d4430');
-      P.rect(x - 5, 56, 10, 6, OUT); P.rect(x - 4, 57, 8, 4, '#4cc9f0');
+  /** Studentin/Student von hinten: Kopf, Schultern, Laptopdeckel. */
+  function student(P, x, y, s, hair, body, o) {
+    o = o || {};
+    const r = s;
+    P.rect(x - 3 * r - 1, y - 1, 6 * r + 2, 5 * r + 2, OUT); P.rect(x - 3 * r, y, 6 * r, 5 * r, body); P.rect(x - 3 * r, y, 1, 5 * r, lite(body)); P.rect(x + 3 * r - 1, y, 1, 5 * r, dark(body));
+    if (o.up) { P.rect(x + 3 * r - 1, y - 9 * r, 2 * r + 2, 9 * r + 1, OUT); P.rect(x + 3 * r, y - 8 * r, 2 * r, 8 * r, body); P.rect(x + 3 * r, y - 9 * r, 2 * r, r + 1, '#f0b38f'); }
+    P.disc(x, y - 2 * r, 2 * r + 1, OUT); P.disc(x, y - 2 * r, 2 * r, hair); P.rect(x - r, y - 4 * r, r, r, lite(hair));
+    if (o.long) { P.rect(x - 2 * r, y - 2 * r, 4 * r, 3 * r, hair); }
+    if (o.lid) { P.rect(x - 2 * r - 6, y - r - 2, 2 * r + 2, 3 * r, OUT); P.rect(x - 2 * r - 5, y - r - 1, 2 * r, 3 * r - 2, '#b8c0c8'); P.px(x - r - 4, y, '#e8eef2'); }
+  }
+  S.register('end-dozent', (ctx, P, t) => {
+    room(P, '#5f4a3a', { lamps: [96, 172], outlet: 186, floor: '#6d5a4a' });
+    for (let x = 0; x < W; x += 6) P.rect(x, 50, 1, FLOOR - 54, '#54402f');             // Holzvertäfelung
+    P.rect(0, 49, W, 1, '#7a604a');
+    sign(P, 172, 10, 'HÖRSAAL 1');
+    // Leinwand mit Vortragsfolie: kleines neuronales Netz für die Lastprognose
+    const sx = 60, sy = 6, sw = 84, sh = 42;
+    P.rect(sx - 2, sy - 2, sw + 4, 2, '#2b2b2b'); P.rect(sx - 1, sy, sw + 2, sh + 1, OUT); P.rect(sx, sy, sw, sh, '#f7f9fb'); P.rect(sx, sy, sw, 1, '#ffffff');
+    P.rect(sx, sy + sh - 3, sw, 3, KMW_RED); logo(P, sx + sw - 15, sy + 2);
+    P.text(sx + 3, sy + 3, 'KI IM KRAFTWERK', '#2b3140');
+    const L = [[sx + 12, [14, 21, 28]], [sx + 30, [12, 18, 24, 30]], [sx + 48, [17, 25]]].map(([x, ys]) => ys.map(y => [x, sy + y]));
+    for (let i = 0; i < 2; i++) L[i].forEach(a => L[i + 1].forEach(b => P.line(a[0], a[1], b[0], b[1], '#c3cdd6')));
+    L.forEach((col, i) => col.forEach(([x, y], j) => { P.disc(x, y, 2, OUT); P.disc(x, y, 1, ['#4cc9f0', '#f4d35e', '#95e06c'][i]); }));
+    // Lastkurve rechts daneben
+    for (let x = 0; x < 22; x++) { const y = sy + 26 - Math.round(Math.sin(x / 3.5) * 5 + x / 5); P.px(sx + 58 + x, y, '#2e6fb5'); if (x > 15) P.px(sx + 58 + x, y + 1, KMW_RED); }
+    P.rect(sx + 58, sy + 32, 22, 1, '#9aa3ad'); P.rect(sx + 58, sy + 14, 1, 19, '#9aa3ad');
+    const ld = L[2][Math.floor(t * 0.8) % 2];                                               // Laserpointer
+    if (blink(t, 3)) { P.px(ld[0] + 3, ld[1], '#ff3b30'); P.px(ld[0] + 4, ld[1], 'rgba(255,59,48,.5)'); }
+    // Rednerpult mit KMW-Plakette und Laptop
+    P.rect(6, 50, 26, 3, OUT); P.rect(7, 50, 24, 2, '#a0724e');
+    P.poly([[8, 53], [30, 53], [28, FLOOR + 6], [10, FLOOR + 6]], OUT); P.poly([[9, 53], [29, 53], [27, FLOOR + 5], [11, FLOOR + 5]], '#8d5a3b'); P.rect(9, 53, 2, 22, '#a0724e');
+    logoPlate(P, 19, 58, 1);
+    P.rect(13, 45, 12, 5, OUT); P.rect(14, 46, 10, 3, '#4cc9f0'); P.rect(12, 49, 14, 1, '#9aa3ad');
+    mug(P, 27, 44);
+    shadow(P, 44);
+    fig(ctx, 44, FEET, A(SENIOR, { top: 'suit', body: '#4a3f5e', pants: '#2b2b3a', glasses: true, arms: { r: 'point' } }));
+    // Studierende von hinten in zwei Reihen
+    P.rect(70, 62, W - 70, 2, OUT); P.rect(70, 62, W - 70, 1, '#a0724e');
+    [[84, '#2b1d14', '#27ae60'], [106, '#c9a36a', '#8e44ad', { long: true }], [128, '#7a4a28', '#2e6fb5', { up: blink(t, 0.7) }], [150, '#1e1410', '#e67e22'], [172, '#a0522d', '#16a085', { long: true }], [192, '#3a2418', '#c0392b']]
+      .forEach(([x, hair, body, o]) => student(P, x, 58, 2, hair, body, Object.assign({ lid: true }, o || {})));
+    [[96, '#5a3a22', '#34495e'], [130, '#d9b380', MW_GREY, { long: true }], [164, '#2b1d14', '#b03a2e']].forEach(([x, hair, body, o]) => student(P, x, 74, 3, hair, body, o));
+  }, 'Als Gastdozent erklärt der Ruheständler im Hörsaal an einem kleinen neuronalen Netz, wie KI die Last im Kraftwerk vorhersagt; eine Studentin meldet sich.');
+
+  S.register('end-zeitzeuge', (ctx, P, t) => {
+    outdoor(P, null, '#6fbf4f', { t, hills: false, turbines: [[190, 26]] });
+    sun(P, 176, 12); cloud(P, 110, 12, 26);
+    // Kraftwerk der KMW frontal: Maschinenhaus, Schornstein, Logo
+    P.rect(46, 2, 8, 60, OUT); P.rect(47, 3, 6, 59, '#d6dbe0'); P.rect(51, 3, 2, 59, '#b5bcc4');
+    [6, 14].forEach(y => P.rect(47, y, 6, 3, KMW_RED));
+    for (let k = 0; k < 3; k++) { const ph = (t * 0.25 + k / 3) % 1; P.disc(50 + Math.round(ph * 8), 1 - Math.round(ph * 4), 2 + Math.round(ph * 2), 'rgba(255,255,255,.7)'); }
+    P.rect(2, 24, 62, FLOOR - 26, OUT); P.rect(3, 25, 60, FLOOR - 28, '#c9ced6'); P.rect(3, 25, 60, 2, '#e3e7eb'); P.rect(60, 27, 3, FLOOR - 30, '#aab2bb');
+    for (let x = 7; x < 58; x += 8) { P.rect(x, 36, 5, 14, '#5d7a96'); P.rect(x, 36, 5, 1, '#8fb3d1'); P.px(x + 1, 38, '#cfe6f7'); }
+    logoPlate(P, 32, 27, 1);
+    P.rect(24, 54, 14, 14, OUT); P.rect(25, 55, 12, 13, '#5d6370'); for (let y = 57; y < 67; y += 2) P.rect(25, y, 12, 1, '#4b5059');   // Rolltor
+    P.rect(66, 44, 12, 22, OUT); P.rect(67, 45, 10, 21, '#9aa3ad'); P.rect(67, 45, 10, 2, '#c3cbd3');      // Trafo
+    for (let x = 68; x < 77; x += 2) P.rect(x, 47, 1, 17, '#7e8892');
+    // Infotafel: damals und heute
+    P.rect(84, 50, 2, FLOOR - 46, '#6b4a2b'); P.rect(110, 50, 2, FLOOR - 46, '#6b4a2b');
+    P.rect(81, 32, 34, 20, OUT); P.rect(82, 33, 32, 18, '#8a6136'); P.rect(83, 34, 30, 16, '#fbf3ec');
+    photo(P, 85, 37, 11, 11, 'old'); photo(P, 100, 37, 11, 11);
+    P.rect(97, 42, 2, 1, KMW_RED); P.px(98, 41, KMW_RED); P.px(98, 43, KMW_RED);
+    // Kraftwerksführer: alter Hase mit Helm, Warnweste und KMW-Fähnchen
+    shadow(P, 128);
+    fig(ctx, 128, FEET, A(MEISTER, { beardColor: '#e6e6e6', arms: { r: 'point', l: 'up' } }), true);
+    const fy = 30 + (blink(t, 1.2) ? 0 : 1);
+    P.rect(137, fy - 12, 1, 14, '#5a3d1e'); P.poly([[138, fy - 12], [148, fy - 9], [138, fy - 6]], KMW_RED); P.px(139, fy - 10, '#ffffff');
+    // Schulklasse mit Besucherhelmen
+    [[150, '#7a4a28', '#27ae60'], [162, '#1e1410', '#8e44ad', 1], [174, '#c0703a', '#2e6fb5'], [186, '#3a2418', KMW_RED, 1], [196, '#d9b380', '#f39c12']].forEach(([x, hair, body, pig], i) => {
+      const y = FEET - (i % 2 ? 1 : 3);
+      kid(P, x, y, { body, pants: '#2b3140', hair, pigtails: !!pig, up: i === 1 && blink(t, 0.8) });
+      P.rect(x - 5, y - 31, 10, 3, OUT); P.rect(x - 4, y - 31, 8, 2, '#f4d35e'); P.rect(x - 6, y - 28, 12, 1, '#c9a83a'); P.px(x - 2, y - 31, '#fff3b0');
     });
-    if (blink(t)) P.text(137, 28, '?', '#f1c40f');
-  }, 'Als ehrenamtlicher KI-Pate erklärt der Ruheständler Azubis an der Tafel, wie ein guter Prompt aussieht.');
+    if (blink(t)) { P.text(158, 40, '?', '#ffffff'); }
+  }, 'Als Zeitzeuge führt der Ruheständler mit Helm und KMW-Fähnchen eine Schulklasse über die Ingelheimer Aue und zeigt auf der Infotafel, wie das Kraftwerk früher aussah.');
 
   S.register('end-reise', (ctx, P, t) => {
     outdoor(P, ['#ff9a5a', '#ffb06a', '#ffc47e', '#ffd696', '#ffe6b2'], '#d9c48a', { t, hills: false });
@@ -327,5 +384,5 @@
     partyPeople(ctx, P, t, d, '#a93226');
   }, 'Weihnachtsfeier mit Lichterbaum, Geschenken und Glühwein, draußen schneit es.');
 
-  Object.assign(S.CAPTIONS, { 'end-garten': 'Ruhestand im Garten', 'end-mentor': 'KI-Pate im Ehrenamt', 'end-reise': 'Im Wohnmobil unterwegs', 'end-botschafter': 'KI-Botschafter' });
+  Object.assign(S.CAPTIONS, { 'end-garten': 'Ruhestand im Garten', 'end-dozent': 'Gastdozent an der Hochschule', 'end-zeitzeuge': 'Zeitzeuge auf der Aue', 'end-reise': 'Im Wohnmobil unterwegs', 'end-botschafter': 'KI-Botschafter' });
 })(globalThis);

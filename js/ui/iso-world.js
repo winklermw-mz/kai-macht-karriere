@@ -85,7 +85,7 @@
   const terrain = (x, y) => { const i = Math.floor(x / G), j = Math.floor(y / G); return i >= 0 && j >= 0 && i < NX && j < NY ? TER[j][i] : 'out'; };
 
   /* ---------- Sammellisten für Animation, Tooltips, Beschriftung ---------- */
-  let HOT, STACKS, TURBINES, WATER, LABELS, OCC, SHIP_PATH, BADGES = [], COWS = [], HIKERS = [];
+  let HOT, STACKS, TURBINES, WATER, LABELS, OCC, SHIP_PATH, BADGES = [], COWS = [], HIKERS = [], KONTAKT_POS = [];
 
   /* ---------- Boden ---------- */
   function ground(P) {
@@ -584,11 +584,27 @@
     });
   }
 
-  /* ---------- Statisten: Windräder am oberen Rand, Kuhweiden, Wanderwege ---------- */
+  /* ---------- Statisten: Kollegen-Netzwerk, Windräder am oberen Rand, Kuhweiden, Wanderwege ---------- */
   function extras(P, add) {
     const nodeS = B.list.map(n => proj(n.x, n.y));
     const freeAt = (x, y, r) => terrain(x, y) === 'grass' && !nearRoad(x, y, r) && !OCC.some(o => x > o[0] - 10 && x < o[2] + 10 && y > o[1] - 10 && y < o[3] + 10)
       && !nodeS.some(([nx, ny]) => { const [sx, sy] = proj(x, y); return Math.abs(nx - sx) < 18 && sy - ny > -8 && sy - ny < 40; });
+    // Kollegen-Netzwerk: jede Person steht neben dem Weg in ihrem Abschnitt
+    Object.entries(FA.KONTAKTE || {}).forEach(([id, k]) => {
+      const ids = k.ort && B.lanes[k.ort.lane];
+      if (!ids) return;
+      const n = B.nodes[ids[Math.floor((ids.length - 1) * k.ort.fr)]];
+      let best = null;
+      for (let r = 18; r <= 120 && !best; r += 6) for (let a = 0; a < 16 && !best; a++) {
+        const x = n.x + Math.cos(a * Math.PI / 8) * r, y = n.y + Math.sin(a * Math.PI / 8) * r;
+        if (freeAt(x, y, 16) && !KONTAKT_POS.some(c => Math.hypot(c.x - x, c.y - y) < 40)) best = [x, y];
+      }
+      if (!best) return;
+      const [x, y] = best, [sx, sy] = proj(x, y);
+      OCC.push([x - 14, y - 14, x + 14, y + 14]);
+      KONTAKT_POS.push({ id, x, y });
+      HOT.push({ box: [sx - 8, sy - 26, sx + 8, sy + 2], title: k.icon + ' ' + k.name + ' – ' + k.rolle, text: 'Abschnitt: ' + k.treff + '. Gute Antworten hier, besonders zu ihren Themen, bringen dich mit ' + k.name + ' in Kontakt.' });
+    });
     // Windräder entlang der hinteren Kante (oben)
     let placed = 0;
     for (let x = 240; x <= 1480 && placed < 5; x += 20) {
@@ -695,7 +711,7 @@
 
   /* ---------- Statische Ebene ---------- */
   function drawStatic(ctx) {
-    HOT = []; STACKS = []; TURBINES = []; WATER = []; LABELS = []; OCC = []; BADGES = []; COWS = []; HIKERS = [];
+    HOT = []; STACKS = []; TURBINES = []; WATER = []; LABELS = []; OCC = []; BADGES = []; COWS = []; HIKERS = []; KONTAKT_POS = [];
     IDBUF = new Int32Array(CW * CH).fill(-1); OBJS = []; curObj = -1;
     const P = PX.create(markingCtx(ctx));
     ctx.clearRect(0, 0, CW, CH);
@@ -963,6 +979,7 @@
       P.diamondRing(sx, sy - 3, n.gate || n.key === 'start' || n.key === 'ziel' ? 32 : 28, (t * 2) % 1 < 0.55 ? '#ffffff' : '#ffd166');
     }
     life(P, t, PM, at);
+    contactFigures(P, PM, at, t, extra.contacts || []);
     seasonFx(P, t);
     tokens.forEach(tk => {
       const n = B.nodes[tk.node], [sx, sy] = proj(n.x, n.y), off = tk.count > 1 ? OFF[tk.idx % 4] : [0, 0];
@@ -974,6 +991,25 @@
     (extra.fx || []).forEach(f => { const n = B.nodes[f.node]; if (!n) return; const [sx, sy] = proj(n.x, n.y); fireworks(P, sx, sy - 10, f.age); });
     const tc = tint(extra.progress);
     if (tc) { ctx.fillStyle = tc; ctx.fillRect(0, 0, CW, CH); }
+  }
+
+  /** Personen aus dem Kollegen-Netzwerk: Figur in Hemdfarbe, darüber eine Sprechblase (? = noch unbekannt, Häkchen = kennengelernt). */
+  const BUBBLE = ['.oooooo.', 'owwwwwwo', 'owwwwwwo', 'owwwwwwo', 'owwwwwwo', '.oooooo.', '..oo....', '..o.....'];
+  const QMARK = ['.cc.', '...c', '..c.', '....', '..c.'], CHECK = ['....c', '...c.', 'c.c..', '.c...', '.....'];
+  function contactFigures(P, PM, at, t, known) {
+    KONTAKT_POS.forEach((c, i) => {
+      const k = FA.KONTAKTE[c.id], [px, py] = proj(c.x, c.y), isKnown = known.includes(c.id), wave = Math.floor(t * 1.5 + i) % 4 === 0;
+      at(c.x, c.y);
+      PM.ellipse(px, py, 3, 1, 'rgba(0,0,0,.3)');
+      PM.rect(px - 1, py - 3, 1, 3, '#2b3140'); PM.rect(px + 1, py - 3, 1, 3, '#2b3140');
+      PM.rect(px - 2, py - 7, 5, 4, k.shirt); PM.rect(px - 2, py - 7, 1, 4, PX.shade(k.shirt, 1.2));
+      PM.rect(px - 3, py - 7, 1, 3, k.shirt); PM.rect(px + 3, py - (wave ? 10 : 7), 1, 3, k.shirt); PM.px(px + 3, py - (wave ? 11 : 4), '#f2c9a0');
+      PM.rect(px - 1, py - 10, 3, 3, '#f2c9a0'); PM.rect(px - 1, py - 11, 3, 1, k.hair); if (k.long) PM.rect(px - 2, py - 10, 1, 3, k.hair);
+      if (k.glasses) PM.px(px, py - 9, '#2c3e50');
+      const by = py - 21 - (Math.floor(t * 2 + i) % 2);
+      P.sprite(px - 2, by, BUBBLE, { o: '#13202c', w: isKnown ? '#d6f5c9' : '#ffffff' });
+      P.sprite(px, by + 1, isKnown ? CHECK : QMARK, { c: isKnown ? '#2e8b3a' : '#c0392b' });
+    });
   }
 
   /** Blütenblätter im Frühling, Laub im Herbst, Schneefall im Winter. */
@@ -1004,5 +1040,5 @@
     return HOT.filter(o => x >= o.box[0] && x <= o.box[2] && y >= o.box[1] && y <= o.box[3]).sort((a, b) => area(a.box) - area(b.box))[0] || null;
   }
 
-  FA.iso = { CW, CH, proj, drawStatic, drawDynamic, hit, PROJECTS, COL, progressOf, skyColors, setEra, SEASON_OF, SEASON_LABEL, season: () => SEASON, build: () => BUILD, extras: () => ({ cows: COWS, hikers: HIKERS }) };
+  FA.iso = { CW, CH, proj, drawStatic, drawDynamic, hit, PROJECTS, COL, progressOf, skyColors, setEra, SEASON_OF, SEASON_LABEL, season: () => SEASON, build: () => BUILD, extras: () => ({ cows: COWS, hikers: HIKERS, kontakte: KONTAKT_POS }) };
 })(globalThis);
