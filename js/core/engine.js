@@ -131,6 +131,16 @@
     return n;
   }
 
+  /** Debug: Figur direkt auf ein Feld setzen („Beamen“). Lebensphase und Laufbahn-Profil folgen dem Zielfeld. */
+  function beam(state, p, id) {
+    const n = B.nodes[id];
+    if (!n) throw new Error('Unbekanntes Feld ' + id);
+    p.node = id; p.history = [];
+    if (n.phase) p.phase = n.phase;
+    updateTracks(p, id);
+    return n;
+  }
+
   /** Merkt sich, welchen Zweig jemand an einer Abzweigung gewählt hat. */
   function updateTracks(p, id) {
     p.tracks = p.tracks || {};
@@ -219,7 +229,8 @@
       case 'szenario':
       case 'praxis':
       case 'ereignis': {
-        const card = drawForPhase(state, n.key, null, ph);
+        const fixed = n.cardId && state.cards.find(c => c.id === n.cardId);   // festes Feld, z. B. der letzte Arbeitstag
+        const card = fixed || drawForPhase(state, n.key, null, ph);
         return card ? { kind: n.key, card } : { kind: 'none' };
       }
       case 'projekt': {
@@ -393,8 +404,13 @@
   /* ---------- Party: zwei Personen treffen sich auf einem Feld (nicht am Start) ---------- */
   const PARTY_BONUS = 1;
   /** Liefert die Person, die auf demselben Feld steht (oder null). */
+  /** Jahreszeit der Feier nach Lebensphase; jede der vier Feiern gibt es höchstens einmal pro Spiel. */
+  const PARTY_SEASON = { start: 'fruehling', ausbildung: 'fruehling', studium: 'fruehling', festanstellung: 'sommer', experte: 'sommer', fuehrung: 'sommer',
+    weiterbildung: 'herbst', projekt: 'herbst', geschaeftsleitung: 'herbst', ruhestand: 'winter' };
+  const partySeason = p => PARTY_SEASON[(nodeOf(p) && nodeOf(p).phase) || p.phase] || 'sommer';
   function partyPartner(state, p) {
     if (state.players.length < 2 || p.node === B.START) return null;
+    if ((state.partiesDone || []).includes(partySeason(p))) return null;
     return state.players.find(q => q !== p && q.node === p.node) || null;
   }
   /** Beide +1 Kompetenz; jede Seite stellt der anderen einen Kontakt vor, den sie noch nicht kennt. */
@@ -408,7 +424,9 @@
     };
     const toP = share(other, p), toOther = share(p, other);
     p.parties = (p.parties || 0) + 1; other.parties = (other.parties || 0) + 1;
-    return { dk: PARTY_BONUS, toP, toOther };
+    const season = partySeason(p);
+    state.partiesDone = (state.partiesDone || []).concat(season);
+    return { dk: PARTY_BONUS, toP, toOther, season };
   }
 
   /* ---------- Ruhestand: verschiedene Enden ---------- */
@@ -502,7 +520,7 @@
       score(b) - score(a) || (a.finishOrder || 99) - (b.finishOrder || 99));
   }
 
-  FA.engine = {
+  FA.engine = { beam,
     TRACKS, PORTFOLIO_BONUS, PERKS, ENDINGS, PARTY_BONUS, party, partyPartner, REISE_SCORE, KONTAKT_SCHWELLE, ending, scheduleFolgen, takeFolge, backSteps, noteTopics, contactsFor, useContact, buyPerk, canWish, useWish, jokersLeft, useJoker, setback, SETBACK_MAX, profile, branchProjects, PLAYER_COLORS, FINISH_BONUS, GATE_PASS_BONUS, GATE_QUESTIONS, GATE_MIN_CORRECT, SPIN_MAX,
     createGame, current, score, nodeOf, draw, drawForPhase, shuffledOrder, spin, options, stepTo, mustStop,
     moveSimple, finish, resolveField, gateEncounter, evaluateQuestion, evaluateScenario,

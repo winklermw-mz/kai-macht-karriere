@@ -58,6 +58,13 @@
         O('Unterschreiben, sie sieht professionell aus.', 0, 2, 'Überzeugende Form ersetzt keine belegte Grundlage.'),
         O('Quellen und Annahmen nachfordern und gemeinsam durchgehen.', 2, 0, 'Richtig: Verantwortung bleibt bei den Menschen, die entscheiden.'),
         O('Die Vorlage pauschal ablehnen, weil KI beteiligt war.', 1, 0, 'Du verschenkst Qualität und signalisierst, dass KI-Nutzung unerwünscht ist.')] },
+    { id: 'KS-020', typ: 'szenario', thema: 'allgemein', phase: 'ruhestand', dummy: false, tags: ['wissen', 'dokumente', 'regeln'], szene: 'thema-abschied',
+      titel: 'Der letzte Arbeitstag',
+      text: 'Morgen beginnt der Ruhestand. In Postfach, Laufwerken und deinem KI-Assistenten stecken Jahrzehnte an Wissen: Chatverläufe, eine eigene Prompt-Sammlung und ein kleiner Agent, der jeden Montag den Anlagenbericht vorbereitet. Was machst du damit?',
+      optionen: [
+        O('Ich kopiere alles auf einen privaten USB-Stick und in meinen privaten KI-Account. Falls später jemand anruft, bin ich vorbereitet.', 0, 2, 'Auch am letzten Tag gilt: Betriebsdaten dürfen das Unternehmen nicht verlassen. Das ist ein Datenschutz- und Sicherheitsverstoß.'),
+        O('Ich übergebe Prompt-Sammlung und Notizen dokumentiert an mein Team, kläre, wer den Agenten übernimmt, und lasse meine Zugänge von der IT sauber beenden.', 2, 0, 'Richtig: Wissen geordnet übergeben, Verantwortung für den Agenten klären, Zugänge ordnungsgemäß abschließen. So bleibt dein Wissen im Haus.'),
+        O('Ich lösche einfach alles. Was weg ist, kann keinen Schaden mehr anrichten.', 1, 1, 'Sicher ist das schon, aber das Wissen geht verloren, der Montagsbericht bleibt aus, und Aufbewahrungspflichten können verletzt werden.')] },
     { id: 'KS-008', typ: 'szenario', thema: 'allgemein', phase: 'geschaeftsleitung', dummy: true, tags: ['rag', 'wissen'],
       titel: 'Die Übergabe',
       text: 'Kurz vor deinem Ruhestand soll dein Wissen über eine Anlage in eine KI-Wissensdatenbank. Der Kollege schlägt vor, alle deine Mails einfach hineinzukippen.',

@@ -212,6 +212,32 @@
     bubble(P, 46, 52, phase(t, 6, 3) ? 'SYNERGIE!' : 'AGIL!', -1);
   }, 'In der Besprechung zeigt die Leitung die KI-Roadmap – Folie 1 von 87. Einer schläft, eine meldet sich, auf dem Tisch liegt eine Bingo-Karte für Buzzwords.');
 
+  /* 7 – Der letzte Arbeitstag: Umzugskarton, Abschiedskuchen, Übergabe an den Nachfolger */
+  S.register('thema-abschied', (ctx, P, t) => {
+    room(P, '#e6ded2', { lamps: [60, 150], floor: '#8d6e63' });
+    // Girlande „Danke!“ und Abschiedskarte
+    for (let x = 8; x < 192; x += 8) { P.line(x, 6 + (x % 16 ? 2 : 0), x + 8, 6 + ((x + 8) % 16 ? 2 : 0), '#9aa3ad'); P.poly([[x + 2, 7], [x + 6, 7], [x + 4, 11]], [KMW_RED, '#ffd166', '#4cc9f0', '#95e06c'][(x / 8) % 4]); }
+    P.rect(70, 14, 50, 14, OUT); P.rect(71, 15, 48, 12, '#ffffff'); P.text(78, 18, 'DANKE!', KMW_RED);
+    logo(P, 160, 16);
+    // Kalender: letzter Tag eingekreist
+    P.rect(14, 16, 22, 22, OUT); P.rect(15, 17, 20, 20, '#ffffff'); P.rect(15, 17, 20, 5, KMW_RED);
+    for (let k = 0; k < 12; k++) P.rect(17 + (k % 4) * 4, 24 + Math.floor(k / 4) * 4, 2, 2, '#c9ced6');
+    P.rect(28, 31, 5, 5, KMW_RED); P.rect(29, 32, 3, 3, '#ffffff');
+    // Schreibtisch: Kuchen mit Kerze, Laptop wird übergeben
+    desk(P, 58, 54, 82);
+    P.rect(64, 46, 18, 8, OUT); P.rect(65, 47, 16, 7, '#f4d9b0'); P.rect(65, 47, 16, 2, '#ffffff'); P.rect(68, 49, 2, 1, KMW_RED); P.rect(75, 49, 2, 1, KMW_RED);
+    P.rect(73, 41, 1, 5, '#ffffff'); if (blink(t, 4)) P.px(73, 40, '#ffb703'); else { P.px(73, 40, '#ff6b2c'); P.px(73, 39, '#ffd166'); }
+    // Umzugskarton mit Kaktus, Tasse und Foto
+    P.rect(150, 52, 30, 18, OUT); P.rect(151, 53, 28, 17, '#c9a06a'); P.rect(151, 53, 28, 3, '#b08550'); P.text(155, 60, 'PRIVAT', '#7a5232');
+    P.rect(156, 44, 6, 9, '#4f8f36'); P.px(155, 46, '#4f8f36'); P.px(162, 47, '#4f8f36'); P.rect(155, 52, 8, 2, '#b5543c');   // Kaktus
+    P.rect(166, 46, 9, 7, OUT); P.rect(167, 47, 7, 5, '#a9d8f0'); P.rect(167, 50, 7, 2, '#6fbf4f');                       // Foto vom Urlaub
+    // Übergabe: Ruheständler reicht dem Nachfolger den Ordner mit den Prompts
+    live(ctx, 104, FEET, A(MEISTER, { helmet: null, top: 'shirt', body: '#c0703a', arms: { r: 'give' }, happy: true }), false, t, 8);
+    P.rect(114, 40, 12, 9, OUT); P.rect(115, 41, 10, 7, '#2e6fb5'); P.rect(115, 43, 10, 2, '#ffffff');
+    live(ctx, 136, FEET, A(AZUBI, { helmet: null, arms: { r: 'give' }, wow: phase(t, 4, 1.5) }), true, t, 9);
+    bubble(P, 2, 41, phase(t, 6, 3) ? 'DER AGENT|BRAUCHT|KAFFEE.' : 'ALLES|DOKUMENTIERT.', 1);
+  }, 'Am letzten Arbeitstag übergibt der Ruheständler den Ordner mit seinen Prompts an seinen jungen Nachfolger; auf dem Tisch steht ein Abschiedskuchen, der Umzugskarton ist schon gepackt.');
+
   /** Ordnet eine Frage- oder Szenariokarte einem Motiv zu (erster passender Tag gewinnt). */
   const MAP = [
     ['thema-datenschutz', ['datenschutz', 'personal', 'recht']],
@@ -222,6 +248,7 @@
     ['thema-ki', ['llm', 'rag', 'grundlagen', 'wissen', 'dokumente', 'lernen', 'tools', 'entwicklung', 'architektur']]
   ];
   S.topicOf = card => {
+    if (card && card.szene && S.has(card.szene)) return card.szene;
     const tags = (card && card.tags) || [];
     for (const [key, list] of MAP) if (tags.some(g => list.includes(g))) return key;
     return card && card.thema === 'strategie' ? 'thema-besprechung' : 'thema-ki';

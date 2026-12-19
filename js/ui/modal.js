@@ -396,7 +396,7 @@
           h('li', null, 'Spätfolgen: Manche Entscheidungen in Szenarien und Lebensereignissen kommen einige Runden später zurück – im Guten wie im Schlechten.'),
           h('li', null, 'Kollegen-Netzwerk: Vier Personen stehen in ihrem Abschnitt auf der Karte – Ivo (Informationssicherheit) in Ausbildung und Studium, Kemal (Business-IT) in der Festanstellung, Dana (Datenschutz) in Fachlaufbahn und Teamleitung, Mike (KAI-Team) in der Weiterbildung. Gute Antworten dort, besonders zu ihren Themen, bringen dir den Kontakt. Jeder hilft danach einmal je Lebensphase bei passenden Fragen und blendet eine falsche Antwort aus.'),
           h('li', null, 'Dein Ruhestand hängt von deinem Weg ab: Schrebergarten, Wohnmobil-Reise, KI-Botschafter oder – bei vorbildlicher Wissensübergabe – Gastdozent an der Hochschule bzw. Zeitzeuge und Kraftwerksführer auf der Aue.'),
-          h('li', null, 'Zu zweit: Ihr spielt abwechselnd am selben Rechner. Nur wer zuerst im Ruhestand ankommt, bekommt den Zielbonus. Landet ihr auf demselben Feld (außer am Start), gibt es eine Party: beide +1 Kompetenz und ihr stellt euch gegenseitig einen Kontakt vor.'),
+          h('li', null, 'Zu zweit: Ihr spielt abwechselnd am selben Rechner. Nur wer zuerst im Ruhestand ankommt, bekommt den Zielbonus. Landet ihr auf demselben Feld (außer am Start), gibt es eine Feier passend zur Jahreszeit: beide +1 Kompetenz und ihr stellt euch gegenseitig einen Kontakt vor. Jede der vier Feiern gibt es nur einmal pro Spiel.'),
           h('li', null, 'Gewertet wird: Kompetenz minus Risiko.')),
         h('ul', { class: 'legend' }, legend),
         h('h3', { class: 'rules-sub' }, 'Kompetenz-Börse'),

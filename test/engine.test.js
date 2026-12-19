@@ -119,8 +119,15 @@ test('Meilenstein m3 gilt für beide Lanes (Fachlaufbahn und Teamleitung)', () =
   place(p, 'gl'); assert.equal(E.mustStop(s, p), false);
 });
 
-test('Meilenstein 4 steht direkt vor dem Ruhestand', () => {
-  assert.deepEqual(B.nodes.g4.next, ['ziel']);
+test('Nach Meilenstein 4 folgt das Szenario „Der letzte Arbeitstag“, dann der Ruhestand', () => {
+  assert.deepEqual(B.nodes.g4.next, ['RZ1']);
+  assert.deepEqual(B.nodes.RZ1.next, ['ziel']);
+  assert.equal(B.nodes.RZ1.key, 'szenario');
+  const s0 = newGame(); const p0 = s0.players[0];
+  place(p0, 'RZ1');
+  const enc = E.resolveField(s0, p0);
+  assert.equal(enc.kind, 'szenario'); assert.equal(enc.card.id, 'KS-020');
+  place(p0, 'RZ1'); assert.equal(E.resolveField(s0, p0).card.id, 'KS-020', 'auch beim zweiten Besuch dasselbe Szenario');
   assert.equal(B.nodes.g4.gate.id, 'm4');
   const s = newGame(); const p = s.players[0];
   place(p, 'R5');
@@ -552,6 +559,14 @@ test('Party: zu zweit auf demselben Feld, nicht am Start', () => {
   assert.equal(a.k, ka + 1); assert.equal(b.k, kb + 1);
   assert.equal(r.toP, 'mike'); assert.ok(['dana', 'ivo'].includes(r.toOther));
   assert.ok(a.contacts.includes('mike') && b.contacts.includes(r.toOther));
+  assert.equal(r.season, 'sommer');
+  assert.equal(E.partyPartner(s, a), null, 'Sommerfest nur einmal pro Spiel');
+  place(a, 'F5'); place(b, 'F5');
+  assert.equal(E.partyPartner(s, a), null, 'auch auf einem anderen Sommerfeld nicht');
+  place(a, 'W3'); place(b, 'W3');
+  assert.equal(E.partyPartner(s, a), b, 'Herbstfeier ist noch offen');
+  assert.equal(E.party(s, a, b).season, 'herbst');
+  assert.deepEqual(s.partiesDone, ['sommer', 'herbst']);
   const solo = E.createGame({ names: ['A'], seed: 4 }); place(solo.players[0], 'F1');
   assert.equal(E.partyPartner(solo, solo.players[0]), null, 'Einzelspiel ohne Party');
 });
@@ -573,4 +588,14 @@ test('Falsche Antwort: 1 bis 3 Felder zurück, nie hinter Abzweigung oder Meilen
 
 test('Content: Validator meldet keine Fehler', () => {
   assert.deepEqual(validate(FA.content, B).errors, []);
+});
+
+test('Debug: Beamen setzt Feld, Lebensphase und Laufbahn-Profil', () => {
+  const s = newGame(); const p = s.players[0];
+  const n = E.beam(s, p, 'L4');
+  assert.equal(p.node, 'L4'); assert.equal(n.phase, 'fuehrung'); assert.equal(p.phase, 'fuehrung');
+  assert.equal(p.tracks.karriere, 'fuehrung');
+  assert.deepEqual(p.history, []);
+  E.beam(s, p, 'P13'); assert.equal(p.tracks.projekt, 'infra');
+  assert.throws(() => E.beam(s, p, 'gibtsnicht'));
 });

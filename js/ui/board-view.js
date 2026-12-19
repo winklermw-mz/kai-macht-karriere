@@ -120,7 +120,14 @@
       tip.style.left = lx + 'px'; tip.style.top = ly + 'px';
     });
     const endDrag = () => { drag = null; wrap.classList.remove('dragging'); };
-    wrap.addEventListener('pointerup', endDrag);
+    let onPick = null;   // Debug: Umschalt+Klick auf ein Feld
+    wrap.addEventListener('pointerup', e => {
+      if (drag && !drag.moved && e.shiftKey && onPick) {
+        const r = stage.getBoundingClientRect(), id = W.nodeAt((e.clientX - r.left) / cam.scale, (e.clientY - r.top) / cam.scale);
+        if (id) onPick(id);
+      }
+      endDrag();
+    });
     wrap.addEventListener('pointercancel', endDrag);
     wrap.addEventListener('pointerleave', () => { tip.hidden = true; });
     wrap.addEventListener('wheel', e => { e.preventDefault(); const r = wrap.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1 : -1, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
@@ -176,7 +183,7 @@
       if (cam.inited && cam.follow) focus(true);
       draw(now);
     }
-    return { update, celebrate: id => { fx.push({ node: id, t0: performance.now() }); },
+    return { update, celebrate: id => { fx.push({ node: id, t0: performance.now() }); }, setPick: fn => { onPick = fn; },
       setMode: (pid, mode) => { modes[pid] = mode; tokens.forEach(tk => { if (tk.pid === pid) tk.mode = mode; }); },
       emote: (pid, kind, label) => { if (!reducedMotion()) emotes[pid] = { kind, label, t0: performance.now() }; } };
   }
@@ -201,10 +208,19 @@
       refs.force = h('select', { class: 'debug-force', 'aria-label': 'Drehwert erzwingen (Debug)' },
         h('option', { value: '' }, 'Rad: zufällig'),
         Array.from({ length: FA.engine.SPIN_MAX }, (_, i) => i + 1).map(n => h('option', { value: n }, 'Rad: ' + n)));
+      // Beamen: Feldauswahl nach Lebensphase gruppiert
+      const B = FA.board, groups = {};
+      B.list.forEach(n => { const ph = n.phase || (n.gate ? 'meilenstein' : 'sonstige'); (groups[ph] = groups[ph] || []).push(n); });
+      const label = n => (n.gate ? '🚩 ' + n.gate.titel : (B.TYPES[n.key] && B.TYPES[n.key].label) || n.key) + ' · ' + n.id;
+      refs.beamSel = h('select', { class: 'debug-beam', 'aria-label': 'Zielfeld zum Beamen (Debug)' },
+        Object.keys(groups).map(ph => h('optgroup', { label: (B.PHASES[ph] && B.PHASES[ph].label) || ph }, groups[ph].map(n => h('option', { value: n.id }, label(n))))));
+      refs.beamTrigger = h('input', { type: 'checkbox', checked: true });
+      refs.beamBtn = h('button', { class: 'btn ghost', type: 'button', disabled: true, title: 'Aktuelle Figur auf das gewählte Feld setzen (kostet keinen Zug). Alternativ: Umschalt+Klick auf ein Feld der Karte.' }, '🛸 Beamen');
+      refs.beam = h('div', { class: 'debug-beam-row' }, refs.beamSel, refs.beamBtn, h('label', { class: 'debug-beam-trigger' }, refs.beamTrigger, ' Feld auslösen'));
     }
     const side = h('aside', { class: 'side' },
       h('header', { class: 'brand' }, h('h1', null, 'Kai ', h('span', null, 'unterwegs')), h('p', null, 'Deine Karriere bei den Kraftwerken Mainz-Wiesbaden – und die KI begleitet dich.')),
-      h('div', { class: 'turn' }, refs.turnName, h('div', { class: 'wheel' }, wheel.el), refs.result, h('div', { class: 'roll-row' }, refs.rollBtn, refs.wishBtn), refs.force || null, refs.status),
+      h('div', { class: 'turn' }, refs.turnName, h('div', { class: 'wheel' }, wheel.el), refs.result, h('div', { class: 'roll-row' }, refs.rollBtn, refs.wishBtn), refs.force || null, refs.beam || null, refs.status),
       refs.players,
       h('footer', { class: 'toolbar' },
         h('button', { class: 'btn ghost', type: 'button', onclick: () => opts.onRules && opts.onRules() }, 'Regeln'),
@@ -276,7 +292,13 @@
 
     function waitRoll(canWish) {
       return new Promise(resolve => {
-        const done = v => { refs.rollBtn.disabled = true; refs.wishBtn.disabled = true; resolve(v); };
+        const done = v => { refs.rollBtn.disabled = true; refs.wishBtn.disabled = true; if (refs.beamBtn) refs.beamBtn.disabled = true; map.setPick(null); resolve(v); };
+        if (refs.beamBtn) {
+          const beam = id => done({ beam: id, trigger: refs.beamTrigger.checked });
+          refs.beamBtn.disabled = false;
+          refs.beamBtn.onclick = () => beam(refs.beamSel.value);
+          map.setPick(id => { refs.beamSel.value = id; beam(id); });
+        }
         refs.rollBtn.disabled = false;
         refs.wishBtn.disabled = !canWish;
         refs.rollBtn.focus();

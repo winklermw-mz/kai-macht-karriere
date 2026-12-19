@@ -208,3 +208,8 @@ canvas.portrait { width: 24px; height: 28px; image-rendering: pixelated; display
 /* Themenbilder über Fragen und Szenarien: kleiner als Meilenstein-Szenen */
 .card-body .scene-canvas.vignette { max-width: 380px; margin: 0 auto .7rem; border-width: 2px; box-shadow: 3px 3px 0 rgba(0, 0, 0, .3); }
 @media (max-height: 760px) { .card-body .scene-canvas.vignette { max-width: 300px; } }
+
+/* Debug: Beamen */
+.debug-beam-row { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: .4rem; }
+.debug-beam-row select { flex: 1 1 100%; min-width: 0; font: inherit; font-size: .8rem; padding: .25rem; }
+.debug-beam-trigger { font-size: .8rem; display: inline-flex; gap: .25rem; align-items: center; }

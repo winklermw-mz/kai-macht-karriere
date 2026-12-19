@@ -1,5 +1,5 @@
 /* Kai unterwegs – Spielablauf (verbindet Engine und Oberfläche).
-   URL-Parameter für die Entwicklung:  ?seed=123  (reproduzierbar)   ?debug  (Drehwert erzwingen) */
+   URL-Parameter für die Entwicklung:  ?seed=123  (reproduzierbar)   ?debug  (Drehwert erzwingen, Figur beamen) */
 (function (root) {
   'use strict';
   const FA = root.FA;
@@ -105,8 +105,7 @@
   async function partyCheck(p) {
     const other = E.partyPartner(state, p);
     if (!other) return;
-    const season = FA.iso.SEASON_OF[p.phase] || 'sommer';
-    const res = E.party(state, p, other);
+    const res = E.party(state, p, other), season = res.season;
     ui.celebrate(p.node); ui.emote(p, 'heart'); ui.emote(other, 'heart');
     ui.render(state, visual);
     ui.log(p.name + ' und ' + other.name + ' feiern zusammen');
@@ -244,7 +243,19 @@
         ui.render(state, visual);
       }
       ui.setStatus(p.name + ', du bist dran.');
-      const forced = await ui.waitRoll(E.canWish(p));
+      let forced = await ui.waitRoll(E.canWish(p));
+      while (forced && forced.beam) {   // Debug: Beamen kostet keinen Zug
+        E.beam(state, p, forced.beam);
+        visual[p.id] = p.node;
+        ui.setTokens(state, visual); ui.render(state, visual);
+        ui.log('🛸 ' + p.name + ' gebeamt nach ' + forced.beam);
+        await chapterCheck(p);
+        if (forced.trigger) await afterMove(p, { gate: false }, true);
+        if (state.phase === 'DONE' || p.finished) return E.endTurn(state);
+        ui.render(state, visual);
+        ui.setStatus(p.name + ', du bist dran.');
+        forced = await ui.waitRoll(E.canWish(p));
+      }
       ui.setStatus('');
       let value;
       if (forced === 'wish') {

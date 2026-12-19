@@ -131,8 +131,9 @@
   lane('P1', 'f3', 'm4', [[1480, 190], [1330, 105], [1080, 95], [820, 120]], 'zejw.tjp$zwejz', 'projekt');
   lane('P2', 'f3', 'm4', [[1290, 235], [1110, 245], [900, 255], [700, 220]], 'wje.zjt$pzw.ej', 'projekt');
   lane('R', 'm4', 'g4', [[450, 95], [330, 62]], 'tz$zte', 'geschaeftsleitung');
-  nodes.g4.next = ['ziel'];
-  roads.push('M215 68 L160 85 L110 110');
+  // Zwischen M4 und dem Ruhestand: das Szenario „Der letzte Arbeitstag“
+  lane('RZ', 'g4', 'ziel', [[165, 80]], 'z', 'ruhestand');
+  nodes.RZ1.cardId = 'KS-020';
 
   /* Projektfelder: je Lane drei reale KMW-Vorhaben (siehe js/content/karriere-szenarien.js) */
   const PROJEKTE = { P1: ['bhkw', 'motorenkraftwerk', 'batteriespeicher'], P2: ['green-rocks', 'grosswaermepumpe', 'campus'] };

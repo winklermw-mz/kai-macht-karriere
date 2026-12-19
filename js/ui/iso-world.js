@@ -1135,6 +1135,12 @@
   }
 
   /* ---------- Tooltips ---------- */
+  /** Feld unter einem Punkt der Karte (oder null). */
+  function nodeAt(x, y) {
+    let best = null, bd = 12;
+    B.list.forEach(n => { const [sx, sy] = proj(n.x, n.y), d = Math.hypot(sx - x, sy - 5 - y); if (d < bd) { bd = d; best = n; } });
+    return best ? best.id : null;
+  }
   function hit(x, y) {
     let best = null, bd = 11;
     B.list.forEach(n => { const [sx, sy] = proj(n.x, n.y), d = Math.hypot(sx - x, sy - 5 - y); if (d < bd) { bd = d; best = n; } });
@@ -1149,5 +1155,5 @@
     return HOT.filter(o => x >= o.box[0] && x <= o.box[2] && y >= o.box[1] && y <= o.box[3]).sort((a, b) => area(a.box) - area(b.box))[0] || null;
   }
 
-  FA.iso = { CW, CH, proj, drawStatic, drawDynamic, hit, PROJECTS, COL, progressOf, skyColors, setEra, SEASON_OF, SEASON_LABEL, season: () => SEASON, build: () => BUILD, extras: () => ({ cows: COWS, hikers: HIKERS, kontakte: KONTAKT_POS }) };
+  FA.iso = { CW, CH, proj, drawStatic, drawDynamic, hit, nodeAt, PROJECTS, COL, progressOf, skyColors, setEra, SEASON_OF, SEASON_LABEL, season: () => SEASON, build: () => BUILD, extras: () => ({ cows: COWS, hikers: HIKERS, kontakte: KONTAKT_POS }) };
 })(globalThis);

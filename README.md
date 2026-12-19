@@ -13,7 +13,7 @@ Nach dem Titelbild – Azubi und erfahrener Kollege vor dem Kraftwerk im Sonnenu
 - **Drehen und ziehen:** Das Rad zeigt 1 bis 6. Die Farbe des Feldes bestimmt, was passiert; die Legende steht unten links auf der Karte.
 - **Felder:** Wissensfragen zu KI, Fragen zur KMW-KI-Strategie, Szenarien, Praxisaufgaben, Lebensereignisse, Zahltag und echte KMW-Projekte. Die Nummer auf einem Projektfeld steht auch am passenden Gebäude. Persönliche Lebensereignisse wie Hochzeit, Eigenheim oder Elternzeit sind illustriert.
 - **Falsche Antwort:** Bei einer falsch beantworteten Wissens- oder Strategiefrage geht es 1 bis 3 Felder zurück. Abzweigungen und Meilensteine wirken als Sperre; in den Meilenstein-Tests gibt es keinen Rückschritt.
-- **Meilensteine M1–M4:** Hier hält die Figur an. Von zwei Fragen muss mindestens eine richtig sein, sonst gibt es im nächsten Zug einen neuen Versuch. Wer besteht, sieht eine kleine Szene zum erreichten Schritt; am Spielende hängen alle Szenen als Polaroids an der Pinnwand, die sich als PNG speichern lässt.
+- **Meilensteine M1–M4:** Hier hält die Figur an. Von zwei Fragen muss mindestens eine richtig sein, sonst gibt es im nächsten Zug einen neuen Versuch. Wer besteht, sieht eine kleine Szene zum erreichten Schritt; am Spielende hängen alle Szenen als Polaroids an der Pinnwand, die sich als PNG speichern lässt. Zwischen M4 und dem Ruhestand wartet noch das Szenario „Der letzte Arbeitstag“: Was passiert mit deinem Wissen, deinen Zugängen und deinem KI-Agenten?
 - **Kapitel und Jahreszeiten:** Jede neue Lebensphase beginnt mit einer Kapitelkarte. Die Aue wandert dabei vom Frühling (Ausbildung) bis in den Winter (Ruhestand) – mit Schmetterlingen, Schwalben, Zugvögeln und rauchenden Kaminen –, deine Figur wird sichtbar älter, und die Baustellen der KMW wachsen mit: Das Motorenkraftwerk geht von der Baugrube über den Rohbau in Betrieb, das Rechenzentrum wächst auf drei Gebäude.
 - **Wertung:** Kompetenz minus Risiko. Im Ziel gibt es +3 Kompetenz Zielbonus.
 
@@ -22,7 +22,7 @@ Nach dem Titelbild – Azubi und erfahrener Kollege vor dem Kraftwerk im Sonnenu
 Im Startdialog lässt sich unter „Zu zweit spielen (optional)“ ein zweiter Name eintragen. Ihr spielt dann abwechselnd am selben Rechner; eine kurze Ansage zeigt, wer am Zug ist.
 Jede Person hat eigene Laufbahn, Kontakte, Spätfolgen, Kapitelkarten und Jahreszeiten.
 **Wer zuerst den Feierabend erreicht, bekommt +3 Kompetenz als Zielbonus – wer danach ankommt, geht leer aus.**
-Landen beide auf demselben Feld (außer am Start), gibt es eine Party passend zur Jahreszeit – Maifest, Sommerfest am Rhein, Weinfest oder Weihnachtsfeier: beide +1 Kompetenz, und jede Seite stellt der anderen einen Kontakt aus dem eigenen Netzwerk vor. Am Ende zeigt eine Rangliste das Ergebnis, danach folgt für jede Person der eigene Werdegang mit Pinnwand.
+Landen beide auf demselben Feld (außer am Start), gibt es eine Party passend zur Jahreszeit – Maifest, Sommerfest am Rhein, Weinfest oder Weihnachtsfeier, jede höchstens einmal pro Spiel: beide +1 Kompetenz, und jede Seite stellt der anderen einen Kontakt aus dem eigenen Netzwerk vor. Am Ende zeigt eine Rangliste das Ergebnis, danach folgt für jede Person der eigene Werdegang mit Pinnwand.
 
 ## Entscheidungen
 
@@ -58,6 +58,7 @@ Bei „Bewegung reduzieren“ im Betriebssystem stehen alle Animationen still.
 
 - **Inhalte:** Die Fragen zur KMW-KI-Strategie, die Herausforderungen der Projekte und die Spätfolgen sind Platzhalter. Sie sind im Spiel mit „Platzhalter“ markiert.
 - **Projektfakten:** Sie stammen von kmw-ag.de (Stand 18.12.2026) und sollten vor einer Veröffentlichung geprüft werden.
-- **Lage der Gebäude:** Sie ist schematisch. Die Position von BHKW und Großwärmepumpe ist angenommen.
+- **Lage der Gebäude:** Sie ist schematisch und folgt dem KMW-Video zur Dekarbonisierung.
 - **Spielstand:** Ein Spiel lässt sich nicht speichern und später fortsetzen.
 - **Bildschirm:** Das Layout ist für Desktop im Querformat ausgelegt.
+- **Debugmodus:** `index.html?debug` öffnen. Unter dem Rad lässt sich dann der Drehwert festlegen und die aktuelle Figur auf ein beliebiges Feld beamen – über die Feldauswahl oder per Umschalt+Klick auf ein Feld der Karte. Beamen kostet keinen Zug; mit „Feld auslösen“ startet sofort die Aktion des Zielfelds. Mit `?seed=123` werden Spiele reproduzierbar.
