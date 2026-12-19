@@ -165,6 +165,9 @@
       curNode = state.phase === 'DONE' ? null : visual[cur.id] || cur.node;
       const pg = W.progressOf(cur.finished ? 'ziel' : (visual[cur.id] || cur.node));
       if (pg != null) progress = pg;
+      // Jahreszeit und Baufortschritt folgen der aktiven Figur; bei Wechsel die statische Ebene neu zeichnen
+      const vn = B.nodes[cur.finished ? 'ziel' : (visual[cur.id] || cur.node)];
+      if (W.setEra(cur.finished ? 'ruhestand' : (vn && vn.phase) || cur.phase, progress)) { W.drawStatic(cs.getContext('2d')); wrap.dataset.season = W.season(); }
       wrap.style.setProperty('--sky-a', W.skyColors(progress)[0]); wrap.style.setProperty('--sky-b', W.skyColors(progress)[1]);
       focusNode = curNode;
       if (changedTurn) cam.follow = true;
@@ -232,6 +235,15 @@
       if (perks.length) refs.players.append(h('li', { class: 'profile perks' },
         h('span', { class: 'profile-title' }, 'Weiterbildungen'),
         h('p', null, perks.map(id => E.PERKS[id].icon + ' ' + E.PERKS[id].label + (id === 'mentor' ? ' (' + p.shield + ' Schutz)' : id === 'assistent' ? ' (' + E.jokersLeft(p) + '×)' : id === 'wunsch' ? (E.canWish(p) ? ' (bereit)' : ' (genutzt)') : '')).join(' · '))));
+      const KT = FA.KONTAKTE || {};
+      refs.players.append(h('li', { class: 'profile network' },
+        h('span', { class: 'profile-title' }, 'Netzwerk ' + (p.contacts || []).length + '/' + Object.keys(KT).length),
+        h('ul', { class: 'contacts' }, Object.keys(KT).map(id => {
+          const known = (p.contacts || []).includes(id), used = known && ((p.contactUsed || {})[id] || []).includes(p.phase), k = KT[id];
+          return h('li', { class: 'contact' + (known ? '' : ' unknown') + (used ? ' used' : ''),
+            title: known ? k.name + ' · ' + k.rolle + (used ? ' – in dieser Lebensphase schon gefragt' : ' – hilft bei passenden Fragen') : 'Noch unbekannt: gute Antworten zu passenden Themen bringen neue Kontakte.' },
+            FA.ui.scenes.portrait(id, known), h('small', null, known ? k.name : '?'));
+        }))));
       const prof = E.profile(p);
       refs.players.append(h('li', { class: 'profile' },
         h('span', { class: 'profile-title' }, 'Laufbahn-Profil'),

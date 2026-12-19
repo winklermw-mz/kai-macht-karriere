@@ -11,6 +11,25 @@
   const CH = OY + Math.round((B.W + B.H) * K / 2) + SLAB + 14;
   const proj = (x, y) => [Math.round(OX + (x - y) * K), Math.round(OY + (x + y) * K / 2)];
 
+  /* ---------- Jahreszeit und Baufortschritt folgen der Karriere ---------- */
+  const SEASON_OF = { start: 'fruehling', ausbildung: 'fruehling', studium: 'fruehling', festanstellung: 'sommer', experte: 'sommer', fuehrung: 'sommer',
+    weiterbildung: 'herbst', projekt: 'herbst', geschaeftsleitung: 'herbst', ruhestand: 'winter' };
+  const SEASON_LABEL = { fruehling: 'Frühling', sommer: 'Sommer', herbst: 'Herbst', winter: 'Winter' };
+  let SEASON = 'fruehling', BUILD = 0;
+  const stageOf = p => p >= 0.85 ? 2 : p >= 0.45 ? 1 : 0;
+  /** Setzt Jahreszeit (aus der Lebensphase) und Bauabschnitt (aus dem Fortschritt). true = statische Ebene neu zeichnen. */
+  function setEra(phase, progress) {
+    const s = SEASON_OF[phase] || SEASON, b = stageOf(progress || 0), changed = s !== SEASON || b !== BUILD;
+    SEASON = s; BUILD = b;
+    return changed;
+  }
+  const GRASS = {
+    fruehling: { base: ['#76bb4c', '#7cc04f', '#70b548'], dots: ['#63a33f', '#9ad36b'], flower: ['#ffd6e7', '#fff6a0', '#ffffff', '#ffb7d0'], fp: 0.16 },
+    sommer:    { base: ['#6cae48', '#71b34b', '#67a944'], dots: ['#5b9a3b', '#88c65e'], flower: ['#fff6a0', '#ffffff'], fp: 0.07 },
+    herbst:    { base: ['#93a548', '#8a9e44', '#9caf4e'], dots: ['#77883a', '#bcb45c'], flower: ['#d9822b', '#c0392b', '#e0b03a', '#a0522d'], fp: 0.24 },
+    winter:    { base: ['#e9eef2', '#e2e9ee', '#eef3f6'], dots: ['#cdd8e0', '#ffffff'], flower: ['#93ad8b', '#b9c7cf'], fp: 0.08 }
+  };
+
   const COL = { wissen: '#2f6fdd', strategie: '#00897b', szenario: '#c76a12', praxis: '#7b45c9', ereignis: '#c2245f', projekt: '#7a5446', zahltag: '#2e8b3a', gate: '#ffb703', start: '#4a6882', ziel: '#ffd166', weg: '#efe0b4' };
   const PROJECTS = { bhkw: 1, motorenkraftwerk: 2, batteriespeicher: 3, 'green-rocks': 4, grosswaermepumpe: 5, campus: 6 };
   const PROJECT_NAMES = { bhkw: 'Blockheizkraftwerk (BHKW)', motorenkraftwerk: 'Motorenkraftwerk', batteriespeicher: 'Batteriespeicher', 'green-rocks': 'Rechenzentrum Green Rocks', grosswaermepumpe: 'Großwärmepumpe', campus: 'KMW Campus' };
@@ -72,24 +91,26 @@
   function ground(P) {
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
       const [cx, cy] = proj(i * G + G / 2, j * G + G / 2), t = TER[j][i], h = hash(i, j);
+      const win = SEASON === 'winter';
       if (t === 'water') {
-        P.diamond(cx, cy, 32, h < 0.5 ? '#3a88c0' : '#3784bc');
+        P.diamond(cx, cy, 32, win ? (h < 0.5 ? '#4b87b1' : '#4783ad') : (h < 0.5 ? '#3a88c0' : '#3784bc'));
         if (h > 0.6) P.rect(cx - 6 + ((h * 40) | 0) % 8, cy - 1 + ((h * 70) | 0) % 3, 4, 1, '#4f9dd1');
         WATER.push([cx, cy, h]);
       } else if (t === 'concrete') {
-        P.diamond(cx, cy, 32, h < 0.5 ? '#c3c0b0' : '#bebbaa');
+        P.diamond(cx, cy, 32, win ? (h < 0.5 ? '#dcdcd6' : '#d6d6cf') : (h < 0.5 ? '#c3c0b0' : '#bebbaa'));
         P.line(cx - 15, cy - 1, cx - 1, cy - 8, '#acaa98');
         if (h > 0.8) P.px(cx + 4, cy + 1, '#a8a594');
       } else if (t === 'city') {
-        P.diamond(cx, cy, 32, h < 0.5 ? '#d3c9b6' : '#cdc3af');
+        P.diamond(cx, cy, 32, win ? (h < 0.5 ? '#e4e2dc' : '#dedbd4') : (h < 0.5 ? '#d3c9b6' : '#cdc3af'));
         P.line(cx - 15, cy - 1, cx - 1, cy - 8, '#bdb29c'); P.line(cx + 1, cy - 8, cx + 15, cy - 1, '#bdb29c');
       } else if (t === 'sand') {
-        P.diamond(cx, cy, 32, '#dcc890');
+        P.diamond(cx, cy, 32, win ? '#e8e4d8' : '#dcc890');
         for (let k = 0; k < 4; k++) P.px(cx + Math.round((hash(i * 5 + k, j) - 0.5) * 18), cy + Math.round((hash(i, j * 5 + k) - 0.5) * 6), '#c8b37a');
       } else {
-        P.diamond(cx, cy, 32, ['#6cae48', '#71b34b', '#67a944'][Math.floor(h * 3)]);
-        for (let k = 0; k < 5; k++) P.px(cx + Math.round((hash(i * 7 + k, j * 3) - 0.5) * 18), cy + Math.round((hash(i * 3, j * 7 + k) - 0.5) * 6), k % 2 ? '#5b9a3b' : '#88c65e');
-        if (hash(i + 99, j) < 0.07) { const fx = cx + Math.round((hash(i, j + 5) - 0.5) * 14), fy = cy + Math.round((hash(i + 5, j) - 0.5) * 4); P.px(fx, fy, '#fff6a0'); P.px(fx + 1, fy + 1, '#fff'); }
+        const g = GRASS[SEASON];
+        P.diamond(cx, cy, 32, g.base[Math.floor(h * 3)]);
+        for (let k = 0; k < 5; k++) P.px(cx + Math.round((hash(i * 7 + k, j * 3) - 0.5) * 18), cy + Math.round((hash(i * 3, j * 7 + k) - 0.5) * 6), g.dots[k % 2]);
+        if (hash(i + 99, j) < g.fp) { const fx = cx + Math.round((hash(i, j + 5) - 0.5) * 14), fy = cy + Math.round((hash(i + 5, j) - 0.5) * 4), fc = g.flower[Math.floor(hash(i + 7, j + 3) * g.flower.length)]; P.px(fx, fy, fc); P.px(fx + 1, fy + 1, SEASON === 'herbst' ? PX.shade(fc, 0.8) : '#fff'); }
       }
     }
   }
@@ -98,7 +119,8 @@
       a = [a[0], a[1] + 1]; b = [b[0], b[1] + 1];
       P.poly([a, b, [b[0], b[1] + SLAB], [a[0], a[1] + SLAB]], water ? (left ? '#2f72a6' : '#285f8c') : (left ? '#8d6b45' : '#6c5034'));
       if (water) { P.line(a[0], a[1], b[0], b[1], '#6fb3de'); return; }
-      const rim = left ? '#4f8f36' : '#3e7430', strat = left ? '#7a5a38' : '#5b4229';
+      const RIM = { fruehling: ['#58993a', '#467f33'], sommer: ['#4f8f36', '#3e7430'], herbst: ['#7d8e3a', '#6a7a32'], winter: ['#e3eaee', '#c9d4db'] }[SEASON];
+      const rim = left ? RIM[0] : RIM[1], strat = left ? '#7a5a38' : '#5b4229';
       P.line(a[0], a[1], b[0], b[1], rim); P.line(a[0], a[1] + 1, b[0], b[1] + 1, rim);
       [5, 9, 12].forEach(k => P.line(a[0], a[1] + k, b[0], b[1] + k, strat));
     };
@@ -131,8 +153,10 @@
     if (!o.noOcc) OCC.push([x - 14, y - 14, x + fw + 14, y + fd + 14]);
     add(x + fw + y + fd + (o.dz || 0), () => {
       const res = P.box(bx, by - (o.lift || 0), A, Bb, h, PX.pal(base), o);
+      const snow = SEASON === 'winter' && !o.flat && !o.noSnow && h > 1;
+      if (snow && !o.roof) { P.poly([res.t, res.r, res.f, res.l], '#f3f7fa'); P.line(res.l[0], res.l[1], res.f[0] - 1, res.f[1], '#cfdbe3'); P.line(res.f[0], res.f[1], res.r[0] - 1, res.r[1] + 1, '#b9c8d2'); }
       if (o.win) windows(P, res, o.win);
-      if (o.roof) P.roof(res, o.roof[0], o.roof[1], o.roof[2] || PX.shade(base, 0.85));
+      if (o.roof) P.roof(res, o.roof[0], snow ? '#eef3f7' : o.roof[1], o.roof[2] || PX.shade(base, 0.85));
       if (o.after) o.after(res);
     }, [x, y, x + fw, y + fd]);
   }
@@ -306,39 +330,69 @@
     /* KMW Campus – Projekt ⑥ (zwischen MuFu und Rechenzentrum) */
     bld(P, add, 1152, 862, 48, 38, 12, '#d8c59a', { roof: [7, '#b5543c'], win: { rows: 1, color: '#7a6a4a', step: 4 } });
     bld(P, add, 1214, 862, 34, 38, 16, '#e4ebf0', { win: { rows: 2, color: '#5aa0cf', step: 3, gap: 6 } });
-    hot(1150, 852, 1262, 900, 28, '⑥ KMW Campus', 'Neuer Standort mit rund 16.000 m², davon 2.500 m² Werkstatt und 1.500 m² Verwaltung, erwartet 2027.');
+    hot(1150, 852, 1262, 900, 28, '⑥ KMW Campus', BUILD < 2 ? 'Neuer Standort mit rund 16.000 m², davon 2.500 m² Werkstatt und 1.500 m² Verwaltung, erwartet 2027.' : 'Neuer Standort mit rund 16.000 m², davon 2.500 m² Werkstatt und 1.500 m² Verwaltung – eröffnet.');
     // Campus: Werkstatttore, Solardach, Gerüst am Bürobau (im Bau), Fahrradständer
     bld(P, add, 1152, 862, 48, 38, 0, '#d8c59a', { noOcc: true, flat: true, outline: false, after: b => { for (let k = 0; k < 3; k++) { const x = b.l[0] + 4 + k * 8, y = b.l[1] + 2 + k * 4; P.rect(x, y - 1, 5, 7, '#7a6a4a'); P.rect(x, y - 1, 5, 1, '#5a4d34'); } } });
-    for (let k = 0; k < 3; k++) onTop(P, add, 1218 + k * 10, 866, 8, 28, 1, '#2b4d7a', 16, { win: { rows: 1, color: '#7fa6d6', step: 2 } });
-    add(1214 + 34 + 862 + 38 + 6, () => { const C = [proj(1212, 860), proj(1250, 860), proj(1250, 902)]; C.forEach(([x, y]) => P.line(x, y - 1, x, y - 22, '#e67e22')); [6, 12, 18].forEach(k => { P.line(C[0][0], C[0][1] - k, C[1][0], C[1][1] - k, '#e67e22'); P.line(C[1][0], C[1][1] - k, C[2][0], C[2][1] - k, '#e67e22'); }); });
-    towerCrane(P, add, 1262, 860, 54, 30);
+    for (let k = 0; k < 3; k++) onTop(P, add, 1218 + k * 10, 866, 8, 28, 1, '#2b4d7a', 16, { noSnow: true, win: { rows: 1, color: '#7fa6d6', step: 2 } });
+    if (BUILD < 2) {   // Bürobau eingerüstet, Kran
+      add(1214 + 34 + 862 + 38 + 6, () => { const C = [proj(1212, 860), proj(1250, 860), proj(1250, 902)]; C.forEach(([x, y]) => P.line(x, y - 1, x, y - 22, '#e67e22')); [6, 12, 18].forEach(k => { P.line(C[0][0], C[0][1] - k, C[1][0], C[1][1] - k, '#e67e22'); P.line(C[1][0], C[1][1] - k, C[2][0], C[2][1] - k, '#e67e22'); }); });
+      towerCrane(P, add, 1262, 860, 54, 30);
+    } else {   // eröffnet: Fahnen am Eingang, Fahrräder
+      [[1252, 878], [1252, 888]].forEach(([x, y]) => { const [fx, fy] = proj(x, y); add(x + y + 2, () => { P.rect(fx, fy - 18, 1, 18, '#9aa5ad'); P.rect(fx + 1, fy - 18, 6, 4, '#ffffff'); P.rect(fx + 1, fy - 18, 2, 4, '#e30613'); }); });
+      cars(P, add, 1256, 900, 3, 6, 0);
+    }
     projBadge(1205, 880, 34, 6);
 
-    /* Motorenkraftwerk – Projekt ② (Baufeld hinter MuFu) */
-    bld(P, add, 1160, 640, 100, 92, 2, '#cdb98a', { flat: true, outline: false });
-    bld(P, add, 1178, 660, 46, 40, 10, '#cfd6db', { lift: 2, dz: 2, noOcc: true });
-    add(1160 + 100 + 640 + 92 + 3, () => {
-      const C = [proj(1172, 652), proj(1250, 652), proj(1250, 722), proj(1172, 722)], H = 20, c = '#e67e22';
-      C.forEach(([x, y]) => P.line(x, y - 2, x, y - 2 - H, c));
-      [H, H / 2].forEach(k => C.forEach((p, i) => { const q = C[(i + 1) % 4]; P.line(p[0], p[1] - 2 - k, q[0], q[1] - 2 - k, c); }));
-      for (let k = 0; k < 6; k++) { const [x, y] = proj(1240 + (k % 3) * 8, 700 + Math.floor(k / 3) * 12); P.px(x, y, '#a8925f'); }
-    });
-    bld(P, add, 1262, 705, 7, 7, 66, '#f1c40f', {
-      noOcc: true, after: b => {
+    /* Motorenkraftwerk – Projekt ② (Baufeld hinter MuFu): wächst mit der Karriere – Baugrube, Rohbau, Betrieb */
+    bld(P, add, 1160, 640, 100, 92, 2, BUILD < 2 ? '#cdb98a' : '#c3c0b0', { flat: true, outline: false });
+    const motorCrane = () => bld(P, add, 1262, 705, 7, 7, 66, '#f1c40f', {
+      noOcc: true, noSnow: true, after: b => {
         const x = b.t[0], y = b.t[1];
         P.rect(x - 46, y - 2, 58, 2, '#d4a20b'); P.rect(x - 2, y - 6, 3, 4, '#2c3e50');
         P.line(x - 34, y, x - 34, y + 20, '#2c3e50'); P.rect(x - 36, y + 20, 5, 3, '#2c3e50');
         for (let k = 0; k < 68; k += 6) P.line(b.l[0] + 1, b.l[1] + k, b.f[0], b.f[1] + k + 2, '#b38f09');
       }
     });
-    hot(1145, 630, 1270, 740, 70, '② Motorenkraftwerk (im Bau)', 'Rund 54 MW Strom aus 12 wasserstofffähigen Gasmotoren, geplant für 2027.');
-    // Motorenkraftwerk-Baustelle: Fundamente, 12 Kaminstutzen, Bagger, Bürocontainer, Material, Bauzaun
-    for (let k = 0; k < 12; k++) bld(P, add, 1190 + (k % 6) * 9, 708 + Math.floor(k / 6) * 9, 3, 3, 6 + (k % 3) * 3, '#9aa5ad', { lift: 2, dz: 4, noOcc: true });
-    excavator(P, add, 1232, 668); excavator(P, add, 1172, 718);
-    [[1236, 712, 0], [1236, 712, 1], [1250, 690, 0]].forEach(([x, y, lv]) => bld(P, add, x, y, 14, 7, 5, lv ? '#f4f6f7' : '#dfe4e8', { lift: lv * 5, dz: lv + 1, noOcc: true, win: { rows: 1, color: '#5aa0cf', step: 3 } }));
-    pile(P, add, 1205, 650, '#c2a36b'); pile(P, add, 1252, 660, '#9a9a90');
-    bld(P, add, 1170, 645, 24, 6, 2, '#7a5232', { noOcc: true, after: b => { for (let k = 0; k < 5; k++) P.line(b.l[0] + k, b.l[1] - 1 + k / 2, b.r[0] - 4 + k, b.r[1] - 1 + k / 2 - 2, '#a0522d'); } });
-    fenceLine(P, add, [1158, 638], [1262, 638]); fenceLine(P, add, [1158, 638], [1158, 734]); fenceLine(P, add, [1158, 734], [1262, 734]);
+    if (BUILD === 0) {
+      bld(P, add, 1178, 660, 46, 40, 10, '#cfd6db', { lift: 2, dz: 2, noOcc: true });
+      add(1160 + 100 + 640 + 92 + 3, () => {
+        const C = [proj(1172, 652), proj(1250, 652), proj(1250, 722), proj(1172, 722)], H = 20, c = '#e67e22';
+        C.forEach(([x, y]) => P.line(x, y - 2, x, y - 2 - H, c));
+        [H, H / 2].forEach(k => C.forEach((p, i) => { const q = C[(i + 1) % 4]; P.line(p[0], p[1] - 2 - k, q[0], q[1] - 2 - k, c); }));
+        for (let k = 0; k < 6; k++) { const [x, y] = proj(1240 + (k % 3) * 8, 700 + Math.floor(k / 3) * 12); P.px(x, y, '#a8925f'); }
+      });
+      motorCrane();
+      hot(1145, 630, 1270, 740, 70, '② Motorenkraftwerk (Baugrube)', 'Rund 54 MW Strom aus 12 wasserstofffähigen Gasmotoren, geplant für 2027.');
+      // Motorenkraftwerk-Baustelle: Fundamente, 12 Kaminstutzen, Bagger, Bürocontainer, Material, Bauzaun
+      for (let k = 0; k < 12; k++) bld(P, add, 1190 + (k % 6) * 9, 708 + Math.floor(k / 6) * 9, 3, 3, 6 + (k % 3) * 3, '#9aa5ad', { lift: 2, dz: 4, noOcc: true });
+      excavator(P, add, 1232, 668); excavator(P, add, 1172, 718);
+      [[1236, 712, 0], [1236, 712, 1], [1250, 690, 0]].forEach(([x, y, lv]) => bld(P, add, x, y, 14, 7, 5, lv ? '#f4f6f7' : '#dfe4e8', { lift: lv * 5, dz: lv + 1, noOcc: true, win: { rows: 1, color: '#5aa0cf', step: 3 } }));
+      pile(P, add, 1205, 650, '#c2a36b'); pile(P, add, 1252, 660, '#9a9a90');
+      bld(P, add, 1170, 645, 24, 6, 2, '#7a5232', { noOcc: true, after: b => { for (let k = 0; k < 5; k++) P.line(b.l[0] + k, b.l[1] - 1 + k / 2, b.r[0] - 4 + k, b.r[1] - 1 + k / 2 - 2, '#a0522d'); } });
+      fenceLine(P, add, [1158, 638], [1262, 638]); fenceLine(P, add, [1158, 638], [1158, 734]); fenceLine(P, add, [1158, 734], [1262, 734]);
+    } else if (BUILD === 1) {
+      // Rohbau: Hallenwände stehen, eingerüstet, Kran und Material
+      bld(P, add, 1178, 660, 64, 48, 16, '#b9c0c6', { lift: 2, dz: 60, noOcc: true, after: b => {
+        for (let k = 3; k < b.H; k += 5) { P.line(b.l[0], b.l[1] + k, b.f[0], b.f[1] + k, '#e67e22'); P.line(b.f[0], b.f[1] + k, b.r[0], b.r[1] + k, '#e67e22'); }
+        for (let q = 0; q < 6; q++) { const x = b.l[0] + Math.round((b.f[0] - b.l[0]) * q / 5), y = b.l[1] + Math.round((b.f[1] - b.l[1]) * q / 5); P.line(x, y, x, y + b.H, '#c0651a'); }
+        P.rect(b.t[0] - 8, b.t[1] + 2, 16, 1, '#8d969c');
+      } });
+      motorCrane();
+      excavator(P, add, 1172, 718);
+      [[1236, 714, 0], [1250, 724, 0]].forEach(([x, y]) => bld(P, add, x, y, 14, 7, 5, '#dfe4e8', { noOcc: true, win: { rows: 1, color: '#5aa0cf', step: 3 } }));
+      pile(P, add, 1252, 660, '#9a9a90');
+      fenceLine(P, add, [1158, 638], [1262, 638]); fenceLine(P, add, [1158, 638], [1158, 734]); fenceLine(P, add, [1158, 734], [1262, 734]);
+      hot(1145, 630, 1270, 740, 70, '② Motorenkraftwerk (Rohbau)', 'Rund 54 MW Strom aus 12 wasserstofffähigen Gasmotoren. Die Halle steht, jetzt kommen die Motoren.');
+    } else {
+      // In Betrieb: Motorenhalle mit 12 Abgaskaminen, Trafos und Gasleitung
+      bld(P, add, 1178, 660, 64, 48, 18, '#d4dbe0', { lift: 2, dz: 60, noOcc: true, win: { rows: 2, color: '#7fa6c0', step: 3, gap: 7 },
+        after: b => { P.rect(b.l[0] + 2, b.l[1] + b.H - 6, Math.abs(b.f[0] - b.l[0]) - 3, 1, '#e30613'); } });
+      for (let k = 0; k < 12; k++) onTop(P, add, 1186 + (k % 6) * 9, 668 + Math.floor(k / 6) * 22, 3, 3, 9, '#9aa5ad', 20, { after: c => P.px((c.t[0] + c.f[0]) / 2, c.t[1], '#3d464d') });
+      transformer(P, add, 1248, 690); transformer(P, add, 1248, 706);
+      pipe(P, add, [[1162, 700], [1178, 700]], 6, '#f1c40f');
+      lamp(P, add, 1252, 724);
+      hot(1145, 630, 1270, 740, 70, '② Motorenkraftwerk (in Betrieb)', 'Rund 54 MW Strom aus 12 wasserstofffähigen Gasmotoren – fertig gebaut und am Netz.');
+    }
     projBadge(1215, 690, 40, 2);
 
     /* Kraftwerk 3 (GuD) mit zwei Schornsteinen und Silos */
@@ -370,15 +424,26 @@
       })
     });
     bld(P, add, 1352, 856, 42, 42, 11, '#cfd8de', { win: { rows: 2, color: '#8aa0b0', step: 2, gap: 5 } });
-    bld(P, add, 1406, 858, 32, 40, 3, '#b8b2a4', { flat: true });
-    add(1406 + 32 + 858 + 40 + 4, () => { const C = [proj(1409, 861), proj(1436, 861), proj(1436, 896), proj(1409, 896)]; C.forEach(([x, y]) => P.line(x, y - 3, x, y - 18, '#e67e22')); C.forEach((p, i) => { const q = C[(i + 1) % 4]; P.line(p[0], p[1] - 18, q[0], q[1] - 18, '#e67e22'); }); });
+    if (BUILD === 0) {
+      bld(P, add, 1406, 858, 32, 40, 3, '#b8b2a4', { flat: true });
+      add(1406 + 32 + 858 + 40 + 4, () => { const C = [proj(1409, 861), proj(1436, 861), proj(1436, 896), proj(1409, 896)]; C.forEach(([x, y]) => P.line(x, y - 3, x, y - 18, '#e67e22')); C.forEach((p, i) => { const q = C[(i + 1) % 4]; P.line(p[0], p[1] - 18, q[0], q[1] - 18, '#e67e22'); }); });
+    } else if (BUILD === 1) {
+      bld(P, add, 1406, 858, 32, 40, 14, '#c9ced2', { after: b => { for (let k = 2; k < b.H; k += 4) { P.line(b.l[0], b.l[1] + k, b.f[0], b.f[1] + k, '#e67e22'); P.line(b.f[0], b.f[1] + k, b.r[0], b.r[1] + k, '#e67e22'); } } });
+    } else {
+      bld(P, add, 1406, 858, 32, 40, 24, '#eef2f5', {
+        after: b => [[b.l, b.f], [b.f, b.r]].forEach(([a, z], side) => {
+          const len = Math.abs(z[0] - a[0]);
+          for (let q = 1, k = 0; q < len - 1; q += 3, k++) { const x = a[0] + Math.sign(z[0] - a[0]) * q, y = a[1] + (z[1] - a[1]) * q / len; P.rect(x, y + 3, 2, b.H - 6, side ? PX.shade(fac[(k + 2) % 5], 0.8) : fac[(k + 2) % 5]); }
+        })
+      });
+      fans(P, add, 1410, 862, 3, 3, 9, 24, '#9aa5ad');
+    }
     hot(1280, 845, 1452, 905, 46, '④ Rechenzentrum Green Rocks', 'Gemeinsam mit Green Mountain: drei Gebäude, 80 MW Anschlussleistung. Gekühlt mit Rheinwasser, die Abwärme geht in die Fernwärme.');
     // Green Rocks: Rückkühler auf dem Dach, Notstromaggregate, Bauzaun und Turmdrehkran am dritten Gebäude
     fans(P, add, 1294, 856, 4, 3, 11, 28, '#9aa5ad');
     for (let k = 0; k < 4; k++) bld(P, add, 1342 + k * 13, 845, 10, 6, 6, '#5f6f7a', { noOcc: true, win: { rows: 1, color: '#c9d1d6', step: 2 } });
     fans(P, add, 1356, 860, 3, 3, 11, 11, '#9aa5ad');
-    towerCrane(P, add, 1440, 866, 60, 34);
-    fenceLine(P, add, [1404, 905], [1442, 905]);
+    if (BUILD < 2) { towerCrane(P, add, 1440, 866, 60, 34); fenceLine(P, add, [1404, 905], [1442, 905]); }
     projBadge(1315, 875, 40, 4);
 
     /* Batteriespeicher – Projekt ③ (rechts neben Kraftwerk 3) */
@@ -575,7 +640,7 @@
       if (nodeS.some(([nx, ny]) => Math.abs(nx - sx) < 13 && sy - ny > -4 && sy - ny < 28)) continue;
       if (LABELS.some(([lx, ly]) => Math.abs(lx - sx) < 40 && sy - ly > 0 && sy - ly < 40)) continue;
       const v = hash(i, 3), s = 3 + Math.floor(hash(i, 4) * 3);
-      add(x + y, () => P.tree(sx, sy, s, v));
+      add(x + y, () => P.tree(sx, sy, s, v, SEASON));
       n++;
     }
   }
@@ -728,8 +793,12 @@
     can:     { rows: ['.oo.', 'oWWo', 'oWWo', '.oo.'], dx: 6, dy: 6, c: { W: '#4caf50' } },
     pack:    { rows: ['oo', 'oP', 'oP', 'oo'], dx: -2, dy: 5, c: { P: '#34495e' } }
   };
+  /* Die Figur altert sichtbar: Haarfarbe, Brille und Bart je Lebensphase */
+  const AGE = { start: 0, ausbildung: 0, studium: 0, festanstellung: 0, experte: 1, fuehrung: 1, weiterbildung: 2, projekt: 2, geschaeftsleitung: 3, ruhestand: 4 };
+  const HAIR = ['#5a3a22', '#6b5040', '#8f8a86', '#c9ccd0', '#f1f3f4'];
   function outfit(tk) {
-    const tr = tk.tracks || {}, f = { hair: '#5a3a22', body: tk.color, hat: null, hatColor: null, item: null, tie: false, vest: false };
+    const age = AGE[tk.phase] || 0;
+    const tr = tk.tracks || {}, f = { hair: HAIR[age], age, body: tk.color, hat: null, hatColor: null, item: null, tie: false, vest: false };
     if (tr.karriere === 'fuehrung') { f.body = '#34495e'; f.tie = true; f.item = 'folder'; }
     if (tr.karriere === 'experte') { f.hat = 'helmet'; f.hatColor = '#f4f6f7'; f.item = 'laptop'; }
     switch (tk.phase) {
@@ -738,8 +807,8 @@
       case 'festanstellung': f.hat = 'helmet'; f.hatColor = '#f4f6f7'; break;
       case 'weiterbildung': f.item = 'book'; break;
       case 'projekt': f.hat = 'helmet'; f.hatColor = '#e67e22'; f.vest = true; break;
-      case 'geschaeftsleitung': f.hair = '#c9ccd0'; f.body = '#263238'; f.tie = true; f.item = 'folder'; f.hat = null; break;
-      case 'ruhestand': f.hair = '#c9ccd0'; f.hat = 'straw'; f.body = '#e67e22'; f.item = 'can'; f.tie = false; f.vest = false; break;
+      case 'geschaeftsleitung': f.body = '#263238'; f.tie = true; f.item = 'folder'; f.hat = null; break;
+      case 'ruhestand': f.hat = 'straw'; f.body = '#e67e22'; f.item = 'can'; f.tie = false; f.vest = false; break;
       default: break;
     }
     return f;
@@ -747,6 +816,9 @@
   function drawFigure(P, x, y, tk) {
     const f = outfit(tk), X = x - 3, Y = y - 12, O = '#13202c';
     P.sprite(X, Y, BODY, { o: O, h: f.hair, s: '#f2c9a0', c: f.body, d: PX.shade(f.body, 0.7), L: '#2c3e50' });
+    if (f.age >= 2) { P.px(X + 2, Y + 1, PX.shade(f.hair, 1.15)); P.px(X + 4, Y + 1, PX.shade(f.hair, 1.15)); }
+    if (f.age >= 3) { P.px(X + 2, Y + 2, O); P.px(X + 4, Y + 2, O); P.px(X + 3, Y + 2, '#7f8c8d'); }   // Brille
+    if (f.age >= 4) P.rect(X + 2, Y + 3, 3, 1, f.hair);                                                  // Bart
     if (f.vest) { P.rect(X + 1, Y + 7, 5, 1, '#ffd166'); P.rect(X + 1, Y + 8, 5, 1, '#e67e22'); }
     if (f.tie) { P.px(X + 3, Y + 5, '#c0392b'); P.px(X + 3, Y + 6, '#c0392b'); P.px(X + 3, Y + 7, '#a93226'); }
     if (f.hat) { const hh = HATS[f.hat]; P.sprite(X + hh.dx, Y + hh.dy, hh.rows, { o: O, H: f.hatColor || '#fff', K: '#1d1d1d', Y: '#f4d35e' }); if (f.hat === 'cap') P.px(X + 7, Y + 1, '#ffd166'); }
@@ -775,7 +847,7 @@
   const STAGE = { start: 0, ausbildung: 0.1, studium: 0.1, festanstellung: 0.28, experte: 0.45, fuehrung: 0.45, weiterbildung: 0.58, projekt: 0.7, geschaeftsleitung: 0.85, ruhestand: 1 };
   function progressOf(id) { const n = B.nodes[id]; return n && n.phase && STAGE[n.phase] != null ? (id === 'ziel' ? 1 : STAGE[n.phase]) : null; }
   const SKY = [[0, '#a9d8f0', '#fde9cf'], [0.45, '#6fc3ef', '#d8f1fb'], [0.75, '#86bde0', '#fbe3b6'], [0.9, '#f0a868', '#fde0b0'], [1, '#d9735a', '#fbc98a']];
-  const TINT = [[0, [255, 214, 170, 0.07]], [0.3, [255, 255, 255, 0]], [0.6, [255, 255, 255, 0]], [0.85, [255, 170, 80, 0.13]], [1, [255, 110, 60, 0.22]]];
+  const TINT = [[0, [255, 214, 170, 0.07]], [0.3, [255, 255, 255, 0]], [0.6, [255, 255, 255, 0]], [0.85, [255, 170, 80, 0.11]], [1, [255, 150, 110, 0.1]]];
   const mix = (a, b, f) => a + (b - a) * f;
   function lerpHex(a, b, f) { const A = parseInt(a.slice(1), 16), Bb = parseInt(b.slice(1), 16); return '#' + [16, 8, 0].map(sh => Math.round(mix((A >> sh) & 255, (Bb >> sh) & 255, f)).toString(16).padStart(2, '0')).join(''); }
   function keyed(list, p) { let i = 0; while (i < list.length - 2 && p > list[i + 1][0]) i++; const a = list[i], b = list[i + 1]; return [a, b, Math.max(0, Math.min(1, (p - a[0]) / (b[0] - a[0] || 1)))]; }
@@ -891,6 +963,7 @@
       P.diamondRing(sx, sy - 3, n.gate || n.key === 'start' || n.key === 'ziel' ? 32 : 28, (t * 2) % 1 < 0.55 ? '#ffffff' : '#ffd166');
     }
     life(P, t, PM, at);
+    seasonFx(P, t);
     tokens.forEach(tk => {
       const n = B.nodes[tk.node], [sx, sy] = proj(n.x, n.y), off = tk.count > 1 ? OFF[tk.idx % 4] : [0, 0];
       const x = sx + off[0], y = sy - 3 + off[1] - Math.round(Math.sin(Math.min(1, tk.hop) * Math.PI) * 6 * (tk.hop < 1 ? 1 : 0));
@@ -901,6 +974,19 @@
     (extra.fx || []).forEach(f => { const n = B.nodes[f.node]; if (!n) return; const [sx, sy] = proj(n.x, n.y); fireworks(P, sx, sy - 10, f.age); });
     const tc = tint(extra.progress);
     if (tc) { ctx.fillStyle = tc; ctx.fillRect(0, 0, CW, CH); }
+  }
+
+  /** Blütenblätter im Frühling, Laub im Herbst, Schneefall im Winter. */
+  function seasonFx(P, t) {
+    if (SEASON === 'sommer') return;
+    const winter = SEASON === 'winter', n = winter ? 150 : 50;
+    for (let i = 0; i < n; i++) {
+      const sp = winter ? 12 + hash(i, 7) * 10 : 8 + hash(i, 7) * 6, drift = winter ? 3 : 11;
+      const x = Math.round(((hash(i, 3) * CW + Math.sin(t * 0.9 + i) * 7 + t * drift) % CW + CW) % CW), y = Math.round((hash(i, 5) * CH + t * sp) % CH);
+      if (winter) P.rect(x, y, i % 6 ? 1 : 2, i % 6 ? 1 : 2, i % 3 ? '#ffffff' : '#dfe8ef');
+      else if (SEASON === 'herbst') { const c = ['#d9822b', '#c0392b', '#e0b03a', '#a0522d'][i % 4]; P.rect(x, y, 2, 1, c); if (Math.floor(t * 3 + i) % 2) P.px(x + 1, y + 1, PX.shade(c, 0.8)); }
+      else { P.px(x, y, i % 2 ? '#ffd6e7' : '#ffffff'); if (i % 3 === 0) P.px(x + 1, y, '#ffb7d0'); }
+    }
   }
 
   /* ---------- Tooltips ---------- */
@@ -918,5 +1004,5 @@
     return HOT.filter(o => x >= o.box[0] && x <= o.box[2] && y >= o.box[1] && y <= o.box[3]).sort((a, b) => area(a.box) - area(b.box))[0] || null;
   }
 
-  FA.iso = { CW, CH, proj, drawStatic, drawDynamic, hit, PROJECTS, COL, progressOf, skyColors, extras: () => ({ cows: COWS, hikers: HIKERS }) };
+  FA.iso = { CW, CH, proj, drawStatic, drawDynamic, hit, PROJECTS, COL, progressOf, skyColors, setEra, SEASON_OF, SEASON_LABEL, season: () => SEASON, build: () => BUILD, extras: () => ({ cows: COWS, hikers: HIKERS }) };
 })(globalThis);

@@ -14,6 +14,7 @@ Nach dem Titelbild – Azubi und erfahrener Kollege vor dem Kraftwerk im Sonnenu
 - **Felder:** Wissensfragen zu KI, Fragen zur KMW-KI-Strategie, Szenarien, Praxisaufgaben, Lebensereignisse, Zahltag und echte KMW-Projekte. Die Nummer auf einem Projektfeld steht auch am passenden Gebäude. Persönliche Lebensereignisse wie Hochzeit, Eigenheim oder Elternzeit sind illustriert.
 - **Falsche Antwort:** Bei einer falsch beantworteten Wissens- oder Strategiefrage geht es 1 bis 3 Felder zurück. Abzweigungen und Meilensteine wirken als Sperre; in den Meilenstein-Tests gibt es keinen Rückschritt.
 - **Meilensteine M1–M4:** Hier hält die Figur an. Von zwei Fragen muss mindestens eine richtig sein, sonst gibt es im nächsten Zug einen neuen Versuch. Wer besteht, sieht eine kleine Szene zum erreichten Schritt; am Spielende hängen alle Szenen als Polaroids an der Pinnwand, die sich als PNG speichern lässt.
+- **Kapitel und Jahreszeiten:** Jede neue Lebensphase beginnt mit einer Kapitelkarte. Die Aue wandert dabei vom Frühling (Ausbildung) bis in den Winter (Ruhestand), deine Figur wird sichtbar älter, und die Baustellen der KMW wachsen mit: Das Motorenkraftwerk geht von der Baugrube über den Rohbau in Betrieb.
 - **Wertung:** Kompetenz minus Risiko.
 
 ## Entscheidungen
@@ -24,16 +25,19 @@ Nach dem Titelbild – Azubi und erfahrener Kollege vor dem Kraftwerk im Sonnenu
   - Infrastruktur- oder Digitalprojekte
 
   Jede Wahl gibt dir ein Profil mit Vor- und Nachteil, das für den Rest des Spiels gilt.
-- **Lebensereignisse:** Bei vielen entscheidest du selbst, zum Beispiel beim Deepfake-Anruf oder bei der Phishing-Mail. Die Folgen zeigen sich danach.
+- **Lebensereignisse:** Bei vielen entscheidest du selbst, zum Beispiel beim Deepfake-Anruf oder bei der Phishing-Mail.
+- **Spätfolgen:** Manche Entscheidungen kommen einige Runden später zurück. Wer etwa einen Datenabfluss verschweigt, wird später von einer Sicherheitsuntersuchung eingeholt; wer meldet, bekommt Anerkennung und oft einen neuen Kontakt.
+- **Kollegen-Netzwerk:** Gute Antworten zu einem Thema bringen dir Ansprechpartner, etwa aus Datenschutz, Informationssicherheit, KI-Team, Betriebsrat, Recht & Compliance oder Netzleitstelle. Jeder hilft einmal je Lebensphase bei passenden Fragen und blendet eine falsche Antwort aus. Die Personen sind erfunden und sollten durch echte Rollen ersetzt werden.
+- **Ruhestand:** Je nach Laufbahn, Netzwerk und Wertung endet das Spiel im Schrebergarten, im Ehrenamt als KI-Pate, auf Reisen im Wohnmobil oder als KI-Botschafter auf der Bühne.
 - **Kompetenz-Börse:** Nach M1 und M3 kannst du Kompetenz in eine von vier Weiterbildungen investieren:
   - 🎯 Wunschzahl: einmal je Lebensphase die Zahl am Rad selbst bestimmen
   - 🛡️ Mentor: fängt Risiko ab
-  - 🤝 Netzwerk: mehr Kompetenz am Zahltag
+  - 💶 Gehaltsgespräch: mehr Kompetenz am Zahltag
   - 🤖 KI-Assistent: blendet bei Fragen zwei falsche Antworten aus
 
 ## Abzeichen
 
-Für besondere Leistungen gibt es 13 Abzeichen, manche nur über mehrere Spiele, etwa „alle Laufbahn-Profile gespielt“.
+Für besondere Leistungen gibt es 16 Abzeichen, manche nur über mehrere Spiele, etwa „alle Laufbahn-Profile gespielt“ oder „alle vier Ruhestands-Enden erlebt“.
 Sie werden nur in diesem Browser gespeichert und nicht übertragen.
 
 ## Die Karte
@@ -45,7 +49,7 @@ Bei „Bewegung reduzieren“ im Betriebssystem stehen alle Animationen still.
 
 ## Hinweise zum Prototyp
 
-- **Inhalte:** Die Fragen zur KMW-KI-Strategie und die Herausforderungen der Projekte sind Platzhalter. Sie sind im Spiel mit „Platzhalter“ markiert.
+- **Inhalte:** Die Fragen zur KMW-KI-Strategie, die Herausforderungen der Projekte und die Spätfolgen sind Platzhalter. Sie sind im Spiel mit „Platzhalter“ markiert.
 - **Projektfakten:** Sie stammen von kmw-ag.de (Stand 18.12.2026) und sollten vor einer Veröffentlichung geprüft werden.
 - **Lage der Gebäude:** Sie ist schematisch. Die Position von BHKW und Großwärmepumpe ist angenommen.
 - **Spielstand:** Ein Spiel lässt sich nicht speichern und später fortsetzen.

@@ -7,7 +7,7 @@ const path = require('path');
 
 const CONTENT_FILES = [
   'fragen-allgemein.js', 'fragen-strategie.js', 'szenarien.js', 'praxis-ereignisse.js',
-  'karriere-fragen.js', 'karriere-szenarien.js'
+  'karriere-fragen.js', 'karriere-szenarien.js', 'spaetfolgen.js', 'netzwerk.js'
 ];
 
 function load() {
@@ -83,6 +83,23 @@ function validate(cards, board) {
           if (er.some(x => !['erfolg', 'teil', 'fehl'].includes(x))) err(c, 'ergebnis muss erfolg|teil|fehl sein');
         }
         break;
+      case 'folge': {
+        if (!nonEmpty(c.titel) || !nonEmpty(c.text)) err(c, 'titel/text fehlt');
+        if (!['plus', 'minus'].includes(c.ton)) err(c, 'ton muss plus|minus sein');
+        if (!Array.isArray(c.ausloeser) || !c.ausloeser.length) err(c, 'ausloeser fehlt');
+        else c.ausloeser.forEach(a => {
+          const src = cards.find(x => x.id === a.karte);
+          const n = src ? (src.wahl || src.optionen || []).length : 0;
+          if (!src) err(c, 'ausloeser: Karte ' + a.karte + ' unbekannt');
+          else if (!Number.isInteger(a.option) || a.option < 0 || a.option >= n) err(c, 'ausloeser: Option ' + a.option + ' gibt es bei ' + a.karte + ' nicht');
+        });
+        if (!Array.isArray(c.nach) || c.nach.length !== 2 || !(c.nach[0] >= 1 && c.nach[1] >= c.nach[0])) err(c, 'nach: [min, max] mit 1 <= min <= max');
+        for (const k of Object.keys(c.effekt || {})) if (!['k', 'r', 'move', 'skip'].includes(k) || !Number.isInteger(c.effekt[k])) err(c, 'effekt.' + k + ' ungültig');
+        const KT = (globalThis.FA && globalThis.FA.KONTAKTE) || {};
+        if (c.kontakt && !KT[c.kontakt]) err(c, 'kontakt unbekannt: ' + c.kontakt);
+        if (!nonEmpty(c.lehre)) warnings.push(c.id + ': lehre fehlt (Lerneffekt!)');
+        break;
+      }
       default:
         err(c, 'unbekannter typ: ' + c.typ);
     }

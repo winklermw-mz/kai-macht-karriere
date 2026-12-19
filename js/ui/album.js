@@ -47,8 +47,8 @@
     // Endbild: hochskalieren, dann Polaroids gedreht einsetzen
     const out = scaled(bg), ctx = out.getContext('2d');
     list.forEach((e, i) => {
-      const col = i % cols, row = Math.floor(i / cols);
-      const x = (M + col * (PW + GAP)) * SC, y = (HEAD + row * (PH + GAP)) * SC;
+      const col = i % cols, row = Math.floor(i / cols), alone = cols > 1 && i === list.length - 1 && list.length % cols === 1;
+      const x = alone ? Math.round((w - PW) / 2) * SC : (M + col * (PW + GAP)) * SC, y = (HEAD + row * (PH + GAP)) * SC;
       const img = scaled(polaroid(e)), ang = TILT[i % TILT.length] * Math.PI / 180;
       ctx.save(); ctx.translate(x + img.width / 2, y + img.height / 2); ctx.rotate(ang);
       ctx.imageSmoothingEnabled = true;

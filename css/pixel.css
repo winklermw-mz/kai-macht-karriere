@@ -135,3 +135,47 @@ dialog.modal[open] { animation: pxpop .16s steps(3) both; }
 @media (prefers-reduced-motion: reduce) { .polaroid, .polaroid canvas.scene-canvas { animation: none; } }
 
 .feedback .setback { margin: .5rem 0 0; padding: .35rem .6rem; background: #3a1f2b; border-left: 4px solid #e30613; color: #ffd9d9; font-weight: 600; }
+
+/* Kollegen-Netzwerk */
+canvas.portrait { width: 24px; height: 28px; image-rendering: pixelated; display: block; }
+.contacts { list-style: none; margin: 0; padding: 0; display: grid !important; grid-template-columns: repeat(6, 1fr); gap: .25rem !important; }
+.contacts .contact { display: grid !important; grid-template-columns: 1fr !important; justify-items: center; gap: .1rem; font-size: .7rem; }
+.contacts .contact.unknown { opacity: .55; }
+.contacts .contact.used canvas { filter: grayscale(.8); opacity: .6; }
+.contacts .contact small { color: #d9e6f2; }
+.contact-help { display: inline-flex; align-items: center; gap: .35rem; }
+.contact-help canvas.portrait { width: 18px; height: 21px; }
+.card-body .rolle { margin: -.3rem 0 .4rem; font-weight: 700; color: #ffd166; }
+
+/* Spätfolgen */
+.folge-badge { margin: 0 0 .3rem; font-family: var(--px-font); font-size: 13px; padding: .2rem .5rem; display: inline-block; border: 3px solid var(--px-ink); }
+.folge-badge.minus { background: #5a1a22; color: #ffd9d9; }
+.folge-badge.plus { background: #1f5a33; color: #d9ffe6; }
+.rueckblick { margin: .2rem 0 .5rem; padding: .35rem .6rem; border-left: 4px solid #9aa3ad; background: rgba(255, 255, 255, .06); font-size: .9rem; }
+
+/* Ruhestands-Ende im Abschluss */
+.ending { margin: .2rem 0 1rem; }
+.ending .q { margin-top: .3rem; }
+
+/* Kapitelkarten */
+.chapter-card { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(8, 12, 24, .72); cursor: pointer; animation: chapter-in .35s steps(5) both; }
+.chapter-card.leaving { animation: chapter-out .28s steps(4) both; }
+.chapter-inner { width: min(680px, 92vw); background: #13202c; border: 4px solid var(--px-ink); box-shadow: 0 0 0 4px var(--pc), 8px 8px 0 rgba(0, 0, 0, .5); }
+.chapter-inner canvas.scene-canvas { margin: 0; border: 0; box-shadow: none; max-width: none; }
+.chapter-text { position: relative; padding: .8rem 1rem 1rem; text-align: center; border-top: 4px solid var(--pc); }
+.chapter-no { margin: 0; font-family: var(--px-font); font-size: 14px; color: var(--pc); letter-spacing: .06em; }
+.chapter-title { margin: .25rem 0; font-family: var(--px-font); font-weight: 400; font-size: 40px; line-height: 1; color: #fff3e0; text-shadow: 3px 3px 0 #000; }
+.chapter-motto { margin: .2rem 0 .6rem; color: #d9e6f2; }
+.chapter-bar { display: block; height: 4px; background: var(--pc); transform-origin: left; animation: chapter-bar var(--dur, 3600ms) linear both; }
+.chapter-hint { margin: .45rem 0 0; font-size: .75rem; color: #9fb3c4; }
+@keyframes chapter-in { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: none; } }
+@keyframes chapter-out { to { opacity: 0; transform: translateY(16px); } }
+@keyframes chapter-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (max-width: 560px) { .chapter-title { font-size: 28px; } }
+@media (prefers-reduced-motion: reduce) { .chapter-card, .chapter-card.leaving, .chapter-bar { animation: none; } }
+
+.t-folge { background: #6b2d5c; }
+.t-netzwerk { background: #1f6b6b; }
+
+.polaroids .polaroid:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - .6rem); }
+@media (max-width: 560px) { .polaroids .polaroid:last-child:nth-child(odd) { width: auto; } }

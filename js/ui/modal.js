@@ -6,7 +6,7 @@
   const { h } = FA.ui;
   const B = FA.board;
 
-  const META = B.TYPES;
+  const META = Object.assign({}, B.TYPES, { folge: { icon: '⏳', label: 'Spätfolge' }, netzwerk: { icon: '🤝', label: 'Netzwerk' } });
 
   /** Öffnet einen modalen Dialog. build(close) liefert den Inhalt; close(wert) schließt. */
   function show(build, opts) {
@@ -56,7 +56,7 @@
   /* ---------- Karten ---------- */
 
   /** Wissens-/Strategiefrage. evaluate(originalIndex) -> {correct, dk}. Resolve: Ergebnis von evaluate. */
-  function question({ card, kind, sub, order, evaluate, joker }) {
+  function question({ card, kind, sub, order, evaluate, joker, contacts }) {
     return show(close => {
       let answered = false;
       let result = null;
@@ -84,6 +84,7 @@
                 ? '⬅ Zurück auf dem Karriereweg: ' + result.setback.path.length + (result.setback.path.length === 1 ? ' Feld.' : ' Felder.')
                 : '🛡 Glück gehabt: Hinter eine Abzweigung oder einen Meilenstein geht es nicht zurück.') : null);
             if (jbtn) jbtn.disabled = true;
+            cbtns.forEach(b => { b.disabled = true; });
             next.hidden = false;
             next.focus();
           }
@@ -97,10 +98,21 @@
           jbtn.disabled = true; jbtn.textContent = '🤖 Assistent hat geholfen';
         }
       }, '🤖 KI-Assistent (' + joker.left + '×)') : null;
+      const hidden = [];
+      const cbtns = (contacts || []).map(c => {
+        const b = h('button', { class: 'btn ghost contact-help', type: 'button', title: c.rolle + ': blendet eine falsche Antwort aus (einmal je Lebensphase)',
+          onclick: () => {
+            const hide = c.use([...list.children].filter(x => x.classList.contains('struck')).map(x => order[[...list.children].indexOf(x)]));
+            [...list.children].forEach((x, i) => { if (hide.includes(order[i])) { x.disabled = true; x.classList.add('struck'); } });
+            cbtns.forEach(o => { o.disabled = true; });
+            b.textContent = c.icon + ' ' + c.name + ': „' + c.tipp + '“';
+          } }, FA.ui.scenes.portrait(c.id, true), ' ' + c.name + ' fragen');
+        return b;
+      });
       return h('div', { class: 'card' },
         head(kind, sub, card),
         h('div', { class: 'card-body' },
-          h('p', { class: 'q' }, card.text), list, fb, h('div', { class: 'actions' }, jbtn, next)));
+          h('p', { class: 'q' }, card.text), list, fb, h('div', { class: 'actions' }, cbtns, jbtn, next)));
     });
   }
 
@@ -179,6 +191,39 @@
         h('p', { class: 'q' }, card.text),
         chips(effekt),
         h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'OK')))));
+  }
+
+  /** Spätfolge einer früheren Entscheidung. */
+  function folge(res, sub) {
+    const c = res.card, mv = res.move && res.move.path ? res.move.path.length : 0;
+    return show(close => h('div', { class: 'card' },
+      head('folge', sub || '', null),
+      h('div', { class: 'card-body' },
+        FA.ui.scenes.canvas(c.ton === 'plus' ? 'folge-plus' : 'folge-minus'),
+        h('p', { class: 'folge-badge ' + c.ton }, c.ton === 'plus' ? '⏳ Deine Entscheidung zahlt sich aus' : '⏳ Deine Entscheidung holt dich ein'),
+        h('h2', { class: 'card-title' }, c.titel),
+        res.quelle ? h('p', { class: 'rueckblick' }, 'Rückblick, vor ' + res.rounds + (res.rounds === 1 ? ' Runde' : ' Runden') + ': „' + res.quelle.titel + '“', res.wahl ? h('br') : null, res.wahl ? h('em', null, 'Deine Wahl: ' + res.wahl) : null) : null,
+        h('p', { class: 'q' }, c.text),
+        c.lehre ? h('p', { class: 'expl' }, '💡 ' + c.lehre) : null,
+        chips({ k: res.dk, r: res.dr }),
+        mv ? h('p', { class: 'setback' }, '⬅ ' + mv + (mv === 1 ? ' Feld' : ' Felder') + ' zurück.') : null,
+        res.skip ? h('p', { class: 'setback' }, '⏸ Du setzt ' + res.skip + '× aus.') : null,
+        h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Weiter')))));
+  }
+  /** Neuer Kontakt im Kollegen-Netzwerk. */
+  function kontakt(id, why) {
+    const k = (FA.KONTAKTE || {})[id];
+    const tl = { datenschutz: 'Datenschutz', personal: 'Personal', sicherheit: 'Sicherheit', 'shadow-ai': 'Schatten-KI', beschaffung: 'Beschaffung', llm: 'Sprachmodelle', rag: 'RAG', architektur: 'Architektur', ml: 'Machine Learning', fuehrung: 'Führung', organisation: 'Organisation', recht: 'Recht', regeln: 'Regeln', governance: 'Governance', energie: 'Energie', qualitaet: 'Qualität' };
+    const topics = k.tags.map(t => tl[t]).filter(Boolean).slice(0, 4).join(', ');
+    return show(close => h('div', { class: 'card' },
+      head('netzwerk', 'Kollegen-Netzwerk', null),
+      h('div', { class: 'card-body' },
+        FA.ui.scenes.canvas('kontakt-' + id),
+        h('h2', { class: 'card-title' }, '🤝 Neuer Kontakt: ' + k.name),
+        h('p', { class: 'rolle' }, k.icon + ' ' + k.rolle),
+        h('p', { class: 'q' }, '„' + k.zitat + '“'),
+        h('p', null, why || 'Deine guten Antworten sind aufgefallen.', ' Ab jetzt kannst du ', h('b', null, k.name), ' einmal je Lebensphase um Rat fragen, wenn eine Frage zu ', h('b', null, topics), ' passt: Eine falsche Antwort wird ausgeblendet.'),
+        h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Danke, ' + k.name + '!')))));
   }
 
   /** Illustration zum Lebensereignis, falls vorhanden. */
@@ -290,6 +335,9 @@
           h('li', null, 'An Abzweigungen (Wegweiser) wählst du deine Laufbahn. Jede Wahl gibt dir ein Profil mit Vor- und Nachteilen für den Rest des Spiels.'),
           h('li', null, 'Das Zielfeld bestimmt, was passiert (siehe unten). Die Wegfarbe zeigt die Lebensphase.'),
           h('li', null, 'Falsche Antwort auf eine Wissens- oder Strategiefrage: 1 bis 3 Felder zurück (Zufall). Hinter Abzweigungen und Meilensteine geht es nicht zurück; die Meilenstein-Tests selbst haben keinen Rückschritt.'),
+          h('li', null, 'Spätfolgen: Manche Entscheidungen in Szenarien und Lebensereignissen kommen einige Runden später zurück – im Guten wie im Schlechten.'),
+          h('li', null, 'Kollegen-Netzwerk: Gute Antworten zu einem Thema bringen dir Kontakte (z. B. Datenschutz, Informationssicherheit). Jeder hilft einmal je Lebensphase bei passenden Fragen und blendet eine falsche Antwort aus.'),
+          h('li', null, 'Dein Ruhestand hängt von deinem Weg ab: Schrebergarten, Ehrenamt als KI-Pate, Wohnmobil-Reise oder KI-Botschafter.'),
           h('li', null, 'Gewertet wird: Kompetenz minus Risiko.')),
         h('ul', { class: 'legend' }, legend),
         h('h3', { class: 'rules-sub' }, 'Kompetenz-Börse'),
@@ -325,9 +373,15 @@
       h('div', { class: 'card-body' },
         h('h2', { class: 'card-title' }, 'Feierabend, ' + p.name + '!'),
         h('p', { class: 'score-big' }, 'Wertung: ', h('strong', null, score(p))),
+        p.ending && FA.engine.ENDINGS[p.ending] ? h('section', { class: 'ending' },
+          h('p', { class: 'field-label' }, FA.engine.ENDINGS[p.ending].icon + ' Dein Ruhestand: ' + FA.engine.ENDINGS[p.ending].titel),
+          FA.ui.scenes.canvas('end-' + p.ending),
+          h('p', { class: 'q' }, FA.engine.ENDINGS[p.ending].text)) : null,
         album(p),
         h('table', { class: 'result' }, h('tbody', null,
           row('Kompetenz', p.k), row('Risiko', p.r), row('Abgeschlossene Projekte', p.projects.length),
+          row('Netzwerk', (p.contacts || []).length + ' von ' + Object.keys(FA.KONTAKTE || {}).length + ' Kontakten'),
+          row('Spätfolgen erlebt', (p.folgenDone || []).length),
           row('Fragen richtig', p.correct + ' von ' + p.answered + ' (' + quote + ' %)'), row('Runden', rounds))),
         prof.length ? h('p', { class: 'q' }, 'Dein Profil: ' + prof.map(t => t.icon + ' ' + t.label).join(' · ')) : null,
         award && award.newBest && award.data.games > 1 ? h('p', { class: 'verdict ok' }, '🏆 Neue Bestwertung!') : null,
@@ -430,5 +484,5 @@
         h('ul', { class: 'badge-grid' }, FA.badges.LIST.map(b => badgeTile(b, d.unlocked[b.id])))], button: 'Schließen' });
   }
 
-  FA.ui.modal = { show, question, scenario, practice, event, eventChoice, shop, pickNumber, badges, info, choose, projekt, setup, rules, end };
+  FA.ui.modal = { show, question, scenario, practice, event, eventChoice, shop, pickNumber, badges, info, choose, projekt, setup, rules, end, folge, kontakt };
 })(globalThis);

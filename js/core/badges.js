@@ -22,6 +22,9 @@
     { id: 'praxis-theorie', icon: '🎓', titel: 'Praxis & Theorie', text: 'Ausbildung und Studium je einmal gespielt.', check: (p, g, h) => ['ausbildung', 'studium'].every(t => h.tracks.includes(t)) },
     { id: 'fach-fuehrung', icon: '👔', titel: 'Fach & Führung', text: 'Fachlaufbahn und Teamleitung je einmal gespielt.', check: (p, g, h) => ['experte', 'fuehrung'].every(t => h.tracks.includes(t)) },
     { id: 'allrounder', icon: '🌟', titel: 'Allrounder', text: 'Alle sechs Laufbahn-Profile gespielt.', check: (p, g, h) => ALL_TRACKS.every(t => h.tracks.includes(t)) },
+    { id: 'vernetzt', icon: '🤝', titel: 'Gut vernetzt', text: 'Alle sechs Kontakte im Kollegen-Netzwerk kennengelernt.', check: p => (p.contacts || []).length >= Object.keys(FA.KONTAKTE || {}).length && (p.contacts || []).length > 0 },
+    { id: 'weitblick', icon: '🔭', titel: 'Weitblick', text: 'Zwei positive Spätfolgen eigener Entscheidungen erlebt.', check: p => (p.folgenDone || []).filter(id => /^SF-1/.test(id)).length >= 2 },
+    { id: 'lebensabende', icon: '🌅', titel: 'Vier Lebensabende', text: 'Alle vier Ruhestands-Enden erlebt (über mehrere Spiele).', check: (p, g, h) => ['garten', 'mentor', 'reise', 'botschafter'].every(e => (h.endings || []).includes(e)) },
     { id: 'bauherr', icon: '🏭', titel: 'Bauherr der Aue', text: 'Alle sechs KMW-Projekte abgeschlossen (über mehrere Spiele).', check: (p, g, h) => ALL_PROJECTS.every(id => h.projects.includes(id)) }
   ];
 
@@ -33,9 +36,9 @@
   function load(store) {
     try {
       const d = JSON.parse((store || browserStore()).getItem(KEY) || 'null');
-      if (d && d.unlocked) return { unlocked: d.unlocked, tracks: d.tracks || [], projects: d.projects || [], games: d.games || 0, best: d.best == null ? null : d.best };
+      if (d && d.unlocked) return { unlocked: d.unlocked, tracks: d.tracks || [], projects: d.projects || [], endings: d.endings || [], games: d.games || 0, best: d.best == null ? null : d.best };
     } catch (e) { /* defekter Speicher: neu beginnen */ }
-    return { unlocked: {}, tracks: [], projects: [], games: 0, best: null };
+    return { unlocked: {}, tracks: [], projects: [], endings: [], games: 0, best: null };
   }
   function save(data, store) { try { (store || browserStore()).setItem(KEY, JSON.stringify(data)); } catch (e) { /* Speicher voll oder gesperrt */ } }
 
@@ -46,6 +49,7 @@
     const uniq = a => Array.from(new Set(a));
     d.tracks = uniq(d.tracks.concat(Object.values(p.tracks || {})));
     d.projects = uniq(d.projects.concat(p.projects || []));
+    d.endings = uniq(d.endings.concat(p.ending ? [p.ending] : []));
     d.games += 1;
     const newBest = d.best == null || game.score > d.best;
     if (newBest) d.best = game.score;

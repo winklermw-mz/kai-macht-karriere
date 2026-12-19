@@ -40,7 +40,7 @@
   const PERKS = {
     wunsch:    { label: 'Wunschzahl', icon: '🎯', cost: 3, desc: 'Einmal je Lebensphase bestimmst du die Zahl am Rad selbst.' },
     mentor:    { label: 'Mentor', icon: '🛡️', cost: 3, desc: 'Fängt die nächsten 3 Risikopunkte ab.' },
-    netzwerk:  { label: 'Netzwerk', icon: '🤝', cost: 2, desc: 'Jeder Zahltag bringt +1 Kompetenz extra.' },
+    netzwerk:  { label: 'Gehaltsgespräch', icon: '💶', cost: 2, desc: 'Jeder Zahltag bringt +1 Kompetenz extra.' },
     assistent: { label: 'KI-Assistent', icon: '🤖', cost: 2, desc: 'Zweimal: Bei einer Frage blendet der Assistent zwei falsche Antworten aus.' }
   };
   const MENTOR_SHIELD = 3, ASSISTENT_USES = 2;
@@ -70,7 +70,10 @@
         answered: 0, correct: 0,
         tracks: {},                   // Laufbahn-Profile: { start, karriere, projekt }
         perks: {}, shield: 0, absorbed: 0, // Kompetenz-Börse
-        gateFails: 0, eventsChosen: 0
+        gateFails: 0, eventsChosen: 0,
+        folgen: [], folgenDone: [],   // geplante Spätfolgen { id, due, quelle } und bereits erlebte
+        contacts: [], contactHits: {}, contactUsed: {},   // Kollegen-Netzwerk
+        ending: null
       })),
       current: 0, round: 1, finishCounter: 0, phase: 'PLAY'
     };
@@ -182,7 +185,10 @@
     const bp = branchProjects(p);
     const portfolio = bp.length && bp.every(id => p.projects.includes(id)) ? PORTFOLIO_BONUS : 0;
     p.k += bonus + portfolio;
-    return { place: p.finishOrder, bonus, portfolio };
+    p.folgen = [];
+    p.ending = ending(p);
+    p.album.push({ szene: 'end-' + p.ending, round: state.round, attempts: 1 });
+    return { place: p.finishOrder, bonus, portfolio, ending: p.ending };
   }
 
   /* ---------- Feld auflösen ---------- */
@@ -254,14 +260,16 @@
     dr = apply(p, { k: dk, r: dr });
     p.answered++;
     if (correct) p.correct++;
-    return { correct, dk, dr };
+    return { correct, dk, dr, kontakte: correct ? noteTopics(p, card.tags) : [] };
   }
 
   /** Falsche Antwort auf einer Frage (nicht am Meilenstein): 1 bis 3 Felder zurück.
       Abzweigungen und Meilensteine sind Sperren: Dorthin geht es nicht zurück, damit Laufbahnwahl und Tests gültig bleiben. */
   const SETBACK_MAX = 3;
-  function setback(state, p) {
-    const steps = state.rng.int(1, SETBACK_MAX), from = p.node, path = [];
+  function setback(state, p) { return backSteps(state, p, state.rng.int(1, SETBACK_MAX), true); }
+  /** Geht bis zu `steps` Felder zurück; Abzweigungen und Meilensteine sind Sperren. */
+  function backSteps(state, p, steps, count) {
+    const from = p.node, path = [];
     for (let i = 0; i < steps && p.history.length; i++) {
       const prev = B.nodes[p.history[p.history.length - 1]];
       if (!prev || prev.gate || prev.next.length > 1) break;
@@ -269,7 +277,7 @@
       path.push(p.node);
       if (prev.phase) p.phase = prev.phase;
     }
-    p.setbacks = (p.setbacks || 0) + path.length;
+    if (count) p.setbacks = (p.setbacks || 0) + path.length;
     return { steps, from, to: p.node, path, blocked: path.length < steps };
   }
 
@@ -279,7 +287,9 @@
     if (has(p, 'fuehrung')) { dk *= 2; if (dr > 0) dr += 1; }
     dr = apply(p, { k: dk, r: dr });
     p.answered++;
-    return { dk, dr, feedback: o.feedback || '' };
+    scheduleFolgen(state, p, card.id, idx);
+    const best = (o.k || 0) >= 2 && !(o.r > 0);
+    return { dk, dr, feedback: o.feedback || '', kontakte: best ? noteTopics(p, card.tags) : [] };
   }
 
   /** Projekt-Herausforderung. ergebnis: 'erfolg' (Projektkarte), 'teil' oder 'fehl'. */
@@ -306,11 +316,92 @@
   function applyEvent(state, p, card, choice) {
     const opt = card.wahl ? card.wahl[choice || 0] : null;
     const e = (opt ? opt.effekt : card.effekt) || {};
-    if (opt) p.eventsChosen = (p.eventsChosen || 0) + 1;
+    if (opt) { p.eventsChosen = (p.eventsChosen || 0) + 1; scheduleFolgen(state, p, card.id, choice || 0); }
     const dr = apply(p, e);
     if (e.skip) p.skip += e.skip;
     const mv = e.move ? moveSimple(state, p, e.move) : null;
     return { dk: e.k || 0, dr, skip: e.skip || 0, move: mv, feedback: opt ? opt.feedback || '' : '' };
+  }
+
+  /* ---------- Spätfolgen ---------- */
+  /** Plant Spätfolgen zu einer Entscheidung (Karten-ID + gewählte Option). */
+  function scheduleFolgen(state, p, cardId, option) {
+    const planned = [];
+    state.cards.filter(c => c.typ === 'folge' && (c.ausloeser || []).some(a => a.karte === cardId && a.option === option)).forEach(c => {
+      if (p.folgen.some(f => f.id === c.id) || p.folgenDone.includes(c.id)) return;
+      const [a, b] = c.nach || [3, 5];
+      p.folgen.push({ id: c.id, due: state.round + state.rng.int(a, b), quelle: cardId, option, round: state.round });
+      planned.push(c.id);
+    });
+    return planned;
+  }
+  /** Löst eine fällige Spätfolge aus (höchstens eine pro Zug). Liefert null, wenn nichts fällig ist. */
+  function takeFolge(state, p) {
+    if (p.finished) return null;
+    const i = p.folgen.findIndex(f => f.due <= state.round);
+    if (i < 0) return null;
+    const f = p.folgen.splice(i, 1)[0];
+    const card = state.cards.find(c => c.id === f.id);
+    if (!card) return null;
+    p.folgenDone.push(f.id);
+    const e = card.effekt || {};
+    const dr = apply(p, { k: e.k, r: e.r });
+    if (e.skip) p.skip += e.skip;
+    let move = null;
+    if (e.move < 0) move = backSteps(state, p, -e.move, false);
+    else if (e.move > 0) move = moveSimple(state, p, e.move);
+    const kontakt = card.kontakt && meet(p, card.kontakt) ? card.kontakt : null;
+    const quelle = state.cards.find(c => c.id === f.quelle) || null;
+    const opt = quelle ? (quelle.wahl || quelle.optionen || [])[f.option] : null;
+    return { card, quelle, wahl: opt ? opt.text : '', rounds: state.round - f.round, dk: e.k || 0, dr, skip: e.skip || 0, move, kontakt };
+  }
+
+  /* ---------- Kollegen-Netzwerk ---------- */
+  const KONTAKT_SCHWELLE = 2;   // so viele gute Antworten zu Themen einer Person, dann lernt man sie kennen
+  const KT = () => FA.KONTAKTE || {};
+  function meet(p, id) {
+    if (!KT()[id] || p.contacts.includes(id)) return false;
+    p.contacts.push(id);
+    return true;
+  }
+  /** Zählt gute Antworten je Kontakt; liefert neu kennengelernte Kontakte. */
+  function noteTopics(p, tags) {
+    const met = [];
+    Object.entries(KT()).forEach(([id, k]) => {
+      if (p.contacts.includes(id) || !(tags || []).some(t => k.tags.includes(t))) return;
+      p.contactHits[id] = (p.contactHits[id] || 0) + 1;
+      if (p.contactHits[id] >= KONTAKT_SCHWELLE && meet(p, id)) met.push(id);
+    });
+    return met;
+  }
+  /** Bekannte Kontakte, die bei dieser Frage helfen können (einmal je Lebensphase). */
+  function contactsFor(p, card) {
+    return p.contacts.filter(id => (card.tags || []).some(t => KT()[id].tags.includes(t)) && !(p.contactUsed[id] || []).includes(p.phase));
+  }
+  /** Kontakt fragen: blendet eine falsche Antwort aus. */
+  function useContact(state, p, id, card, hidden) {
+    if (!contactsFor(p, card).includes(id)) return [];
+    (p.contactUsed[id] = p.contactUsed[id] || []).push(p.phase);
+    const wrong = card.optionen.map((_, i) => i).filter(i => i !== card.korrekt && !(hidden || []).includes(i));
+    return state.rng.shuffle(wrong).slice(0, 1);
+  }
+
+  /* ---------- Ruhestand: verschiedene Enden ---------- */
+  const ENDINGS = {
+    botschafter: { titel: 'KI-Botschafter im Unruhestand', icon: '🎤', text: 'Mit Fachwissen und einem großen Netzwerk bleibst du gefragt: Du hältst Vorträge, berätst Stadtwerke und Start-ups und erklärst auf Konferenzen, wie KI in der Energiewirtschaft verantwortungsvoll gelingt.' },
+    mentor:      { titel: 'Mentor im Ehrenamt', icon: '🧑‍🏫', text: 'Dein Wissen hast du vorbildlich übergeben. Als ehrenamtlicher KI-Pate begleitest du jetzt Azubis und Schulklassen und zeigst, wie man KI klug und kritisch nutzt.' },
+    reise:       { titel: 'Unterwegs im Wohnmobil', icon: '🚐', text: 'Die Karriere war ein voller Erfolg. Jetzt geht es im Wohnmobil die Küsten Europas entlang, mit gelegentlichen Postkarten ans alte Team.' },
+    garten:      { titel: 'Feierabend im Schrebergarten', icon: '🌻', text: 'Tomaten, Sonnenblumen und eine Bank mit Blick auf den Rhein: Im Schrebergarten genießt du den verdienten Ruhestand.' }
+  };
+  const REISE_SCORE = 33;
+  /** Bestimmt das Ende aus Laufbahn, Netzwerk, Meilenstein M4 und Wertung. */
+  function ending(p) {
+    const net = (p.contacts || []).length;
+    if ((has(p, 'digital') || has(p, 'experte')) && net >= 5) return 'botschafter';
+    const m4 = (p.album || []).find(a => a.szene === 'm4');
+    if (m4 && m4.attempts === 1 && (p.gateFails || 0) === 0 && net >= 4) return 'mentor';
+    if (score(p) >= REISE_SCORE) return 'reise';
+    return 'garten';
   }
 
   /* ---------- Kompetenz-Börse ---------- */
@@ -383,7 +474,7 @@
   }
 
   FA.engine = {
-    TRACKS, PORTFOLIO_BONUS, PERKS, buyPerk, canWish, useWish, jokersLeft, useJoker, setback, SETBACK_MAX, profile, branchProjects, PLAYER_COLORS, FINISH_BONUS, GATE_PASS_BONUS, GATE_QUESTIONS, GATE_MIN_CORRECT, SPIN_MAX,
+    TRACKS, PORTFOLIO_BONUS, PERKS, ENDINGS, REISE_SCORE, KONTAKT_SCHWELLE, ending, scheduleFolgen, takeFolge, backSteps, noteTopics, contactsFor, useContact, buyPerk, canWish, useWish, jokersLeft, useJoker, setback, SETBACK_MAX, profile, branchProjects, PLAYER_COLORS, FINISH_BONUS, GATE_PASS_BONUS, GATE_QUESTIONS, GATE_MIN_CORRECT, SPIN_MAX,
     createGame, current, score, nodeOf, draw, drawForPhase, shuffledOrder, spin, options, stepTo, mustStop,
     moveSimple, finish, resolveField, gateEncounter, evaluateQuestion, evaluateScenario,
     evaluateProject, evaluatePractice, applyEvent, resolveGate, beginTurn, endTurn, ranking

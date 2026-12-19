@@ -156,22 +156,37 @@
       ellipse(cx, by - H, r - 1, Math.max(1, ry - 1), p.top);
     }
 
-    function tree(x, y, s, v) {
+    /** Baum; season: fruehling | sommer | herbst | winter (Standard: sommer). */
+    function tree(x, y, s, v, season) {
       rect(x - 1, y - 4, 2, 5, '#6b4a2b');
-      const cy = y - 4 - s;
+      const cy = y - 4 - s, win = season === 'winter';
       if (v > 0.66) {   // Nadelbaum
         for (let i = 0; i < 3; i++) {
           const w = s + 2 - i * 2, yy = cy + 3 - i * 4;
           poly([[x - w - 1, yy + 4], [x, yy - 4], [x + w + 1, yy + 4]], '#1f4d2b');
           poly([[x - w, yy + 3], [x, yy - 3], [x + w, yy + 3]], '#2f6e3c');
           poly([[x - w, yy + 3], [x, yy - 3], [x, yy + 3]], '#3f8a4a');
+          if (win) { line(x - w + 1, yy + 2, x - 1, yy - 2, '#f3f7fa'); line(x, yy - 3, x + w - 2, yy + 1, '#dfe8ee'); }
         }
+        if (win) px(x, cy - 9, '#ffffff');
         return;
       }
-      disc(x, cy, s + 1, '#24502c');
-      disc(x, cy, s, '#3d8a3c');
-      disc(x - 1, cy - 1, Math.max(1, s - 2), '#55a548');
-      px(x - 2, cy - 2, '#82c96a'); px(x + 1, cy - s + 1, '#82c96a');
+      if (win) {   // kahler Laubbaum mit Schnee
+        line(x, y - 4, x, cy - 2, '#5a3d24'); line(x, cy + 1, x - s, cy - 2, '#5a3d24'); line(x, cy, x + s, cy - 3, '#5a3d24');
+        line(x - 1, cy - 1, x - 2, cy - s, '#5a3d24'); line(x + 1, cy - 1, x + 2, cy - s - 1, '#5a3d24');
+        px(x - s, cy - 3, '#ffffff'); px(x + s, cy - 4, '#ffffff'); px(x - 2, cy - s - 1, '#ffffff'); px(x + 2, cy - s - 2, '#ffffff'); px(x, cy - 3, '#eef3f7');
+        rect(x - 2, y, 5, 1, '#ffffff');
+        return;
+      }
+      const C = season === 'herbst'
+        ? [['#7a3d12', '#c0621f', '#e0893a', '#f4b860'], ['#6e2a1a', '#b23a26', '#d6553a', '#f08a6a'], ['#7a5a12', '#c49a24', '#e3be3c', '#f6dc78']][Math.floor(v * 4.5) % 3]
+        : season === 'fruehling' ? ['#2b5a30', '#4a9a44', '#62b552', '#9edb7a'] : ['#24502c', '#3d8a3c', '#55a548', '#82c96a'];
+      disc(x, cy, s + 1, C[0]);
+      disc(x, cy, s, C[1]);
+      disc(x - 1, cy - 1, Math.max(1, s - 2), C[2]);
+      px(x - 2, cy - 2, C[3]); px(x + 1, cy - s + 1, C[3]);
+      if (season === 'fruehling') { px(x + 1, cy - 1, '#ffd6e7'); px(x - s + 1, cy, '#ffffff'); px(x + s - 1, cy + 1, '#ffb7d0'); px(x - 1, cy + s - 1, '#ffd6e7'); }
+      if (season === 'herbst') { px(x - 3, y + 1, C[2]); px(x + 2, y, C[1]); }
     }
 
     const gw = ch => (FONT[ch] ? FONT[ch].length / 5 : 3);

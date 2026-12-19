@@ -7,7 +7,7 @@ const path = require('path');
 const root = path.join(__dirname, '..', 'js');
 ['core/rng.js', 'core/board-def.js', 'core/engine.js', 'core/badges.js',
  'content/fragen-allgemein.js', 'content/fragen-strategie.js', 'content/szenarien.js', 'content/praxis-ereignisse.js',
- 'content/karriere-fragen.js', 'content/karriere-szenarien.js'].forEach(f => require(path.join(root, f)));
+ 'content/karriere-fragen.js', 'content/karriere-szenarien.js', 'content/spaetfolgen.js', 'content/netzwerk.js'].forEach(f => require(path.join(root, f)));
 
 const FA = globalThis.FA;
 const E = FA.engine;
@@ -394,16 +394,18 @@ test('Abzeichen: Auswertung, Speicherung, über Spiele gesammelt', () => {
 
 /* ---------- Simulation ---------- */
 
-function simulate(seed, names) {
+function simulate(seed, names, skill) {
   const s = E.createGame({ names, seed });
+  const pickQ = card => skill == null ? s.rng.int(0, 3) : (s.rng.next() < skill ? card.korrekt : (card.korrekt + 1 + s.rng.int(0, card.optionen.length - 2)) % card.optionen.length);
+  const pickS = card => { if (skill == null || s.rng.next() >= skill) return s.rng.int(0, 2); const i = card.optionen.findIndex(o => (o.k || 0) >= 2 && !(o.r > 0)); return i < 0 ? 0 : i; };
   let guard = 0, turns = 0;
   while (s.phase !== 'DONE' && guard++ < 5000) {
     const p = E.current(s);
     const t = E.beginTurn(s);
     turns++;
     const doEnc = enc => {
-      if (enc.kind === 'frage') { if (!E.evaluateQuestion(s, p, enc.card, s.rng.int(0, 3)).correct) E.setback(s, p); }
-      else if (enc.kind === 'szenario') E.evaluateScenario(s, p, enc.card, s.rng.int(0, 2));
+      if (enc.kind === 'frage') { if (!E.evaluateQuestion(s, p, enc.card, pickQ(enc.card)).correct) E.setback(s, p); }
+      else if (enc.kind === 'szenario') E.evaluateScenario(s, p, enc.card, pickS(enc.card));
       else if (enc.kind === 'praxis') E.evaluatePractice(s, p, enc.card, s.rng.int(0, enc.card.checkliste.length));
       else if (enc.kind === 'projekt') E.evaluateProject(s, p, enc.card, s.rng.int(0, 2));
       else if (enc.kind === 'gate') { const g = E.resolveGate(s, p, enc.gate, enc.cards.map(() => s.rng.next() < 0.6)); if (g.passed) E.buyPerk(s, p, Object.keys(E.PERKS)[s.rng.int(0, 3)]); }
@@ -415,6 +417,7 @@ function simulate(seed, names) {
     };
     if (t.kind === 'gate') E.resolveGate(s, p, t.gate, t.cards.map(() => s.rng.next() < 0.6));
     else if (t.kind === 'roll') {
+      E.takeFolge(s, p);
       let remaining = E.spin(s);
       while (remaining-- > 0) {
         const o = E.options(s, p);
@@ -438,14 +441,69 @@ test('Simulation: 40 Zufallsspiele mit 1 bis 4 Personen terminieren konsistent',
     s.players.forEach(p => {
       assert.ok(p.finished && p.k >= 0 && p.r >= 0);
       assert.deepEqual(p.gatesPassed.sort(), ['m1', 'm2', 'm3', 'm4'], 'Alle Meilensteine müssen bestanden sein');
-      assert.equal(p.album.length, 4);
+      assert.equal(p.album.length, 5);
       assert.deepEqual([p.album[0].szene, p.album[1].szene, p.album[3].szene], ['m1', 'm2', 'm4']);
+      assert.ok(Object.keys(E.ENDINGS).includes(p.ending) && p.album[4].szene === 'end-' + p.ending);
       assert.ok(['m3x', 'm3l'].includes(p.album[2].szene));
       p.album.forEach((a, i) => { assert.ok(a.attempts >= 1); if (i) assert.ok(a.round >= p.album[i - 1].round); });
     });
     maxRounds = Math.max(maxRounds, s.round); totalRounds += s.round;
   }
   console.log('      Runden je Spiel: Ø ' + (totalRounds / 40).toFixed(1) + ', max ' + maxRounds);
+});
+
+test('Realistische Spieler (75 % richtig): Spieldauer, Enden, Netzwerk, Spätfolgen', () => {
+  const N = 120, end = {}, rounds = [], nets = [], folgen = [], scores = [];
+  for (let seed = 1; seed <= N; seed++) {
+    const { s } = simulate(seed, ['A'], 0.75);
+    const p = s.players[0];
+    assert.equal(s.phase, 'DONE');
+    end[p.ending] = (end[p.ending] || 0) + 1; rounds.push(s.round); nets.push(p.contacts.length); folgen.push(p.folgenDone.length); scores.push(E.score(p));
+    assert.ok(p.contacts.every(id => FA.KONTAKTE[id]));
+    assert.equal(new Set(p.contacts).size, p.contacts.length);
+  }
+  const avg = a => (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1);
+  const sorted = scores.slice().sort((a, b) => a - b);
+  console.log('      Runden Ø ' + avg(rounds) + ' · Wertung Ø ' + avg(scores) + ' (Median ' + sorted[N >> 1] + ', P75 ' + sorted[Math.floor(N * 0.75)] + ') · Kontakte Ø ' + avg(nets) + ' · Spätfolgen Ø ' + avg(folgen));
+  console.log('      Enden: ' + JSON.stringify(end));
+  assert.ok(Object.keys(end).length >= 3, 'Enden zu einseitig verteilt');
+});
+
+test('Spätfolge: Entscheidung wird geplant und später ausgelöst', () => {
+  const s = E.createGame({ names: ['A'], seed: 5 }); const p = s.players[0];
+  const sz = FA.content.find(c => c.id === 'SZ-001');
+  E.evaluateScenario(s, p, sz, 0);
+  assert.equal(p.folgen.length, 1);
+  const f = p.folgen[0];
+  assert.equal(f.id, 'SF-001'); assert.ok(f.due >= s.round + 3 && f.due <= s.round + 5);
+  assert.equal(E.takeFolge(s, p), null, 'noch nicht fällig');
+  s.round = f.due;
+  const r0 = p.r, res = E.takeFolge(s, p);
+  assert.equal(res.card.id, 'SF-001'); assert.equal(res.quelle.id, 'SZ-001');
+  assert.equal(p.r, r0 + 2); assert.equal(p.skip, 1);
+  assert.deepEqual(p.folgenDone, ['SF-001']); assert.equal(p.folgen.length, 0);
+  E.evaluateScenario(s, p, sz, 0);
+  assert.equal(p.folgen.length, 0, 'jede Spätfolge nur einmal');
+  // positive Folge bringt einen Kontakt
+  E.evaluateScenario(s, p, sz, 1);
+  s.round = p.folgen[0].due;
+  const plus = E.takeFolge(s, p);
+  assert.equal(plus.kontakt, 'ivo'); assert.ok(p.contacts.includes('ivo'));
+});
+
+test('Kollegen-Netzwerk: kennenlernen und einmal je Lebensphase fragen', () => {
+  const s = E.createGame({ names: ['A'], seed: 9 }); const p = s.players[0];
+  p.phase = 'festanstellung';
+  assert.deepEqual(E.noteTopics(p, ['datenschutz']), []);
+  assert.deepEqual(E.noteTopics(p, ['datenschutz', 'personal']), ['dana']);
+  const card = { tags: ['datenschutz'], optionen: ['a', 'b', 'c', 'd'], korrekt: 2 };
+  assert.deepEqual(E.contactsFor(p, card), ['dana']);
+  const hide = E.useContact(s, p, 'dana', card, [0]);
+  assert.equal(hide.length, 1); assert.ok(hide[0] !== 2 && hide[0] !== 0);
+  assert.deepEqual(E.contactsFor(p, card), [], 'in derselben Phase verbraucht');
+  p.phase = 'experte';
+  assert.deepEqual(E.contactsFor(p, card), ['dana'], 'in der nächsten Phase wieder da');
+  assert.deepEqual(E.contactsFor(p, { tags: ['llm'] }), []);
 });
 
 test('Falsche Antwort: 1 bis 3 Felder zurück, nie hinter Abzweigung oder Meilenstein', () => {

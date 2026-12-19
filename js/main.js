@@ -36,20 +36,22 @@
 
   /* ---------- Meilenstein-Test ---------- */
   async function runGate(p, enc) {
-    const results = [];
+    const results = [], met = [];
     for (let i = 0; i < enc.cards.length; i++) {
       const card = enc.cards[i];
       const order = E.shuffledOrder(state, card.optionen.length);
       const r = await M.question({
         card, kind: 'gate', order,
         sub: enc.gate.titel + ' · ' + enc.gate.untertitel + ' · Frage ' + (i + 1) + '/' + enc.cards.length,
-        evaluate: c => E.evaluateQuestion(state, p, card, c), joker: joker(p, card)
+        evaluate: c => E.evaluateQuestion(state, p, card, c), joker: joker(p, card), contacts: contactsHelp(p, card)
       });
       results.push(r.correct);
+      met.push(...(r.kontakte || []));
       ui.render(state, visual);
     }
     const res = E.resolveGate(state, p, enc.gate, results);
     ui.render(state, visual);
+    await meetContacts(p, met);
     if (res.passed) {
       ui.log(p.name + ' besteht ' + enc.gate.titel + ' (' + res.correctCount + '/' + res.total + ')');
       ui.celebrate(p.node);
@@ -70,6 +72,26 @@
     }
   }
 
+  /** Kontakte aus dem Netzwerk, die bei dieser Frage helfen können. */
+  function contactsHelp(p, card) {
+    const KT = FA.KONTAKTE || {};
+    return E.contactsFor(p, card).map(id => ({ id, name: KT[id].name, rolle: KT[id].rolle, icon: KT[id].icon, tipp: 'Die eine Antwort kannst du streichen.',
+      use: hidden => { const hide = E.useContact(state, p, id, card, hidden); ui.log(p.name + ' fragt ' + KT[id].name); ui.render(state, visual); return hide; } }));
+  }
+  /** Zeigt neu kennengelernte Kontakte nacheinander. */
+  async function meetContacts(p, ids, why) {
+    for (const id of ids || []) { await M.kontakt(id, why); ui.render(state, visual); }
+  }
+  /** Kapitelkarte beim ersten Betreten einer Lebensphase. */
+  const seenChapters = new Set(['start']);
+  async function chapterCheck(p) {
+    const ph = p.phase;
+    if (!B.PHASES[ph] || seenChapters.has(ph)) return;
+    seenChapters.add(ph);
+    ui.render(state, visual);
+    await FA.ui.chapter.show({ n: seenChapters.size - 1, phase: ph, label: B.PHASES[ph].label, season: FA.iso.SEASON_OF[ph], color: B.PHASES[ph].color });
+  }
+
   /* ---------- Begegnung auf einem Feld ---------- */
   async function handleEncounter(p, enc) {
     switch (enc.kind) {
@@ -77,15 +99,17 @@
         const card = enc.card;
         const kind = card.thema === 'strategie' ? 'strategie' : 'wissen';
         const order = E.shuffledOrder(state, card.optionen.length);
-        const r = await M.question({ card, kind, order, sub: p.name + ' · ' + B.PHASES[p.phase].label, joker: joker(p, card),
+        const r = await M.question({ card, kind, order, sub: p.name + ' · ' + B.PHASES[p.phase].label, joker: joker(p, card), contacts: contactsHelp(p, card),
           evaluate: c => { const res = E.evaluateQuestion(state, p, card, c); if (!res.correct) res.setback = E.setback(state, p); return res; } });
         ui.log(p.name + ': ' + (r.correct ? 'richtig' : 'falsch') + (r.dk ? ' (' + fmt(r) + ')' : ''));
         if (r.setback && r.setback.path.length) { await animatePath(p, r.setback.path); ui.render(state, visual); }
+        await meetContacts(p, r.kontakte);
         break;
       }
       case 'szenario': {
         const r = await M.scenario({ card: enc.card, sub: p.name + ' · ' + B.PHASES[p.phase].label, evaluate: i => E.evaluateScenario(state, p, enc.card, i) });
         ui.log(p.name + ': Szenario „' + enc.card.titel + '" (' + (fmt(r) || '±0') + ')');
+        await meetContacts(p, r.kontakte);
         break;
       }
       case 'praxis': {
@@ -115,6 +139,7 @@
         ui.render(state, visual);
         if (res.move) {
           await animatePath(p, res.move.path);
+          await chapterCheck(p);
           await afterMove(p, res.move, false);
         }
         break;
@@ -137,7 +162,8 @@
       ui.celebrate(p.node);
       if (!reducedMotion()) await sleep(1600);
       await M.info({ kind: 'ziel', sub: p.name, title: 'Feierabend! 🏡',
-        body: text('Ruhestandsbonus: +' + fin.bonus + ' Kompetenz.' + (fin.portfolio ? ' Portfolio komplett: +' + fin.portfolio + ' Kompetenz!' : '') + ' Ein erfülltes Berufsleben bei der KMW geht zu Ende.'), button: 'Weiter' });
+        art: FA.ui.scenes.canvas('end-' + fin.ending),
+        body: text('Ruhestandsbonus: +' + fin.bonus + ' Kompetenz.' + (fin.portfolio ? ' Portfolio komplett: +' + fin.portfolio + ' Kompetenz!' : '') + ' Dein Weg führt dich ' + ({ garten: 'in den Schrebergarten', mentor: 'ins Ehrenamt als KI-Pate', reise: 'auf große Reise', botschafter: 'als KI-Botschafter auf die Bühne' })[fin.ending] + '.'), button: 'Weiter' });
       return;
     }
     if (full || mv.gate) await handleEncounter(p, E.resolveField(state, p));
@@ -178,6 +204,15 @@
       await M.info({ kind: 'gate', sub: t.gate.titel, title: 'Nachsitzen: ' + t.gate.untertitel, body: text(p.name + ', du wiederholst den Meilenstein-Test mit neuen Fragen.'), button: 'Los' });
       await runGate(p, t);
     } else {
+      const f = E.takeFolge(state, p);
+      if (f) {
+        ui.render(state, visual);
+        ui.log(p.name + ': Spätfolge „' + f.card.titel + '"');
+        await M.folge(f, p.name + ' · ' + B.PHASES[p.phase].label);
+        if (f.move && f.move.path.length) { await animatePath(p, f.move.path); ui.render(state, visual); }
+        if (f.kontakt) await meetContacts(p, [f.kontakt], 'Deine kluge Entscheidung hat sich herumgesprochen.');
+        ui.render(state, visual);
+      }
       ui.setStatus(p.name + ', du bist dran.');
       const forced = await ui.waitRoll(E.canWish(p));
       ui.setStatus('');
@@ -190,6 +225,7 @@
       await ui.animateWheel(value);
       ui.log(p.name + ' dreht ' + value);
       await moveWithChoices(p, value);
+      await chapterCheck(p);
       await afterMove(p, { gate: false }, true);
     }
     E.endTurn(state);
