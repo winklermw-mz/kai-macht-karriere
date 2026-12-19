@@ -98,6 +98,11 @@
       P.rect(x - 5, y - 47, 11, 3, '#1b1f2a'); P.rect(x - 9, y - 49, 19, 2, OUT); P.rect(x - 8, y - 49, 17, 1, '#2c3444');
       P.rect(x + 7, y - 48, 1, 6, '#f1c40f'); P.rect(x + 6, y - 42, 3, 2, '#f1c40f');
     }
+    // Mimik: Blinzeln, Sprechen, Staunen, Schlafen
+    if ((o.blink || o.sleep) && !o.glasses) { P.rect(x - 2, y - 39, 2, 1, Sd); P.rect(x + 2, y - 39, 2, 1, Sd); P.px(x - 1, y - 39, OUT); P.px(x + 3, y - 39, OUT); P.px(x - 2, y - 39, Sd); P.px(x + 2, y - 39, Sd); }
+    if (o.talk && !o.beard) { P.rect(x - 1, y - 36, 4, 2, '#7a2e22'); P.rect(x, y - 35, 2, 1, '#e8857a'); }
+    if (o.wow && !o.beard) { P.rect(x - 1, y - 36, 3, 1, S); P.rect(x, y - 36, 2, 2, '#7a2e22'); P.rect(x - 3, y - 42, 3, 1, dark(o.hair || '#5a3a22')); P.rect(x + 2, y - 42, 3, 1, dark(o.hair || '#5a3a22')); }
+    if (o.sweat) { P.px(x + 6, y - 43, '#bfe6ff'); P.rect(x + 6, y - 42, 2, 2, '#4cc9f0'); }
     if (arms.r === 'phone' && !o.nophone) { P.rect(x + 4, y - 44, 3, 7, '#2c3e50'); P.px(x + 5, y - 43, '#4cc9f0'); }
     if (o.helmet) {
       P.rect(x, y - 49, 1, 4, dark(o.helmet)); P.rect(x + 2, y - 48, 2, 2, '#ffffff');
@@ -105,13 +110,37 @@
     } else if (o.hair) { P.rect(x + 1, y - 46, 3, 1, lite(o.hair)); }
   }
   /** Zeichnet eine Figur; flip = schaut nach links. */
+  let NOW = 0;   // Zeit der gerade gezeichneten Szene: Figuren atmen und blinzeln von selbst
   function fig(ctx, x, y, o, flip) {
+    const ph = (x * 0.37) % 3.4, bob = o.still || NOW <= 0 ? 0 : Math.floor((NOW + ph) * 1.3) % 2, blinkNow = !o.still && NOW > 0 && ((NOW + ph) % 3.4) < 0.16;
+    if (blinkNow) o = Object.assign({}, o, { blink: true });
     const oc = document.createElement('canvas'); oc.width = 48; oc.height = 62;
     figure(PX.create(oc.getContext('2d')), 24, 60, o);
+    // Atmen: Oberkörper hebt sich um 1 px, Beine und Füße bleiben stehen
+    const cut = 44;   // Zeile im Figurenbild: darunter Hüfte, Beine, Schuhe
     ctx.save(); ctx.imageSmoothingEnabled = false;
-    if (flip) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(oc, -24, y - 60); }
-    else ctx.drawImage(oc, x - 24, y - 60);
+    if (flip) { ctx.translate(x, 0); ctx.scale(-1, 1); x = 0; }
+    ctx.drawImage(oc, 0, cut, 48, 62 - cut, x - 24, y - 60 + cut, 48, 62 - cut);
+    ctx.drawImage(oc, 0, 0, 48, cut, x - 24, y - 60 - bob, 48, cut);
+    if (bob) ctx.drawImage(oc, 0, cut - 1, 48, 1, x - 24, y - 60 + cut - 1, 48, 1);   // Lücke an der Hüfte schließen
     ctx.restore();
+  }
+
+  /** Lebendige Figur: atmet (wippt), blinzelt zeitversetzt; o.alt = abwechselnde Zusatz-Pose (z. B. Gestik beim Reden). */
+  function live(ctx, x, y, o, flip, t, ph) {
+    t = t || 0; ph = ph || 0;
+    const tt = t + ph * 1.7;
+    const alt = o.alt && Math.floor(tt * (o.altRate || 0.8)) % 2 ? o.alt : null;
+    fig(ctx, x, y, Object.assign({}, o, alt || {}, { alt: null }), flip);
+  }
+  /** Sprechblase mit Pixeltext; dir = Seite des Zipfels (-1 links, 1 rechts). */
+  function bubble(P, x, y, str, dir, think) {
+    const lines = String(str).split('|'), w = Math.max(...lines.map(l => P.textWidth(l))) + 6, h = lines.length * 7 + 4;
+    P.rect(x - 1, y - 1, w + 2, h + 2, OUT); P.rect(x, y, w, h, '#ffffff'); P.rect(x, y + h - 1, w, 1, '#e3e8ee');
+    lines.forEach((l, i) => P.text(x + 3, y + 3 + i * 7, l, '#2b3140'));
+    const tx = dir < 0 ? x + 4 : x + w - 6;
+    if (think) { P.rect(tx, y + h + 2, 2, 2, OUT); P.px(tx + (dir < 0 ? -2 : 3), y + h + 5, OUT); }
+    else { P.rect(tx, y + h, 3, 2, '#ffffff'); P.px(tx + (dir < 0 ? -1 : 3), y + h + 1, OUT); P.px(tx + 1, y + h + 2, OUT); P.px(tx + (dir < 0 ? 0 : 2), y + h + 2, OUT); P.rect(tx - (dir < 0 ? 0 : 0), y + h + 1, 1, 1, OUT); }
   }
 
   /* ---------- Besetzung ---------- */
@@ -426,7 +455,7 @@
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.className = 'scene-canvas';
     cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', LABELS[key]);
     const ctx = cv.getContext('2d'), P = PX.create(ctx);
-    const paint = tt => { ctx.clearRect(0, 0, W, H); draw(ctx, P, tt, opts.data); vignette(P); };
+    const paint = tt => { NOW = tt; ctx.clearRect(0, 0, W, H); draw(ctx, P, tt, opts.data); vignette(P); NOW = 0; };
     paint(0);
     if (!opts.still && !FA.ui.reducedMotion()) {
       const t0 = performance.now(); let last = 0;
@@ -464,10 +493,12 @@
 
   /** Weitere Szenen registrieren, z. B. für Lebensereignisse (Schlüssel = Karten-ID). */
   function register(key, draw, label) { SCENES[key] = draw; LABELS[key] = label; }
+  /** Zeichnet eine Szene zu einem festen Zeitpunkt (für Export und Prüfungen). */
+  function paintAt(key, ctx, t, data) { const P = PX.create(ctx); NOW = t || 0; ctx.clearRect(0, 0, W, H); SCENES[key](ctx, P, t, data); vignette(P); NOW = 0; }
   const has = key => !!SCENES[key];
   const kit = { figure, fig, kid, room, outdoor, cloud, sun, heart, window_, sign, garland, confetti, shadow, plant, lite, dark,
-    logo, logoPlate, dither, lamp, photo, mug, turbine, skyline, balloon, table, MW_GREY, A,
+    logo, logoPlate, dither, lamp, photo, mug, turbine, skyline, balloon, table, MW_GREY, A, live, bubble,
     W, H, FLOOR, FEET, OUT, S, KMW_RED, AZUBI, MEISTER, HR, CHEF, ME };
 
-  FA.ui.scenes = { canvas, register, has, kit, W, H, CAPTIONS, keys: Object.keys(SCENES) };
+  FA.ui.scenes = { canvas, register, paintAt, has, kit, W, H, CAPTIONS, keys: Object.keys(SCENES) };
 })(globalThis);
