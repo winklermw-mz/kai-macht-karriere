@@ -27,7 +27,7 @@ Nach dem Titelbild – Azubi und erfahrener Kollege vor dem Kraftwerk im Sonnenu
   Jede Wahl gibt dir ein Profil mit Vor- und Nachteil, das für den Rest des Spiels gilt.
 - **Lebensereignisse:** Bei vielen entscheidest du selbst, zum Beispiel beim Deepfake-Anruf oder bei der Phishing-Mail.
 - **Spätfolgen:** Manche Entscheidungen kommen einige Runden später zurück. Wer etwa einen Datenabfluss verschweigt, wird später von einer Sicherheitsuntersuchung eingeholt; wer meldet, bekommt Anerkennung und oft einen neuen Kontakt.
-- **Kollegen-Netzwerk:** Gute Antworten zu einem Thema bringen dir Ansprechpartner, etwa aus Datenschutz, Informationssicherheit, KI-Team, Betriebsrat, Recht & Compliance oder Netzleitstelle. Jeder hilft einmal je Lebensphase bei passenden Fragen und blendet eine falsche Antwort aus. Die Personen sind erfunden und sollten durch echte Rollen ersetzt werden.
+- **Kollegen-Netzwerk:** Gute Antworten zu einem Thema bringen dir Ansprechpartner, etwa aus Datenschutz, Informationssicherheit, Business-IT (Hard- und Software), Betriebsrat, Recht & Compliance oder dem KAI-Team (KI-Kompetenzteam). Jeder hilft einmal je Lebensphase bei passenden Fragen und blendet eine falsche Antwort aus. Die Personen sind erfunden und sollten durch echte Rollen ersetzt werden.
 - **Ruhestand:** Je nach Laufbahn, Netzwerk und Wertung endet das Spiel im Schrebergarten, im Ehrenamt als KI-Pate, auf Reisen im Wohnmobil oder als KI-Botschafter auf der Bühne.
 - **Kompetenz-Börse:** Nach M1 und M3 kannst du Kompetenz in eine von vier Weiterbildungen investieren:
   - 🎯 Wunschzahl: einmal je Lebensphase die Zahl am Rad selbst bestimmen

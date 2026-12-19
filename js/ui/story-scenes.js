@@ -139,14 +139,49 @@
     confetti(P, t);
   }, 'Die positive Spätfolge: Anerkennung mit Handschlag und Urkunde, Konfetti fliegt.');
 
+  /** Panoramafenster des Penthouse: Blick über den Rhein nach Wiesbaden (Schloss Biebrich, Marktkirche, Neroberg, Taunus). */
+  function panorama(P, x, y, t) {
+    const w = 88, hh = 46;
+    P.rect(x - 2, y - 2, w + 4, hh + 4, OUT); P.rect(x - 1, y - 1, w + 2, hh + 2, '#d8d2c6');
+    ['#7cc4f0', '#8fcff3', '#a6dbf6', '#c0e6f9'].forEach((c, i) => { P.rect(x, y + i * 5, w, 5, c); if (i) dither(P, x, y + i * 5, w, 1, c); });
+    cloud(P, x + 8, y + 7, 16); cloud(P, x + 56, y + 4, 12);
+    // Taunus
+    for (let i = 0; i < w; i++) { const hgt = 9 + Math.round(Math.sin(i / 11) * 3 + Math.sin(i / 5 + 2) * 1.5); P.rect(x + i, y + 26 - hgt, 1, hgt, '#6f8f8a'); P.px(x + i, y + 26 - hgt, '#86a59f'); }
+    for (let i = 0; i < w; i++) { const hgt = 4 + Math.round(Math.sin(i / 7 + 1) * 2); P.rect(x + i, y + 28 - hgt, 1, hgt, '#4f7a5e'); }
+    // Neroberg mit der Russischen Kirche (goldene Kuppeln)
+    P.rect(x + 14, y + 17, 6, 4, '#f1ece4'); P.px(x + 15, y + 16, '#e0b03a'); P.px(x + 17, y + 15, '#f1c40f'); P.px(x + 17, y + 14, '#f1c40f'); P.px(x + 19, y + 16, '#e0b03a');
+    // Wiesbaden: Dächer, Kurhaus, Marktkirche (roter Backstein, Haupt- und Nebentürme)
+    for (let i = 0; i < w; i += 4) { const hgt = 3 + Math.floor((Math.sin(i * 1.7) + 1) * 2); P.rect(x + i, y + 33 - hgt, 4, hgt, (i / 4) % 2 ? '#d9cbb0' : '#c9b99c'); if (i % 8 === 0) P.px(x + i + 1, y + 33 - hgt + 1, '#8a7a5c'); }
+    P.rect(x + 30, y + 26, 12, 5, '#e8dcc4'); P.rect(x + 34, y + 24, 4, 2, '#7fa6a0');                      // Kurhaus mit Kuppeldach
+    P.rect(x + 56, y + 20, 3, 11, '#a0462d'); P.poly([[x + 55, y + 20], [x + 57, y + 13], [x + 59, y + 20]], '#7a3020');   // Marktkirche
+    [[52, 24], [61, 24], [64, 25]].forEach(([dx, dy]) => { P.rect(x + dx, y + dy, 2, 31 - dy, '#a0462d'); P.poly([[x + dx - 1, y + dy], [x + dx + 1, y + dy - 4], [x + dx + 2, y + dy]], '#7a3020'); });
+    P.rect(x + 51, y + 26, 16, 5, '#b4553a');
+    // Schloss Biebrich am Ufer mit Rotunde
+    P.rect(x + 8, y + 31, 30, 4, '#e8b8a0'); P.rect(x + 8, y + 31, 30, 1, '#f4d0bc'); P.rect(x + 20, y + 28, 7, 7, '#efc4ac'); P.rect(x + 21, y + 26, 5, 2, '#7fa6a0'); P.px(x + 23, y + 25, '#f1c40f');
+    for (let k = 0; k < 7; k++) P.px(x + 10 + k * 4, y + 33, '#a8705a');
+    // Rheinufer und Rhein mit Schiff
+    P.rect(x, y + 35, w, 1, '#6fbf4f');
+    P.rect(x, y + 36, w, hh - 36, '#3a88c0'); P.rect(x, y + 36, w, 1, '#6fb3de');
+    for (let i = 0; i < 6; i++) P.rect(x + (i * 17 + Math.floor(t * 6)) % (w - 4), y + 39 + (i % 3) * 2, 4, 1, '#d6eef9');
+    const sx = x + Math.round(((t * 4) % (w + 20)) - 10);
+    if (sx > x && sx < x + w - 14) { P.rect(sx, y + 38, 14, 2, '#34495e'); P.rect(sx + 2, y + 36, 3, 2, KMW_RED); P.rect(sx + 6, y + 36, 3, 2, '#2e86c1'); P.rect(sx + 11, y + 35, 2, 3, '#ecf0f1'); }
+    // Sprossen, Spiegelung, Fensterbrüstung (bodentief)
+    [22, 44, 66].forEach(dx => P.rect(x + dx, y, 1, hh, '#d8d2c6'));
+    P.line(x + 70, y + 2, x + 80, y + 12, 'rgba(255,255,255,.35)'); P.line(x + 74, y + 2, x + 84, y + 12, 'rgba(255,255,255,.2)');
+    P.rect(x - 3, y + hh + 2, w + 6, 2, '#d8d2c6'); P.rect(x - 3, y + hh + 4, w + 6, 1, 'rgba(0,0,0,.25)');
+  }
+
   /* ---------- Kollegen-Netzwerk: Porträts ---------- */
   Object.entries(FA.KONTAKTE || {}).forEach(([id, k]) => {
     S.register('kontakt-' + id, (ctx, P, t) => {
-      room(P, '#455a64', { lamps: [100], outlet: 186 });
+      const pent = id === 'kemal';   // Business-IT: Penthouse mit Blick auf Rhein und Wiesbaden
+      room(P, pent ? '#4d5d6b' : '#455a64', { lamps: [pent ? 70 : 100], outlet: pent ? 10 : 186 });
       logoPlate(P, 30, 14, 2);
+      if (pent) panorama(P, 110, 5, t);
       // Türschild der Abteilung
-      const label = k.rolle.toUpperCase(), lw = P.textWidth(label);
-      P.rect(126 - lw / 2 - 4, 16, lw + 8, 11, OUT); P.rect(126 - lw / 2 - 3, 17, lw + 6, 9, '#fbf3ec'); P.rect(126 - lw / 2 - 3, 25, lw + 6, 1, KMW_RED); P.text(Math.round(126 - lw / 2), 19, label, MW_GREY);
+      const label = k.rolle.toUpperCase(), lw = P.textWidth(label), sx = pent ? 78 : 126;
+      P.rect(sx - lw / 2 - 4, 16, lw + 8, 11, OUT); P.rect(sx - lw / 2 - 3, 17, lw + 6, 9, '#fbf3ec'); P.rect(sx - lw / 2 - 3, 25, lw + 6, 1, KMW_RED); P.text(Math.round(sx - lw / 2), 19, label, MW_GREY);
+      if (pent) { const pw = P.textWidth('PENTHOUSE'), px0 = 30; P.rect(px0 - pw / 2 - 3, 37, pw + 6, 9, OUT); P.rect(px0 - pw / 2 - 2, 38, pw + 4, 7, '#c9a227'); P.rect(px0 - pw / 2 - 2, 38, pw + 4, 1, '#f1d36a'); P.text(Math.round(px0 - pw / 2), 39, 'PENTHOUSE', '#4a3a10'); }
       // Schreibtisch, Bildschirm, Tasse
       P.rect(132, 54, 54, 3, OUT); P.rect(133, 54, 52, 2, '#8d5a3b'); P.rect(135, 57, 3, 13, '#6d4430'); P.rect(180, 57, 3, 13, '#6d4430');
       P.rect(150, 40, 22, 14, OUT); P.rect(151, 41, 20, 11, k.shirt); P.rect(153, 44, 12, 1, '#ffffff'); P.rect(153, 47, 9, 1, '#ffffff'); P.rect(159, 53, 4, 1, '#5d6778');

@@ -106,7 +106,7 @@
       titel: 'Der Drift-Alarm rettet die Anlage',
       text: 'Das Monitoring, das du eingeführt hast, schlägt an: Die Sensordaten einer Pumpe weichen schleichend ab. Die Wartung kommt rechtzeitig, ein teurer Ausfall bleibt aus.',
       lehre: 'KI im Betrieb braucht Überwachung. Modelle altern mit den Daten.',
-      effekt: { k: 3 }, kontakt: 'nico'
+      effekt: { k: 3 }, kontakt: 'mike'
     },
     {
       id: 'SF-104', typ: 'folge', ton: 'plus', dummy: true, tags: [],
@@ -120,9 +120,9 @@
       id: 'SF-105', typ: 'folge', ton: 'plus', dummy: true, tags: [],
       ausloeser: [{ karte: 'KS-009', option: 1 }, { karte: 'KS-007', option: 1 }], nach: [2, 4],
       titel: 'Der Pilot überzeugt',
-      text: 'Die sauber gemessenen Pilotergebnisse überzeugen die Geschäftsleitung. Kemal vom KI-Team fragt, ob du beim nächsten Projekt wieder dabei bist.',
+      text: 'Die sauber gemessenen Pilotergebnisse überzeugen die Geschäftsleitung. Mike aus dem KAI-Team, dem KI-Kompetenzteam, fragt, ob du beim nächsten Projekt wieder dabei bist.',
       lehre: 'Ein ehrlicher Pilot mit Messung schafft Vertrauen und Budget für die nächsten Schritte.',
-      effekt: { k: 2 }, kontakt: 'kemal'
+      effekt: { k: 2 }, kontakt: 'mike'
     },
     {
       id: 'SF-106', typ: 'folge', ton: 'plus', dummy: true, tags: [],

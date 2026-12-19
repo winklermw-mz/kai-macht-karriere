@@ -397,9 +397,9 @@
   /** Bestimmt das Ende aus Laufbahn, Netzwerk, Meilenstein M4 und Wertung. */
   function ending(p) {
     const net = (p.contacts || []).length;
-    if ((has(p, 'digital') || has(p, 'experte')) && net >= 5) return 'botschafter';
+    if ((has(p, 'digital') || has(p, 'experte')) && net >= 4 && ['mike', 'kemal'].every(c => (p.contacts || []).includes(c))) return 'botschafter';
     const m4 = (p.album || []).find(a => a.szene === 'm4');
-    if (m4 && m4.attempts === 1 && (p.gateFails || 0) === 0 && net >= 4) return 'mentor';
+    if (m4 && m4.attempts === 1 && (p.gateFails || 0) === 0 && net >= 3) return 'mentor';
     if (score(p) >= REISE_SCORE) return 'reise';
     return 'garten';
   }

@@ -213,7 +213,7 @@
   /** Neuer Kontakt im Kollegen-Netzwerk. */
   function kontakt(id, why) {
     const k = (FA.KONTAKTE || {})[id];
-    const tl = { datenschutz: 'Datenschutz', personal: 'Personal', sicherheit: 'Sicherheit', 'shadow-ai': 'Schatten-KI', beschaffung: 'Beschaffung', llm: 'Sprachmodelle', rag: 'RAG', architektur: 'Architektur', ml: 'Machine Learning', fuehrung: 'Führung', organisation: 'Organisation', recht: 'Recht', regeln: 'Regeln', governance: 'Governance', energie: 'Energie', qualitaet: 'Qualität' };
+    const tl = { datenschutz: 'Datenschutz', personal: 'Personal', sicherheit: 'Sicherheit', 'shadow-ai': 'Schatten-KI', beschaffung: 'Beschaffung', llm: 'Sprachmodelle', rag: 'RAG', architektur: 'Architektur', ml: 'Machine Learning', fuehrung: 'Führung', organisation: 'Organisation', recht: 'Recht', regeln: 'Regeln', governance: 'Governance', energie: 'Energie', qualitaet: 'Qualität', tools: 'Tools', entwicklung: 'Softwareentwicklung', dokumente: 'Dokumente', prozess: 'Prozesse', grundlagen: 'KI-Grundlagen', anwendung: 'KI-Anwendungen', wissen: 'Wissensmanagement', innovation: 'Innovation' };
     const topics = k.tags.map(t => tl[t]).filter(Boolean).slice(0, 4).join(', ');
     return show(close => h('div', { class: 'card' },
       head('netzwerk', 'Kollegen-Netzwerk', null),
