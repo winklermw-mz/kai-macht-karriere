@@ -6,10 +6,14 @@
   const FA = root.FA, B = FA.board, PX = FA.pixel;
 
   const K = 0.4, G = 40, NX = B.W / G, NY = B.H / G, SLAB = 14;
-  const OX = Math.round(B.H * K) + 16, OY = 78;
+  /* Sanfte Anhöhe in der hinteren Ecke: der Ruhestand liegt oben, mit Blick über die Aue */
+  const HMAX = 46, HS = 250;
+  const elev = (x, y) => HMAX * Math.exp(-((x - 40) ** 2 + (y - 40) ** 2) / (2 * HS * HS));
+  const OX = Math.round(B.H * K) + 16, OY = 78 + HMAX;
   const CW = Math.round((B.W + B.H) * K) + 32;
   const CH = OY + Math.round((B.W + B.H) * K / 2) + SLAB + 14;
-  const proj = (x, y) => [Math.round(OX + (x - y) * K), Math.round(OY + (x + y) * K / 2)];
+  const projFlat = (x, y, e) => [Math.round(OX + (x - y) * K), Math.round(OY + (x + y) * K / 2 - e)];
+  const proj = (x, y) => projFlat(x, y, elev(x, y));
 
   /* ---------- Jahreszeit und Baufortschritt folgen der Karriere ---------- */
   const SEASON_OF = { start: 'fruehling', ausbildung: 'fruehling', studium: 'fruehling', festanstellung: 'sommer', experte: 'sommer', fuehrung: 'sommer',
@@ -88,27 +92,37 @@
   let HOT, STACKS, TURBINES, WATER, LABELS, OCC, SHIP_PATH, BADGES = [], COWS = [], HIKERS = [], KONTAKT_POS = [], SMOKE = [], FLUTTER = [];
 
   /* ---------- Boden ---------- */
+  /** Bodenkachel als Viereck mit Eckhöhen; Hänge zur linken Seite hell, zur rechten dunkler. */
+  function tileBase(P, i, j, color) {
+    const x0 = i * G, y0 = j * G, x1 = x0 + G, y1 = y0 + G;
+    const eT = elev(x0, y0), eR = elev(x1, y0), eF = elev(x1, y1), eL = elev(x0, y1);
+    const sh = Math.max(0.78, Math.min(1.22, 1 + (eL - eR) * 0.022 + (eT - eF) * 0.005));
+    P.poly([projFlat(x0, y0, eT), projFlat(x1, y0, eR), projFlat(x1, y1, eF), projFlat(x0, y1, eL)], PX.shade(color, sh));
+  }
   function ground(P) {
-    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const order = [];
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) order.push([i, j]);
+    order.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+    for (const [i, j] of order) {
       const [cx, cy] = proj(i * G + G / 2, j * G + G / 2), t = TER[j][i], h = hash(i, j);
       const win = SEASON === 'winter';
       if (t === 'water') {
-        P.diamond(cx, cy, 32, win ? (h < 0.5 ? '#4b87b1' : '#4783ad') : (h < 0.5 ? '#3a88c0' : '#3784bc'));
+        tileBase(P, i, j, win ? (h < 0.5 ? '#4b87b1' : '#4783ad') : (h < 0.5 ? '#3a88c0' : '#3784bc'));
         if (h > 0.6) P.rect(cx - 6 + ((h * 40) | 0) % 8, cy - 1 + ((h * 70) | 0) % 3, 4, 1, '#4f9dd1');
         WATER.push([cx, cy, h]);
       } else if (t === 'concrete') {
-        P.diamond(cx, cy, 32, win ? (h < 0.5 ? '#dcdcd6' : '#d6d6cf') : (h < 0.5 ? '#c3c0b0' : '#bebbaa'));
+        tileBase(P, i, j, win ? (h < 0.5 ? '#dcdcd6' : '#d6d6cf') : (h < 0.5 ? '#c3c0b0' : '#bebbaa'));
         P.line(cx - 15, cy - 1, cx - 1, cy - 8, '#acaa98');
         if (h > 0.8) P.px(cx + 4, cy + 1, '#a8a594');
       } else if (t === 'city') {
-        P.diamond(cx, cy, 32, win ? (h < 0.5 ? '#e4e2dc' : '#dedbd4') : (h < 0.5 ? '#d3c9b6' : '#cdc3af'));
+        tileBase(P, i, j, win ? (h < 0.5 ? '#e4e2dc' : '#dedbd4') : (h < 0.5 ? '#d3c9b6' : '#cdc3af'));
         P.line(cx - 15, cy - 1, cx - 1, cy - 8, '#bdb29c'); P.line(cx + 1, cy - 8, cx + 15, cy - 1, '#bdb29c');
       } else if (t === 'sand') {
-        P.diamond(cx, cy, 32, win ? '#e8e4d8' : '#dcc890');
+        tileBase(P, i, j, win ? '#e8e4d8' : '#dcc890');
         for (let k = 0; k < 4; k++) P.px(cx + Math.round((hash(i * 5 + k, j) - 0.5) * 18), cy + Math.round((hash(i, j * 5 + k) - 0.5) * 6), '#c8b37a');
       } else {
         const g = GRASS[SEASON];
-        P.diamond(cx, cy, 32, g.base[Math.floor(h * 3)]);
+        tileBase(P, i, j, g.base[Math.floor(h * 3)]);
         for (let k = 0; k < 5; k++) P.px(cx + Math.round((hash(i * 7 + k, j * 3) - 0.5) * 18), cy + Math.round((hash(i * 3, j * 7 + k) - 0.5) * 6), g.dots[k % 2]);
         if (hash(i + 99, j) < g.fp) { const fx = cx + Math.round((hash(i, j + 5) - 0.5) * 14), fy = cy + Math.round((hash(i + 5, j) - 0.5) * 4), fc = g.flower[Math.floor(hash(i + 7, j + 3) * g.flower.length)]; P.px(fx, fy, fc); P.px(fx + 1, fy + 1, SEASON === 'herbst' ? PX.shade(fc, 0.8) : '#fff'); }
       }
@@ -541,6 +555,22 @@
     { const [fx, fy] = proj(38, 70); add(38 + 70, () => [[0, 0, '#ffd166'], [3, 1, '#f78fb3'], [6, 0, '#ffffff'], [9, 1, '#b392f0'], [12, 0, '#ffd166']].forEach(([dx, dy, c]) => { P.px(fx + dx - 6, fy + dy - 3, '#3f8a3c'); P.px(fx + dx - 6, fy + dy - 4, c); })); }
     { const [zx, zy] = proj(40, 46); add(40 + 46 + 2, () => P.sprite(zx - 2, zy - 7, ['..r..', '.rrr.', 'rrrrr', '.sss.', '.www.', 'bbbbb', '.b.b.'], { r: '#e53935', s: '#f2c9a0', w: '#ffffff', b: '#2e6fb5' })); }
     add(GX1 + GY1 + 1, () => { fence(GX1, GY0, GX1, GY1); fence(GX0, GY1, 60, GY1); fence(78, GY1, GX1, GY1); });
+    // Wegweiser „Rheinhessen“ links vom Schrebergarten
+    {
+      const [wx, wy] = [30, 128], [sx, sy] = proj(wx, wy);
+      OCC.push([wx - 22, wy - 22, wx + 22, wy + 22]);
+      add(wx + wy + 4, () => {
+        P.rect(sx, sy - 26, 2, 26, '#6b4a2b'); P.rect(sx + 1, sy - 26, 1, 26, '#8a6136'); P.rect(sx - 1, sy - 1, 4, 2, '#5a3d1e');
+        const tw = P.textWidth('RHEINHESSEN'), x0 = sx - tw - 6, y0 = sy - 24;
+        P.poly([[x0 - 4, y0 + 4], [x0, y0 - 1], [sx + 4, y0 - 1], [sx + 4, y0 + 9], [x0, y0 + 9]], '#3d2a18');
+        P.poly([[x0 - 3, y0 + 4], [x0 + 1, y0], [sx + 3, y0], [sx + 3, y0 + 8], [x0 + 1, y0 + 8]], '#f4ecd8');
+        P.text(x0 + 2, y0 + 2, 'RHEINHESSEN', '#7a2e3a');
+        // kleine Weintraube auf der Spitze
+        [[0, 0], [2, 0], [1, 2], [-1, 2], [3, 2], [0, 4], [2, 4], [1, 6]].forEach(([dx, dy]) => P.rect(sx + dx - 1, sy - 34 + dy, 2, 2, SEASON === 'winter' ? '#8e6f9e' : '#6b2f5a'));
+        P.px(sx + 1, sy - 35, '#4f8f36'); P.px(sx + 2, sy - 36, '#4f8f36');
+      });
+      HOT.push({ box: [sx - 56, sy - 38, sx + 6, sy + 2], title: 'Wegweiser Rheinhessen', text: 'Gleich hinter Mainz beginnt Rheinhessen, das größte Weinbaugebiet Deutschlands – ein schönes Ziel für den Ruhestand.' });
+    }
     label(45, 20, 22, 'Feierabend im Schrebergarten', { bg: '#8a5a00', border: '#3d2800', color: '#ffe8a8' });
     hot(GX0, GY0, GX1, GY1, 16, 'Schrebergarten', 'Ruhestand: Gemüse, Gartenlaube und Zeit für die Familie – der verdiente Feierabend.');
   }
