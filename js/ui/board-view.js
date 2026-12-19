@@ -138,17 +138,17 @@
     const t0 = performance.now();
     function draw(now) {
       const t = Math.max(0, now - t0) / 1000;
-      tokens.forEach(tk => { tk.hop = (now - tk.since) / 220; });
+      tokens.forEach(tk => { tk.hop = (now - tk.since) / (tk.mode === 'back' ? 260 : 200); const em = emotes[tk.pid]; tk.emote = em && now - em.t0 < 1700 ? { kind: em.kind, label: em.label, age: (now - em.t0) / 1000 } : null; });
       while (fx.length && now - fx[0].t0 > 2600) fx.shift();
       W.drawDynamic(dctx, reducedMotion() ? 0 : t, tokens, curNode, { fx: fx.map(f => ({ node: f.node, age: (now - f.t0) / 1000 })), progress, contacts: known });
     }
     function loop(now) {
-      if (now - last > 80 || tokens.some(tk => tk.hop < 1) || fx.length) { last = now; draw(now); }
+      if (now - last > 80 || tokens.some(tk => tk.hop < 1.8) || fx.length) { last = now; draw(now); }
       requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
 
-    const prev = {};
+    const prev = {}, modes = {}, emotes = {};
     function update(state, visual, changedTurn) {
       const cur = state.players[state.current];
       const byNode = {};
@@ -156,9 +156,10 @@
       const now = performance.now();
       tokens = state.players.map(p => {
         const id = visual[p.id] || p.node;
-        const since = prev[p.id] && prev[p.id].node !== id && !reducedMotion() ? now : (prev[p.id] ? prev[p.id].since : -1e9);
-        prev[p.id] = { node: id, since };
-        return { node: id, color: p.color, phase: p.finished ? 'ruhestand' : p.phase, tracks: Object.assign({}, p.tracks), current: p === cur && state.phase !== 'DONE', idx: byNode[id].indexOf(p), count: byNode[id].length, since, hop: 1 };
+        const moved = prev[p.id] && prev[p.id].node !== id && !reducedMotion();
+        const since = moved ? now : (prev[p.id] ? prev[p.id].since : -1e9), from = moved ? prev[p.id].node : (prev[p.id] ? prev[p.id].from : null);
+        prev[p.id] = { node: id, since, from };
+        return { pid: p.id, node: id, from, mode: modes[p.id] || null, color: p.color, phase: p.finished ? 'ruhestand' : p.phase, tracks: Object.assign({}, p.tracks), current: p === cur && state.phase !== 'DONE', idx: byNode[id].indexOf(p), count: byNode[id].length, since, hop: 1 };
       });
       // aktive Figur zuletzt zeichnen
       tokens.sort((a, b) => a.current - b.current);
@@ -175,7 +176,9 @@
       if (cam.inited && cam.follow) focus(true);
       draw(now);
     }
-    return { update, celebrate: id => { fx.push({ node: id, t0: performance.now() }); } };
+    return { update, celebrate: id => { fx.push({ node: id, t0: performance.now() }); },
+      setMode: (pid, mode) => { modes[pid] = mode; tokens.forEach(tk => { if (tk.pid === pid) tk.mode = mode; }); },
+      emote: (pid, kind, label) => { if (!reducedMotion()) emotes[pid] = { kind, label, t0: performance.now() }; } };
   }
 
   function createUI(mount, opts) {
@@ -302,7 +305,8 @@
       refs.result.textContent = String(value);
     }
 
-    return { render, setTokens, setStatus, announce, log, waitRoll, animateWheel, celebrate: id => map.celebrate(id) };
+    return { render, setTokens, setStatus, announce, log, waitRoll, animateWheel, celebrate: id => map.celebrate(id),
+      emote: (p, kind, label) => map.emote(p.id, kind, label), setMode: (p, mode) => map.setMode(p.id, mode) };
   }
 
   FA.ui.createUI = createUI;

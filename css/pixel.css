@@ -204,3 +204,7 @@ canvas.portrait { width: 24px; height: 28px; image-rendering: pixelated; display
 
 .t-party { background: #8e44ad; }
 .party-intros { margin: .2rem 0 .6rem; padding-left: 1.1rem; }
+
+/* Themenbilder über Fragen und Szenarien: kleiner als Meilenstein-Szenen */
+.card-body .scene-canvas.vignette { max-width: 380px; margin: 0 auto .7rem; border-width: 2px; box-shadow: 3px 3px 0 rgba(0, 0, 0, .3); }
+@media (max-height: 760px) { .card-body .scene-canvas.vignette { max-width: 300px; } }

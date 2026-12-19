@@ -14,7 +14,7 @@ Nach dem Titelbild – Azubi und erfahrener Kollege vor dem Kraftwerk im Sonnenu
 - **Felder:** Wissensfragen zu KI, Fragen zur KMW-KI-Strategie, Szenarien, Praxisaufgaben, Lebensereignisse, Zahltag und echte KMW-Projekte. Die Nummer auf einem Projektfeld steht auch am passenden Gebäude. Persönliche Lebensereignisse wie Hochzeit, Eigenheim oder Elternzeit sind illustriert.
 - **Falsche Antwort:** Bei einer falsch beantworteten Wissens- oder Strategiefrage geht es 1 bis 3 Felder zurück. Abzweigungen und Meilensteine wirken als Sperre; in den Meilenstein-Tests gibt es keinen Rückschritt.
 - **Meilensteine M1–M4:** Hier hält die Figur an. Von zwei Fragen muss mindestens eine richtig sein, sonst gibt es im nächsten Zug einen neuen Versuch. Wer besteht, sieht eine kleine Szene zum erreichten Schritt; am Spielende hängen alle Szenen als Polaroids an der Pinnwand, die sich als PNG speichern lässt.
-- **Kapitel und Jahreszeiten:** Jede neue Lebensphase beginnt mit einer Kapitelkarte. Die Aue wandert dabei vom Frühling (Ausbildung) bis in den Winter (Ruhestand), deine Figur wird sichtbar älter, und die Baustellen der KMW wachsen mit: Das Motorenkraftwerk geht von der Baugrube über den Rohbau in Betrieb.
+- **Kapitel und Jahreszeiten:** Jede neue Lebensphase beginnt mit einer Kapitelkarte. Die Aue wandert dabei vom Frühling (Ausbildung) bis in den Winter (Ruhestand) – mit Schmetterlingen, Schwalben, Zugvögeln und rauchenden Kaminen –, deine Figur wird sichtbar älter, und die Baustellen der KMW wachsen mit: Das Motorenkraftwerk geht von der Baugrube über den Rohbau in Betrieb, das Rechenzentrum wächst auf drei Gebäude.
 - **Wertung:** Kompetenz minus Risiko. Im Ziel gibt es +3 Kompetenz Zielbonus.
 
 ## Zu zweit spielen
@@ -49,7 +49,7 @@ Sie werden nur in diesem Browser gespeichert und nicht übertragen.
 
 ## Die Karte
 
-Die Karte zeigt die Ingelheimer Aue schematisch in Pixelart, mit Kraftwerken, Bauvorhaben, Hafen, Rhein und Mainz mit Dom.
+Die Karte zeigt die Ingelheimer Aue schematisch in Pixelart, mit Kraftwerken, Bauvorhaben, Hafen, Rhein und Mainz mit Dom. Die Anordnung des Werksgeländes folgt dem KMW-Video zur Dekarbonisierung. Fragen und Szenarien zeigen je nach Thema ein kleines Szenenbild (Leitwarte, Datenschutz, Informationssicherheit, KI-Arbeitsplatz, Werkstatt, Besprechung). Die Spielfigur hüpft von Feld zu Feld; nach einer falschen Antwort rutscht sie sichtbar zurück.
 Fährst du mit der Maus über ein Gebäude, zeigt ein Tooltip Informationen dazu.
 Die Karte lässt sich mit der Maus verschieben und mit dem Mausrad oder mit + und − zoomen; ⌖ springt zurück zur Figur.
 Bei „Bewegung reduzieren“ im Betriebssystem stehen alle Animationen still.

@@ -56,6 +56,14 @@
   /* ---------- Karten ---------- */
 
   /** Wissens-/Strategiefrage. evaluate(originalIndex) -> {correct, dk}. Resolve: Ergebnis von evaluate. */
+  /** Themenbild über Frage/Szenario (passend zu den Tags der Karte). */
+  function vignette(card) {
+    const S = FA.ui.scenes;
+    if (!S || !S.topicOf) return null;
+    const c = S.canvas(S.topicOf(card));
+    if (c) c.classList.add('vignette');
+    return c;
+  }
   function question({ card, kind, sub, order, evaluate, joker, contacts }) {
     return show(close => {
       let answered = false;
@@ -112,7 +120,7 @@
       return h('div', { class: 'card' },
         head(kind, sub, card),
         h('div', { class: 'card-body' },
-          h('p', { class: 'q' }, card.text), list, fb, h('div', { class: 'actions' }, cbtns, jbtn, next)));
+          vignette(card), h('p', { class: 'q' }, card.text), list, fb, h('div', { class: 'actions' }, cbtns, jbtn, next)));
     });
   }
 
@@ -142,7 +150,7 @@
       return h('div', { class: 'card' },
         head('szenario', sub, card),
         h('div', { class: 'card-body' },
-          h('h2', { class: 'card-title' }, card.titel),
+          vignette(card), h('h2', { class: 'card-title' }, card.titel),
           h('p', { class: 'q' }, card.text), list, fb, h('div', { class: 'actions' }, next)));
     });
   }

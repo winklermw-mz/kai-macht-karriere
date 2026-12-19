@@ -18,13 +18,22 @@
   const fmt = d => [d.dk ? (d.dk > 0 ? '+' : '') + d.dk + ' K' : '', d.dr ? (d.dr > 0 ? '+' : '') + d.dr + ' R' : ''].filter(Boolean).join(', ');
   const text = t => h('p', { class: 'q' }, t);
 
-  async function showAt(p, id) {
+  async function showAt(p, id, ms) {
     visual[p.id] = id;
     ui.setTokens(state, visual);
-    if (!reducedMotion()) await sleep(200);
+    if (!reducedMotion()) await sleep(ms || 200);
   }
   async function animatePath(p, path) {
     for (const id of path) await showAt(p, id);
+    visual[p.id] = p.node;
+  }
+  /** Rückschritt: Figur schwitzt, rutscht Feld für Feld rückwärts. */
+  async function animateSetback(p, path) {
+    ui.emote(p, 'sweat', '-' + path.length);
+    if (!reducedMotion()) await sleep(550);
+    ui.setMode(p, 'back');
+    for (const id of path) await showAt(p, id, 300);
+    ui.setMode(p, null);
     visual[p.id] = p.node;
   }
 
@@ -98,7 +107,7 @@
     if (!other) return;
     const season = FA.iso.SEASON_OF[p.phase] || 'sommer';
     const res = E.party(state, p, other);
-    ui.celebrate(p.node);
+    ui.celebrate(p.node); ui.emote(p, 'heart'); ui.emote(other, 'heart');
     ui.render(state, visual);
     ui.log(p.name + ' und ' + other.name + ' feiern zusammen');
     if (!reducedMotion()) await sleep(900);
@@ -116,7 +125,8 @@
         const r = await M.question({ card, kind, order, sub: p.name + ' · ' + B.PHASES[p.phase].label, joker: joker(p, card), contacts: contactsHelp(p, card),
           evaluate: c => { const res = E.evaluateQuestion(state, p, card, c); if (!res.correct) res.setback = E.setback(state, p); return res; } });
         ui.log(p.name + ': ' + (r.correct ? 'richtig' : 'falsch') + (r.dk ? ' (' + fmt(r) + ')' : ''));
-        if (r.setback && r.setback.path.length) { await animatePath(p, r.setback.path); ui.render(state, visual); }
+        if (r.correct) ui.emote(p, 'star');
+        if (r.setback && r.setback.path.length) { await animateSetback(p, r.setback.path); ui.render(state, visual); }
         await meetContacts(p, r.kontakte);
         break;
       }

@@ -85,7 +85,7 @@
   const terrain = (x, y) => { const i = Math.floor(x / G), j = Math.floor(y / G); return i >= 0 && j >= 0 && i < NX && j < NY ? TER[j][i] : 'out'; };
 
   /* ---------- Sammellisten für Animation, Tooltips, Beschriftung ---------- */
-  let HOT, STACKS, TURBINES, WATER, LABELS, OCC, SHIP_PATH, BADGES = [], COWS = [], HIKERS = [], KONTAKT_POS = [];
+  let HOT, STACKS, TURBINES, WATER, LABELS, OCC, SHIP_PATH, BADGES = [], COWS = [], HIKERS = [], KONTAKT_POS = [], SMOKE = [], FLUTTER = [];
 
   /* ---------- Boden ---------- */
   function ground(P) {
@@ -517,7 +517,7 @@
     [[162, 686], [162, 724]].forEach(([x, y]) => bld(P, add, x, y, 8, 8, 30, SAND, { dz: 4, noOcc: true, after: b => { const x0 = (b.t[0] + b.f[0]) / 2; P.poly([[x0 - 3, b.t[1] + 4], [x0, b.t[1] - 6], [x0 + 3, b.t[1] + 4]], '#5a6670'); } }));
     hot(25, 670, 195, 750, 60, 'Mainzer Dom', 'Der Hohe Dom St. Martin – Wahrzeichen der Stadt Mainz aus rotem Sandstein.');
     const HOUSES = [[15, 760, '#f3e6cf', '#b5543c'], [50, 770, '#e9d8bd', '#8c3b2a'], [15, 795, '#f0dccd', '#b5543c'], [205, 700, '#efe1c6', '#7a4a3a'], [215, 735, '#f3e6cf', '#8c3b2a'], [15, 630, '#e9d8bd', '#b5543c'], [50, 640, '#f0dccd', '#8c3b2a'], [15, 600, '#efe1c6', '#b5543c'], [90, 765, '#f3e6cf', '#7a4a3a'], [15, 830, '#e9d8bd', '#8c3b2a']];
-    HOUSES.forEach(([x, y, w, r], i) => { if (!nearRoad(x + 14, y + 12, 36)) bld(P, add, x, y, 28, 24, 12 + (i % 3) * 5, w, { roof: [7, r], win: { rows: 2, color: '#7f9db3' } }); });
+    HOUSES.forEach(([x, y, w, r], i) => { if (!nearRoad(x + 14, y + 12, 36)) bld(P, add, x, y, 28, 24, 12 + (i % 3) * 5, w, { roof: [7, r], win: { rows: 2, color: '#7f9db3' }, after: b => { if (i % 2 === 0) { const cx = b.t[0] + 4, cy = b.t[1] + 2; P.rect(cx, cy - 4, 2, 5, '#7a4a3a'); P.rect(cx, cy - 4, 2, 1, '#5a3428'); SMOKE.push([cx + 1, cy - 5, i]); } } }); });
 
     /* Schrebergarten am Ruhestand */
     const GX0 = 8, GY0 = 12, GX1 = 98, GY1 = 78;
@@ -580,6 +580,44 @@
     const nodeS = B.list.map(n => proj(n.x, n.y));
     const freeAt = (x, y, r) => terrain(x, y) === 'grass' && !nearRoad(x, y, r) && !OCC.some(o => x > o[0] - 10 && x < o[2] + 10 && y > o[1] - 10 && y < o[3] + 10)
       && !nodeS.some(([nx, ny]) => { const [sx, sy] = proj(x, y); return Math.abs(nx - sx) < 18 && sy - ny > -8 && sy - ny < 40; });
+    // Wenige abschnittstypische Orte auf den Freiflächen (bewusst sparsam)
+    const spot = (cx, cy, w, d) => {
+      for (let r = 30; r <= 260; r += 10) for (let a = 0; a < 24; a++) {
+        const x = cx + Math.cos(a * Math.PI / 12) * r - w / 2, y = cy + Math.sin(a * Math.PI / 12) * r - d / 2;
+        if ([[x, y], [x + w, y], [x, y + d], [x + w, y + d], [x + w / 2, y + d / 2]].every(([qx, qy]) => freeAt(qx, qy, 18))) return [Math.round(x), Math.round(y)];
+      }
+      return null;
+    };
+    const LM = [
+      ['A', 0.3, 50, 34, (x, y) => {    // Lehrwerkstatt bei der Ausbildung
+        bld(P, add, x, y, 50, 34, 11, '#b5603f', { roof: [7, '#4f5a63'], win: { rows: 1, color: '#f6e7c1', step: 5 }, after: b => { for (let k = 0; k < 2; k++) { const qx = b.f[0] + 4 + k * 8, qy = b.f[1] + 2 - k * 4; P.rect(qx, qy, 5, 7, '#5a3a2a'); } } });
+        pile(P, add, x + 58, y + 14, '#9aa5ad');
+        return ['Lehrwerkstatt', 'Hier lernen Azubis Feilen, Schweißen und Schalten – und bald auch, wie Sensordaten bei der Wartung helfen.'];
+      }],
+      ['P2', 0.5, 70, 46, (x, y) => {   // Solarpark bei den Projekten
+        for (let r = 0; r < 4; r++) bld(P, add, x, y + r * 12, 70, 6, 3, '#2b4d7a', { noOcc: r > 0, noSnow: true, win: { rows: 1, color: '#7fa6d6', step: 3 } });
+        transformer(P, add, x + 74, y + 20);
+        return ['Solarpark', 'Freiflächen-Photovoltaik: Ausbau der Erneuerbaren gehört zu den Zukunftsplänen der KMW.'];
+      }],
+      ['R', 0.6, 60, 44, (x, y) => {    // Weinberg vor dem Ruhestand
+        for (let r = 0; r < 5; r++) {
+          const [ax, ay] = proj(x, y + r * 9), [bx, by] = proj(x + 60, y + r * 9);
+          add(x + 60 + y + r * 9, () => { P.line(ax, ay - 2, bx, by - 2, '#6b4a2b'); for (let k = 0; k <= 12; k++) { const qx = ax + (bx - ax) * k / 12, qy = ay + (by - ay) * k / 12; P.rect(qx, qy - 5, 1, 4, '#6b4a2b'); if (SEASON !== 'winter') { P.px(qx - 1, qy - 6, SEASON === 'herbst' ? '#c9882a' : '#4f8f36'); P.px(qx + 1, qy - 5, SEASON === 'herbst' ? '#a0522d' : '#5fb84a'); if (SEASON === 'herbst' && k % 3 === 1) P.px(qx, qy - 4, '#6b2f5a'); } } });
+        }
+        OCC.push([x - 10, y - 10, x + 70, y + 56]);
+        return ['Weinberg', 'Rheinhessen lässt grüßen: Hier wird die Weinlese zum Feierabend-Programm.'];
+      }]
+    ];
+    LM.forEach(([lane, fr, w, d, draw]) => {
+      const ids = B.lanes[lane]; if (!ids) return;
+      const n = B.nodes[ids[Math.floor((ids.length - 1) * fr)]], at = spot(n.x, n.y, w, d);
+      if (!at) return;
+      const [title, text] = draw(at[0], at[1]);
+      OCC.push([at[0] - 12, at[1] - 12, at[0] + w + 12, at[1] + d + 12]);
+      hot(at[0], at[1], at[0] + w, at[1] + d, 16, title, text);
+    });
+    // Schmetterlinge/Bienen: ein paar Wiesenstellen abseits der Wege
+    for (let k = 0; k < 60 && FLUTTER.length < 9; k++) { const x = 120 + hash(k, 91) * 1300, y = 60 + hash(k, 92) * 850; if (freeAt(x, y, 30)) FLUTTER.push(proj(x, y)); }
     // Kollegen-Netzwerk: jede Person steht neben dem Weg in ihrem Abschnitt
     Object.entries(FA.KONTAKTE || {}).forEach(([id, k]) => {
       const ids = k.ort && B.lanes[k.ort.lane];
@@ -702,7 +740,7 @@
 
   /* ---------- Statische Ebene ---------- */
   function drawStatic(ctx) {
-    HOT = []; STACKS = []; TURBINES = []; WATER = []; LABELS = []; OCC = []; BADGES = []; COWS = []; HIKERS = []; KONTAKT_POS = [];
+    HOT = []; STACKS = []; TURBINES = []; WATER = []; LABELS = []; OCC = []; BADGES = []; COWS = []; HIKERS = []; KONTAKT_POS = []; SMOKE = []; FLUTTER = [];
     IDBUF = new Int32Array(CW * CH).fill(-1); OBJS = []; curObj = -1;
     const P = PX.create(markingCtx(ctx));
     ctx.clearRect(0, 0, CW, CH);
@@ -830,6 +868,23 @@
     if (f.tie) { P.px(X + 3, Y + 5, '#c0392b'); P.px(X + 3, Y + 6, '#c0392b'); P.px(X + 3, Y + 7, '#a93226'); }
     if (f.hat) { const hh = HATS[f.hat]; P.sprite(X + hh.dx, Y + hh.dy, hh.rows, { o: O, H: f.hatColor || '#fff', K: '#1d1d1d', Y: '#f4d35e' }); if (f.hat === 'cap') P.px(X + 7, Y + 1, '#ffd166'); }
     if (f.item) { const it = ITEMS[f.item]; P.sprite(X + it.dx, Y + it.dy, it.rows, Object.assign({ o: O }, it.c)); }
+  }
+
+  /* ---------- Emotes über der Spielfigur ---------- */
+  const EMO = {
+    star:  { rows: ['..y..', '.yyy.', 'yyyyy', '.yyy.', '.y.y.'], c: { y: '#ffd166' } },
+    heart: { rows: ['.r.r.', 'rrrrr', 'rrrrr', '.rrr.', '..r..'], c: { r: '#ef476f' } },
+    sweat: { rows: ['..b..', '.bbb.', 'bbwbb', 'bbbbb', '.bbb.'], c: { b: '#4cc9f0', w: '#e8f8ff' } }
+  };
+  function emote(P, x, y, em) {
+    const e = EMO[em.kind]; if (!e) return;
+    const pop = em.age < 0.12 ? 1 : 0, rise = Math.round(Math.min(em.age, 1.2) * 5), fade = em.age > 1.4;
+    if (fade && Math.floor(em.age * 12) % 2) return;
+    const by = y - 13 - rise;
+    P.rect(x - 5 - pop, by - 1 - pop, 11 + 2 * pop, 9 + 2 * pop, '#13202c'); P.rect(x - 4 - pop, by - pop, 9 + 2 * pop, 7 + 2 * pop, '#ffffff');
+    P.px(x - 1, by + 8, '#13202c'); P.px(x, by + 8, '#13202c'); P.px(x, by + 9, '#13202c');
+    P.sprite(x - 2, by + 1, e.rows, e.c);
+    if (em.label) { const w = P.textWidth(em.label); P.rect(x + 7, by, w + 4, 7, '#13202c'); P.text(x + 9, by + 1, em.label, '#ff6b5e'); }
   }
 
   /* ---------- Feuerwerk ---------- */
@@ -969,15 +1024,31 @@
       const n = B.nodes[curNode], [sx, sy] = proj(n.x, n.y);
       P.diamondRing(sx, sy - 3, n.gate || n.key === 'start' || n.key === 'ziel' ? 32 : 28, (t * 2) % 1 < 0.55 ? '#ffffff' : '#ffd166');
     }
+    cloudShadows(ctx, t);
     life(P, t, PM, at);
+    seasonLife(P, PM, at, t);
     contactFigures(P, PM, at, t, extra.contacts || []);
     seasonFx(P, t);
     tokens.forEach(tk => {
-      const n = B.nodes[tk.node], [sx, sy] = proj(n.x, n.y), off = tk.count > 1 ? OFF[tk.idx % 4] : [0, 0];
-      const x = sx + off[0], y = sy - 3 + off[1] - Math.round(Math.sin(Math.min(1, tk.hop) * Math.PI) * 6 * (tk.hop < 1 ? 1 : 0));
-      P.ellipse(x, sy - 2 + off[1], 4, 1, 'rgba(0,0,0,.35)');
+      const n = B.nodes[tk.node], off = tk.count > 1 ? OFF[tk.idx % 4] : [0, 0], hop = tk.hop == null ? 9 : tk.hop;
+      let [sx, sy] = proj(n.x, n.y);
+      const f = tk.from && hop < 1 && B.nodes[tk.from], back = tk.mode === 'back';
+      if (f) {   // zwischen zwei Feldern gleiten (Ease-in-out)
+        const [fx, fy] = proj(f.x, f.y), e = hop < 0.5 ? 2 * hop * hop : 1 - 2 * (1 - hop) * (1 - hop);
+        sx = Math.round(fx + (sx - fx) * e); sy = Math.round(fy + (sy - fy) * e);
+      }
+      const lift = hop < 1 && !back ? Math.round(Math.sin(hop * Math.PI) * 8) : 0;
+      const squat = !back && hop >= 1 && hop < 1.2 ? 1 : 0;                       // kurzes Einfedern bei der Landung
+      const wob = back && hop < 1 ? Math.round(Math.sin(hop * Math.PI * 4) * 2) : 0;   // Rückschritt: Wackeln statt Hüpfen
+      const x = sx + off[0] + wob, y = sy - 3 + off[1] - lift + squat;
+      P.ellipse(sx + off[0], sy - 2 + off[1], lift > 4 ? 3 : 4, 1, lift > 4 ? 'rgba(0,0,0,.2)' : 'rgba(0,0,0,.35)');
+      // Staubwölkchen: bei der Landung oder beim Rückwärtsrutschen
+      const da = back ? (hop < 1 ? hop % 0.5 : 9) : hop - 0.95;
+      if (da >= 0 && da < 0.7) [-1, 1].forEach(d => { const r = da < 0.35 ? 2 : 1; P.disc(sx + off[0] + d * Math.round(3 + da * 9), sy - 2 + off[1] - Math.round(da * 3), r, da < 0.4 ? '#efe6d2' : '#ddd3bd'); });
       drawFigure(P, x, y, tk);
-      if (tk.current) P.sprite(x - 3, y - 22 - Math.round(Math.abs(Math.sin(t * 4)) * 3), ARROW, { o: '#13202c', y: '#ffd166' });
+      if (back && hop < 1.6) { const k = Math.floor(hop * 6) % 3; P.px(x + 4, y - 10 + k, '#7fd0ff'); P.px(x + 4, y - 9 + k, '#4cc9f0'); P.px(x - 3, y - 11 + (k + 1) % 3, '#7fd0ff'); }
+      if (tk.current && !tk.emote) P.sprite(x - 3, y - 22 - Math.round(Math.abs(Math.sin(t * 4)) * 3), ARROW, { o: '#13202c', y: '#ffd166' });
+      if (tk.emote) emote(P, x, y - 14, tk.emote);
     });
     (extra.fx || []).forEach(f => { const n = B.nodes[f.node]; if (!n) return; const [sx, sy] = proj(n.x, n.y); fireworks(P, sx, sy - 10, f.age); });
     const tc = tint(extra.progress);
@@ -1013,6 +1084,53 @@
       if (winter) P.rect(x, y, i % 6 ? 1 : 2, i % 6 ? 1 : 2, i % 3 ? '#ffffff' : '#dfe8ef');
       else if (SEASON === 'herbst') { const c = ['#d9822b', '#c0392b', '#e0b03a', '#a0522d'][i % 4]; P.rect(x, y, 2, 1, c); if (Math.floor(t * 3 + i) % 2) P.px(x + 1, y + 1, PX.shade(c, 0.8)); }
       else { P.px(x, y, i % 2 ? '#ffd6e7' : '#ffffff'); if (i % 3 === 0) P.px(x + 1, y, '#ffb7d0'); }
+    }
+  }
+
+  /* ---------- Wolkenschatten: weiche Flecken ziehen schräg über Wiese, Wege und Werk ---------- */
+  let SHADOW_IMG = null;
+  function shadowSprite() {
+    if (SHADOW_IMG) return SHADOW_IMG;
+    const c = document.createElement('canvas'); c.width = 140; c.height = 60;
+    const Q = PX.create(c.getContext('2d'));
+    [[40, 32, 22], [66, 26, 26], [94, 30, 22], [56, 40, 18], [82, 40, 18], [112, 34, 14], [24, 36, 13]].forEach(([x, y, r]) => Q.ellipse(x, y, r, Math.round(r * 0.55), '#0b2230'));
+    return (SHADOW_IMG = c);
+  }
+  function cloudShadows(ctx, t) {
+    const img = shadowSprite();
+    ctx.save(); ctx.globalAlpha = SEASON === 'winter' ? 0.07 : 0.1;
+    for (let i = 0; i < 4; i++) {
+      const span = CW + 300, x = Math.round(((t * (5 + i * 1.5) + i * 410) % span) - 200), y = Math.round(CH * (0.18 + i * 0.2) + ((x + 200) / span) * 60 - 40);
+      ctx.drawImage(img, x, y, i % 2 ? 140 : 180, i % 2 ? 60 : 76);
+    }
+    ctx.restore();
+  }
+
+  /* ---------- Leben je Jahreszeit ---------- */
+  function seasonLife(P, PM, at, t) {
+    if (SEASON === 'fruehling' || SEASON === 'sommer') {
+      // Schmetterlinge (Frühling) bzw. Bienen (Sommer) über den Wiesen
+      FLUTTER.forEach(([fx, fy], i) => {
+        const a = t * (0.9 + i * 0.07) + i, x = Math.round(fx + Math.cos(a) * 9 + Math.sin(a * 2.3) * 3), y = Math.round(fy - 9 + Math.sin(a * 1.7) * 4), up = Math.floor(t * 9 + i) % 2;
+        if (SEASON === 'fruehling') { const c = ['#ffd166', '#f78fb3', '#ffffff', '#b392f0'][i % 4]; P.px(x, y, '#3d2b1f'); P.px(x - 1, y - up, c); P.px(x + 1, y - up, c); }
+        else { P.px(x, y, '#f4d35e'); P.px(x + 1, y, '#2b2b2b'); if (up) P.px(x, y - 1, '#ffffff'); }
+      });
+    }
+    if (SEASON === 'sommer') {
+      // Schwalben im Tiefflug über die Wiesen
+      for (let i = 0; i < 4; i++) {
+        const u = (t * (0.09 + i * 0.012) + i * 0.27) % 1, x = Math.round(u * (CW + 80) - 40), y = Math.round(CH * (0.3 + i * 0.1) + Math.sin(u * 18 + i) * 14), up = Math.floor(t * 10 + i) % 2;
+        P.px(x, y, '#1d2733'); P.px(x + 1, y, '#1d2733'); P.px(x - 1, y - up, '#1d2733'); P.px(x - 2, y - 1 - up, '#1d2733'); P.px(x + 2, y - up, '#1d2733'); P.px(x + 3, y - 1 - up, '#1d2733'); P.px(x - 1, y + 1, '#c0392b');
+      }
+    }
+    if (SEASON === 'herbst') {
+      // Zugvögel in V-Formation
+      const u = (t * 0.03) % 1.3, bx = Math.round(CW + 60 - u * (CW + 260)), by = 52 + Math.round(Math.sin(t * 0.4) * 4);
+      for (let k = -3; k <= 3; k++) { const x = bx + Math.abs(k) * 7, y = by + k * 4, up = Math.floor(t * 4 + k) % 2; P.px(x - 1, y - up, '#3a3f45'); P.px(x, y, '#3a3f45'); P.px(x + 1, y - up, '#3a3f45'); }
+    }
+    if (SEASON === 'winter' || SEASON === 'herbst') {
+      // Rauch aus den Kaminen der Altstadt
+      SMOKE.forEach(([x, y, i]) => { for (let k = 0; k < 4; k++) { const ph = (t * 0.5 + k / 4 + i * 0.13) % 1; P.disc(x + Math.round(ph * 8 + Math.sin(t + k) * 1.5), y - Math.round(ph * 16), 1 + Math.round(ph * 2), ph < 0.5 ? 'rgba(235,238,242,.85)' : 'rgba(220,225,230,.55)'); } });
     }
   }
 
