@@ -49,7 +49,7 @@ Sie werden nur in diesem Browser gespeichert und nicht übertragen.
 
 ## Die Karte
 
-Die Karte zeigt die Ingelheimer Aue schematisch in Pixelart, mit Kraftwerken, Bauvorhaben, Hafen, Rhein und Mainz mit Dom. Der Ruhestand liegt auf einer sanften Anhöhe mit Schrebergarten und Wegweiser nach Rheinhessen. Die Anordnung des Werksgeländes folgt dem KMW-Video zur Dekarbonisierung. Fragen und Szenarien zeigen je nach Thema ein kleines Szenenbild (Leitwarte, Datenschutz, Informationssicherheit, KI-Arbeitsplatz, Werkstatt, Besprechung). Die Spielfigur hüpft von Feld zu Feld; nach einer falschen Antwort rutscht sie sichtbar zurück.
+Die Karte zeigt die Ingelheimer Aue schematisch in Pixelart, mit Kraftwerken, Bauvorhaben, Hafen, Rhein und Mainz mit Dom. Der Ruhestand liegt auf einer sanften Anhöhe mit Schrebergarten und Wegweiser nach Rheinhessen; am Hang steht die MEWA ARENA von Mainz 05, in der rechten oberen Ecke der Ballpark der Mainz Athletics. Die Anordnung des Werksgeländes folgt dem KMW-Video zur Dekarbonisierung. Fragen und Szenarien zeigen je nach Thema ein kleines Szenenbild (Leitwarte, Datenschutz, Informationssicherheit, KI-Arbeitsplatz, Werkstatt, Besprechung). Die Spielfigur hüpft von Feld zu Feld; nach einer falschen Antwort rutscht sie sichtbar zurück.
 Fährst du mit der Maus über ein Gebäude, zeigt ein Tooltip Informationen dazu.
 Die Karte lässt sich mit der Maus verschieben und mit dem Mausrad oder mit + und − zoomen; ⌖ springt zurück zur Figur.
 Bei „Bewegung reduzieren“ im Betriebssystem stehen alle Animationen still.

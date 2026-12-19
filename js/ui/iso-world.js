@@ -496,13 +496,74 @@
     for (let x = 940; x < 1590; x += 70) lamp(P, add, x, 924);
     for (let y = 650; y < 880; y += 60) lamp(P, add, 1058, y);
 
-    /* Windrad am rechten oberen Rand */
+    /* Baseballfeld der Mainz Athletics (rechte obere Ecke, Grün-Gelb) */
     {
-      const [wx, wy] = [1555, 45], [sx, sy] = proj(wx, wy);
-      OCC.push([wx - 30, wy - 30, wx + 30, wy + 30]);
-      add(wx + wy + 10, () => { P.rect(sx - 1, sy - 54, 3, 54, '#f4f6f7'); P.rect(sx + 1, sy - 54, 1, 54, '#c9d1d6'); P.rect(sx - 2, sy - 56, 6, 3, '#dfe4e8'); P.ellipse(sx, sy, 4, 2, '#5b9a3b'); });
-      TURBINES.push([sx, sy - 55]);
-      HOT.push({ box: [sx - 16, sy - 70, sx + 16, sy + 2], title: 'Windrad', text: 'KMW erzeugt Strom auch in Wind- und Solarparks in der Region.' });
+      const H = [1497, 104], R = 92, at = (dx, dy) => proj(H[0] + dx, H[1] + dy);
+      OCC.push([H[0] - 34, H[1] - R - 6, H[0] + R + 6, H[1] + 22]);
+      const arc = []; for (let k = 0; k <= 12; k++) { const a = -Math.PI / 2 + k * Math.PI / 24; arc.push([Math.cos(a) * R, Math.sin(a) * R]); }
+      add(H[0] + H[1] - 200, () => {
+        // Außenfeld mit Mähstreifen, Innenfeld aus Sand, Gras im Diamanten
+        P.poly([at(0, 0)].concat(arc.map(([x, y]) => at(x, y))), SEASON === 'winter' ? '#e4ece6' : '#5fae45');
+        if (SEASON !== 'winter') for (let r = 20; r < R; r += 16) { const ring = []; for (let k = 0; k <= 12; k++) { const a = -Math.PI / 2 + k * Math.PI / 24; ring.push(at(Math.cos(a) * r, Math.sin(a) * r)); } for (let k = 0; k < 12; k++) { P.line(ring[k][0], ring[k][1], ring[k + 1][0], ring[k + 1][1], '#86d064'); P.line(ring[k][0], ring[k][1] + 1, ring[k + 1][0], ring[k + 1][1] + 1, '#7cc75a'); } }
+        const dirt = []; for (let k = 0; k <= 12; k++) { const a = -Math.PI / 2 + k * Math.PI / 24; dirt.push(at(Math.cos(a) * 40, Math.sin(a) * 40)); }
+        P.poly([at(0, 0)].concat(dirt), SEASON === 'winter' ? '#dcd2c2' : '#c98d55');
+        P.poly([at(4, -4), at(26, -4), at(26, -26), at(4, -26)], SEASON === 'winter' ? '#e4ece6' : '#5fae45');
+        const mound = at(14, -14); P.ellipse(mound[0], mound[1], 3, 1, '#c98d55'); P.px(mound[0], mound[1], '#ffffff');
+        [[0, 0], [28, 0], [28, -28], [0, -28]].forEach(([x, y]) => { const [bx, by] = at(x, y); P.rect(bx - 1, by - 1, 3, 2, '#ffffff'); });
+        // Foul-Linien
+        const f1 = at(R, 0), f2 = at(0, -R), h0 = at(0, 0); P.line(h0[0], h0[1], f1[0], f1[1], '#ffffff'); P.line(h0[0], h0[1], f2[0], f2[1], '#ffffff');
+        // Spieler in Weiß-Grün: Pitcher, Batter, Feldspieler
+        if (SEASON !== 'winter') [[14, -14], [-2, 2], [30, -4], [30, -32], [60, -60], [70, -20], [20, -66]].forEach(([dx, dy], i) => { const [px, py] = at(dx, dy); P.rect(px, py - 4, 2, 3, '#ffffff'); P.rect(px, py - 5, 2, 1, '#1f6b3a'); P.px(px, py - 1, '#1f6b3a'); if (i === 1) P.line(px + 2, py - 5, px + 4, py - 7, '#8d5a3b'); });
+      });
+      // Zaun ums Außenfeld (grün mit gelber Kante)
+      add(H[0] + H[1] + R, () => { for (let k = 0; k < 12; k++) { const [x0, y0] = at(...arc[k]), [x1, y1] = at(...arc[k + 1]); P.poly([[x0, y0], [x1, y1], [x1, y1 - 4], [x0, y0 - 4]], '#1f6b3a'); P.line(x0, y0 - 4, x1, y1 - 4, '#ffd23f'); } });
+      // Backstop und kleine Tribüne hinter Home Plate, zwei Flutlichtmasten, Anzeigetafel
+      bld(P, add, H[0] - 28, H[1] - 6, 18, 24, 8, '#d9dde0', { noOcc: true, roof: [4, '#1f6b3a'], win: { rows: 1, color: '#ffd23f', step: 3 } });
+      add(H[0] + H[1] + 2, () => { const a1 = at(-6, 6), a2 = at(6, 6), a3 = at(-6, -6); P.line(a3[0], a3[1] - 10, a1[0], a1[1] - 10, '#8c979f'); P.line(a1[0], a1[1] - 10, a2[0], a2[1] - 10, '#8c979f'); [a1, a2, a3].forEach(([x, y]) => P.rect(x, y - 10, 1, 10, '#8c979f')); });
+      [[-22, -46], [56, -12]].forEach(([dx, dy]) => { const [x, y] = at(dx, dy); add(H[0] + dx + H[1] + dy + 4, () => { P.rect(x, y - 40, 1, 40, '#8c979f'); P.rect(x - 3, y - 43, 7, 3, '#5f6469'); for (let k = 0; k < 3; k++) P.px(x - 2 + k * 2, y - 42, '#fff6c4'); }); });
+      { const [x, y] = at(68, -68); add(H[0] + H[1] + R + 2, () => { P.rect(x - 1, y - 18, 1, 8, '#5f6469'); P.rect(x + 9, y - 18, 1, 8, '#5f6469'); P.rect(x - 3, y - 26, 15, 9, '#13202c'); P.rect(x - 2, y - 25, 13, 7, '#1f6b3a'); P.rect(x, y - 23, 3, 3, '#ffd23f'); P.rect(x + 5, y - 23, 3, 3, '#ffd23f'); }); }
+      hot(H[0] - 30, H[1] - R, H[0] + R, H[1] + 20, 40, 'Ballpark der Mainz Athletics', 'Baseball in Mainz: Die Athletics wurden 1988 gegründet, waren 2007 und 2016 Deutscher Meister und spielen seit 2011 im Ballpark am Hartmühlenweg.');
+    }
+
+    /* MEWA ARENA (Mainz 05) im Anstieg zum Hügel: rote Bögen, eine umlaufende Tribüne */
+    {
+      const x0 = 150, y0 = 236, w = 108, d = 78, hh = 6;
+      // Wände reichen bis zum tiefsten Geländepunkt hinunter (kein Sockel nötig)
+      const drop = Math.max(0, Math.round(elev(x0, y0) - elev(x0 + w, y0 + d)));
+      const mix = (a, b, f) => [Math.round(a[0] + (b[0] - a[0]) * f), Math.round(a[1] + (b[1] - a[1]) * f)];
+      const ring = (b, f, dy) => { const c = [(b.t[0] + b.f[0]) / 2, (b.t[1] + b.f[1]) / 2]; return [b.t, b.r, b.f, b.l].map(p => { const q = mix(p, c, f); return [q[0], q[1] + (dy || 0)]; }); };
+      bld(P, add, x0, y0, w, d, hh + drop, '#c8102e', { lift: -drop, noSnow: true, after: b => {
+        // Bögen an den Fassaden
+        [[b.l, b.f], [b.f, b.r]].forEach(([a, z], side) => {
+          const len = Math.abs(z[0] - a[0]);
+          for (let q = 4; q < len - 3; q += 7) { const x = a[0] + Math.sign(z[0] - a[0]) * q, y = a[1] + (z[1] - a[1]) * q / len; P.rect(x, y + 5, 4, b.H - 7, side ? '#8f0b20' : '#a50d25'); P.rect(x + 1, y + 4, 2, 1, side ? '#8f0b20' : '#a50d25'); }
+          P.line(a[0], a[1] + 2, z[0], z[1] + 2, '#ffffff');
+        });
+        // Dachkante (weiß), darunter die Ränge, die in Stufen zum tiefer liegenden Spielfeld abfallen
+        P.poly(ring(b, 0), '#eef1f3');
+        const DEPTH = 9, ROWS = 7, f0 = 0.1, f1 = 0.38;
+        P.poly(ring(b, f0), '#5a0a16');                                                     // Schatten unter dem Dach
+        for (let k = 0; k <= ROWS; k++) {
+          const f = f0 + (f1 - f0) * k / ROWS, dy = Math.round(DEPTH * k / ROWS);
+          const r = ring(b, f, dy);
+          P.poly(r, k % 2 ? '#b30e29' : '#d41535');
+          // Zuschauer als bunte Punkte auf der Reihe (nur an den gut sichtbaren hinteren Seiten)
+          if (k < ROWS) for (const [p, q] of [[r[3], r[0]], [r[0], r[1]]]) { const n = Math.max(2, Math.round(Math.abs(q[0] - p[0]) / 3)); for (let j = 1; j < n; j++) { if (hash(j * 7 + k, x0) < 0.45) continue; const m = mix(p, q, j / n); P.px(m[0], m[1] + 1, ['#ffffff', '#f4d35e', '#ffffff', '#2b3140'][(j + k) % 4]); } }
+        }
+        const pitch = ring(b, f1 + 0.03, DEPTH);
+        P.poly(ring(b, f1, DEPTH), '#3c4148');                                              // Bande
+        P.poly(pitch, SEASON === 'winter' ? '#cfe0cf' : '#3f9a3a');
+        for (let k = 1; k < 6; k++) { const f = k / 6, p1 = mix(pitch[0], pitch[1], f), p2 = mix(pitch[3], pitch[2], f); if (k % 2) P.line(p1[0], p1[1], p2[0], p2[1], SEASON === 'winter' ? '#dbe8db' : '#47a541'); }
+        const m1 = mix(pitch[0], pitch[3], 0.5), m2 = mix(pitch[1], pitch[2], 0.5); P.line(m1[0], m1[1], m2[0], m2[1], '#ffffff');
+        const c = mix(m1, m2, 0.5); P.ellipse(c[0], c[1], 3, 1, '#ffffff'); P.px(c[0], c[1], '#3f9a3a');
+        [m1, m2].forEach(([gx, gy], i) => P.rect(gx - 1 + (i ? -1 : 1), gy - 1, 2, 2, '#ffffff'));
+        // Vordere Dachkante noch einmal darüber, damit die nahen Ränge unter dem Dach verschwinden
+        const o = ring(b, 0), inn = ring(b, f0);
+        P.poly([o[1], o[2], o[3], inn[3], inn[2], inn[1]], '#eef1f3'); P.line(inn[3][0], inn[3][1], inn[2][0], inn[2][1], '#c9ced3'); P.line(inn[2][0], inn[2][1], inn[1][0], inn[1][1], '#c9ced3');
+      } });
+      // Fahnen auf dem Dach
+      [[x0, y0], [x0 + w, y0], [x0, y0 + d]].forEach(([fx, fy], i) => { const [sx, sy] = proj(fx, fy); add(fx + fy + 200, () => { P.rect(sx, sy - hh - 12, 1, 12, '#9aa5ad'); P.rect(sx + 1, sy - hh - 12, 5, 3, i % 2 ? '#ffffff' : '#c8102e'); }); });
+      hot(x0, y0, x0 + w, y0 + d, hh + 10, 'MEWA ARENA (1. FSV Mainz 05)', 'Das Stadion von Mainz 05 mit den markanten roten Bögen, eröffnet 2011, rund 33.000 Plätze.');
     }
 
     /* Hafenbrücke über das Becken */
