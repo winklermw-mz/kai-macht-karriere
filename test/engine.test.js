@@ -516,9 +516,9 @@ test('Kollegen-Netzwerk: kennenlernen und einmal je Lebensphase fragen', () => {
   assert.deepEqual(E.contactsFor(p, card), ['dana']);
   const hide = E.useContact(s, p, 'dana', card, [0]);
   assert.equal(hide.length, 1); assert.ok(hide[0] !== 2 && hide[0] !== 0);
-  assert.deepEqual(E.contactsFor(p, card), [], 'in derselben Phase verbraucht');
+  assert.deepEqual(E.contactsFor(p, card), [], 'verbraucht');
   p.phase = 'experte';
-  assert.deepEqual(E.contactsFor(p, card), ['dana'], 'in der nächsten Phase wieder da');
+  assert.deepEqual(E.contactsFor(p, card), [], 'auch in der nächsten Phase nicht wieder da');
   assert.deepEqual(E.contactsFor(p, { tags: ['beschaffung'] }), ['ivo']);
   assert.deepEqual(E.contactsFor(p, { tags: ['wetter'] }), []);
 });

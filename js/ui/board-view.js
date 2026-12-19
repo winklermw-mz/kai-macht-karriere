@@ -267,9 +267,9 @@
       refs.players.append(h('li', { class: 'profile network' },
         h('span', { class: 'profile-title' }, 'Netzwerk ' + (p.contacts || []).length + '/' + Object.keys(KT).length),
         h('ul', { class: 'contacts' }, Object.keys(KT).map(id => {
-          const known = (p.contacts || []).includes(id), used = known && ((p.contactUsed || {})[id] || []).includes(p.phase), k = KT[id];
+          const known = (p.contacts || []).includes(id), used = known && FA.engine.contactSpent(p, id), k = KT[id];
           return h('li', { class: 'contact' + (known ? '' : ' unknown') + (used ? ' used' : ''),
-            title: known ? k.name + ' · ' + k.rolle + (used ? ' – in dieser Lebensphase schon gefragt' : ' – hilft bei passenden Fragen') : 'Noch unbekannt – ' + k.rolle + ', zu treffen in: ' + k.treff + '. Auf der Karte steht die Person mit „?“-Sprechblase.' },
+            title: known ? k.name + ' · ' + k.rolle + (used ? ' – hat dir schon geholfen' : ' – hilft einmal bei einer passenden Frage') : 'Noch unbekannt – ' + k.rolle + ', zu treffen in: ' + k.treff + '. Auf der Karte steht die Person mit „?“-Sprechblase.' },
             FA.ui.scenes.portrait(id, known), h('small', null, known ? k.name : '?'));
         }))));
       const prof = E.profile(p);

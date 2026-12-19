@@ -51,7 +51,6 @@
     const sx = 60, sy = 6, sw = 84, sh = 42;
     P.rect(sx - 2, sy - 2, sw + 4, 2, '#2b2b2b'); P.rect(sx - 1, sy, sw + 2, sh + 1, OUT); P.rect(sx, sy, sw, sh, '#f7f9fb'); P.rect(sx, sy, sw, 1, '#ffffff');
     P.rect(sx, sy + sh - 3, sw, 3, KMW_RED); logo(P, sx + sw - 15, sy + 2);
-    P.text(sx + 3, sy + 3, 'KI IM KRAFTWERK', '#2b3140');
     const L = [[sx + 12, [14, 21, 28]], [sx + 30, [12, 18, 24, 30]], [sx + 48, [17, 25]]].map(([x, ys]) => ys.map(y => [x, sy + y]));
     for (let i = 0; i < 2; i++) L[i].forEach(a => L[i + 1].forEach(b => P.line(a[0], a[1], b[0], b[1], '#c3cdd6')));
     L.forEach((col, i) => col.forEach(([x, y], j) => { P.disc(x, y, 2, OUT); P.disc(x, y, 1, ['#4cc9f0', '#f4d35e', '#95e06c'][i]); }));
@@ -138,7 +137,8 @@
     // Bühne, Leinwand mit Vortrag, Scheinwerfer
     P.rect(0, 60, W, 10, '#2c3444'); P.rect(0, 60, W, 1, '#4a5570');
     P.rect(70, 6, 104, 46, OUT); P.rect(71, 7, 102, 44, '#f4f6f7'); P.rect(71, 7, 102, 7, '#1f2a44');
-    P.text(74, 8, 'KI IN DER ENERGIEWIRTSCHAFT', '#ffffff');
+    P.poly([[78, 8], [75, 11], [77, 11], [75, 14], [80, 10], [78, 10], [80, 8]], '#f4d35e');   // Blitz
+    P.rect(84, 8, 8, 5, '#95e06c'); P.px(86, 10, OUT); P.px(89, 10, OUT);                         // KI-Kopf
     logo(P, 75, 17); P.rect(75, 47, 70, 1, '#9aa3ad');
     for (let k = 0; k < 5; k++) { const hh = [8, 12, 10, 16, 20][k]; P.rect(82 + k * 13, 47 - hh, 8, hh, [KMW_RED, '#4cc9f0', '#95e06c', '#f4d35e', KMW_RED][k]); P.rect(88 + k * 13, 47 - hh, 2, hh, 'rgba(0,0,0,.15)'); }
     turbine(P, 160, 46, 16, t, '#9aa5ad');

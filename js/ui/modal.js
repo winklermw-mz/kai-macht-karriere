@@ -108,7 +108,7 @@
       }, '🤖 KI-Assistent (' + joker.left + '×)') : null;
       const hidden = [];
       const cbtns = (contacts || []).map(c => {
-        const b = h('button', { class: 'btn ghost contact-help', type: 'button', title: c.rolle + ': blendet eine falsche Antwort aus (einmal je Lebensphase)',
+        const b = h('button', { class: 'btn ghost contact-help', type: 'button', title: c.rolle + ': blendet eine falsche Antwort aus (nur einmal im Spiel)',
           onclick: () => {
             const hide = c.use([...list.children].filter(x => x.classList.contains('struck')).map(x => order[[...list.children].indexOf(x)]));
             [...list.children].forEach((x, i) => { if (hide.includes(order[i])) { x.disabled = true; x.classList.add('struck'); } });
@@ -271,7 +271,7 @@
         h('h2', { class: 'card-title' }, '🤝 Neuer Kontakt: ' + k.name),
         h('p', { class: 'rolle' }, k.icon + ' ' + k.rolle),
         h('p', { class: 'q' }, '„' + k.zitat + '“'),
-        h('p', null, why || 'Deine guten Antworten sind aufgefallen.', ' Ab jetzt kannst du ', h('b', null, k.name), ' einmal je Lebensphase um Rat fragen, wenn eine Frage zu ', h('b', null, topics), ' passt: Eine falsche Antwort wird ausgeblendet.'),
+        h('p', null, why || 'Deine guten Antworten sind aufgefallen.', ' Ab jetzt kannst du ', h('b', null, k.name), ' einmal im Spiel um Rat fragen, wenn eine Frage zu ', h('b', null, topics), ' passt: Eine falsche Antwort wird ausgeblendet.'),
         h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Danke, ' + k.name + '!')))));
   }
 
@@ -394,7 +394,7 @@
           h('li', null, 'Das Zielfeld bestimmt, was passiert (siehe unten). Die Wegfarbe zeigt die Lebensphase.'),
           h('li', null, 'Falsche Antwort auf eine Wissens- oder Strategiefrage: 1 bis 3 Felder zurück (Zufall). Hinter Abzweigungen und Meilensteine geht es nicht zurück; die Meilenstein-Tests selbst haben keinen Rückschritt.'),
           h('li', null, 'Spätfolgen: Manche Entscheidungen in Szenarien und Lebensereignissen kommen einige Runden später zurück – im Guten wie im Schlechten.'),
-          h('li', null, 'Kollegen-Netzwerk: Vier Personen stehen in ihrem Abschnitt auf der Karte – Ivo (Informationssicherheit) in Ausbildung und Studium, Kemal (Business-IT) in der Festanstellung, Dana (Datenschutz) in Fachlaufbahn und Teamleitung, Mike (KAI-Team) in der Weiterbildung. Gute Antworten dort, besonders zu ihren Themen, bringen dir den Kontakt. Jeder hilft danach einmal je Lebensphase bei passenden Fragen und blendet eine falsche Antwort aus.'),
+          h('li', null, 'Kollegen-Netzwerk: Vier Personen stehen in ihrem Abschnitt auf der Karte – Ivo (Informationssicherheit) in Ausbildung und Studium, Kemal (Business-IT) in der Festanstellung, Dana (Datenschutz) in Fachlaufbahn und Teamleitung, Mike (KAI-Team) in der Weiterbildung. Gute Antworten dort, besonders zu ihren Themen, bringen dir den Kontakt. Jede Person hilft danach genau einmal bei einer passenden Frage und blendet eine falsche Antwort aus – überlege dir also, wann du sie fragst.'),
           h('li', null, 'Dein Ruhestand hängt von deinem Weg ab: Schrebergarten, Wohnmobil-Reise, KI-Botschafter oder – bei vorbildlicher Wissensübergabe – Gastdozent an der Hochschule bzw. Zeitzeuge und Kraftwerksführer auf der Aue.'),
           h('li', null, 'Zu zweit: Ihr spielt abwechselnd am selben Rechner. Nur wer zuerst im Ruhestand ankommt, bekommt den Zielbonus. Landet ihr auf demselben Feld (außer am Start), gibt es eine Feier passend zur Jahreszeit: beide +1 Kompetenz und ihr stellt euch gegenseitig einen Kontakt vor. Jede der vier Feiern gibt es nur einmal pro Spiel.'),
           h('li', null, 'Gewertet wird: Kompetenz minus Risiko.')),

@@ -183,7 +183,7 @@
       P.line(wx + 7, by + 5, wx + 10, by + 8, 'rgba(255,255,255,.5)');
     }
     [bx + 20, bx + 96].forEach(x => { P.disc(x, by + 30, 5, OUT); P.disc(x, by + 30, 3, '#3b3f48'); P.disc(x, by + 30, 1, '#d0d6de'); });
-    P.rect(bx + 26, by + 19, 68, 7, '#ffffff'); logo(P, bx + 29, by + 20); P.text(bx + 46, by + 20, 'AZUBI-TOUR', KMW_RED);
+    P.rect(bx + 26, by + 19, 68, 7, '#ffffff'); logo(P, bx + 50, by + 20);
   }, 'Ein gelber Reisebus voller winkender KMW-Azubis fährt vor Bergen mit Windrädern.');
 
   /* Bestnote in der Zwischenprüfung */
@@ -191,7 +191,6 @@
     room(P, '#4a6a5a', { lamps: [56, 150], outlet: 178 });
     // Tafel mit Schaltplan-Skizze und Windrad
     P.rect(16, 8, 78, 44, OUT); P.rect(17, 9, 76, 42, '#6d4c41'); P.rect(19, 11, 72, 37, '#2f4f3f'); dither(P, 19, 11, 72, 2, '#3a5c4a');
-    P.text(22, 14, 'ZWISCHENPRÜFUNG', '#e8eef2');
     P.rect(22, 23, 26, 1, '#b0c4b8'); P.rect(22, 23, 1, 14, '#b0c4b8'); P.rect(47, 23, 1, 14, '#b0c4b8'); P.rect(22, 37, 26, 1, '#b0c4b8');
     P.rect(30, 21, 8, 5, '#2f4f3f'); P.rect(30, 21, 8, 1, '#b0c4b8'); P.rect(30, 25, 8, 1, '#b0c4b8'); P.disc(47, 30, 2, '#f4d35e');
     P.text(24, 40, '230 V', '#f4d35e');
@@ -217,7 +216,9 @@
   S.register('KE-012', (ctx, P, t) => {
     room(P, '#4b3f6b', { lamps: [40, 160] });
     garland(P, t);
-    sign(P, 100, 13, 'ABSCHLUSS BERUFSBEGLEITEND');
+    // Doktorhut und Urkunde statt Schriftzug
+    P.rect(90, 14, 21, 3, OUT); P.rect(91, 15, 19, 1, '#2c3444'); P.rect(95, 17, 11, 4, '#1b1f2a'); P.rect(108, 16, 1, 7, '#f1c40f'); P.rect(107, 23, 3, 2, '#f1c40f');
+    P.rect(114, 14, 16, 11, OUT); P.rect(115, 15, 14, 9, '#fbf3ec'); P.rect(117, 17, 10, 1, '#9aa3ad'); P.rect(117, 19, 7, 1, '#9aa3ad'); P.disc(126, 22, 2, KMW_RED);
     logoPlate(P, 24, 26, 2); photo(P, 166, 24, 20, 14);
     plant(P, 14, FLOOR); plant(P, 188, FLOOR);
     // Rednerpult
@@ -272,7 +273,11 @@
     P.poly([[102, 44], [94, 51 + b], [110, 44]], OUT); P.poly([[103, 44], [97, 49 + b], [108, 44]], '#fbf3ec');
     P.rect(104, 22, 11, 20, '#5d6778'); P.rect(104, 22, 2, 20, '#4a5160'); for (let y = 24; y < 40; y += 3) { P.px(108, y, '#ffd166'); P.px(112, y, '#ffd166'); }
     P.rect(117, 29, 7, 13, '#7f8c8d'); P.rect(109, 19, 1, 3, '#5d6778'); P.px(109, 18, KMW_RED);
-    P.text(128, 21, 'MEHR', '#27ae60'); P.text(128, 28, 'GELD?', '#27ae60'); P.text(128, 36, 'WECHSELN?', KMW_RED);
+    // Lockangebot als Bild: Münzstapel mit Pfeil nach oben, Tür mit Pfeil hinaus
+    for (let k = 0; k < 3; k++) { P.ellipse(134, 40 - k * 4, 5, 2, '#d4a20b'); P.ellipse(134, 39 - k * 4, 5, 2, '#ffd166'); }
+    P.rect(133, 20, 2, 9, '#27ae60'); P.poly([[129, 23], [134, 18], [139, 23]], '#27ae60');
+    P.rect(148, 22, 10, 18, OUT); P.rect(149, 23, 8, 17, '#8d5a3b'); P.px(155, 32, '#ffd166');
+    P.rect(158, 30, 6, 2, KMW_RED); P.poly([[163, 27], [167, 31], [163, 35]], KMW_RED);
     P.text(66, 40 - b, '?', '#f1c40f'); P.text(72, 36 + b, '?', '#f39c12');
     // Schreibtisch mit Namensschild, Bildschirm und KMW-Tasse
     P.rect(144, 57, 52, 3, OUT); P.rect(145, 57, 50, 2, '#8d5a3b'); P.rect(145, 57, 50, 1, '#a0694a'); P.rect(147, 60, 3, 10, '#6d4430'); P.rect(189, 60, 3, 10, '#6d4430');

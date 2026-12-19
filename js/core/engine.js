@@ -389,14 +389,16 @@
     });
     return met;
   }
-  /** Bekannte Kontakte, die bei dieser Frage helfen können (einmal je Lebensphase). */
+  /** Kontakt schon um Rat gefragt? Jede Person hilft nur einmal pro Spiel. */
+  const contactSpent = (p, id) => { const u = (p.contactUsed || {})[id]; return Array.isArray(u) ? u.length > 0 : !!u; };
+  /** Bekannte Kontakte, die bei dieser Frage helfen können (jede Person einmal pro Spiel). */
   function contactsFor(p, card) {
-    return p.contacts.filter(id => (card.tags || []).some(t => KT()[id].tags.includes(t)) && !(p.contactUsed[id] || []).includes(p.phase));
+    return p.contacts.filter(id => (card.tags || []).some(t => KT()[id].tags.includes(t)) && !contactSpent(p, id));
   }
   /** Kontakt fragen: blendet eine falsche Antwort aus. */
   function useContact(state, p, id, card, hidden) {
     if (!contactsFor(p, card).includes(id)) return [];
-    (p.contactUsed[id] = p.contactUsed[id] || []).push(p.phase);
+    p.contactUsed[id] = true;
     const wrong = card.optionen.map((_, i) => i).filter(i => i !== card.korrekt && !(hidden || []).includes(i));
     return state.rng.shuffle(wrong).slice(0, 1);
   }
@@ -520,7 +522,7 @@
       score(b) - score(a) || (a.finishOrder || 99) - (b.finishOrder || 99));
   }
 
-  FA.engine = { beam,
+  FA.engine = { contactSpent, beam,
     TRACKS, PORTFOLIO_BONUS, PERKS, ENDINGS, PARTY_BONUS, party, partyPartner, REISE_SCORE, KONTAKT_SCHWELLE, ending, scheduleFolgen, takeFolge, backSteps, noteTopics, contactsFor, useContact, buyPerk, canWish, useWish, jokersLeft, useJoker, setback, SETBACK_MAX, profile, branchProjects, PLAYER_COLORS, FINISH_BONUS, GATE_PASS_BONUS, GATE_QUESTIONS, GATE_MIN_CORRECT, SPIN_MAX,
     createGame, current, score, nodeOf, draw, drawForPhase, shuffledOrder, spin, options, stepTo, mustStop,
     moveSimple, finish, resolveField, gateEncounter, evaluateQuestion, evaluateScenario,
