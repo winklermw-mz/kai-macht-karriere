@@ -10,7 +10,7 @@ Nach dem Titelbild – Azubi und erfahrener Kollege vor dem Kraftwerk im Sonnenu
 
 ## So wird gespielt
 
-- **Drehen und ziehen:** Das Rad zeigt 1 bis 10. Die Farbe des Feldes bestimmt, was passiert; die Legende steht unten links auf der Karte.
+- **Drehen und ziehen:** Das Rad zeigt 1 bis 6. Die Farbe des Feldes bestimmt, was passiert; die Legende steht unten links auf der Karte.
 - **Felder:** Wissensfragen zu KI, Fragen zur KMW-KI-Strategie, Szenarien, Praxisaufgaben, Lebensereignisse, Zahltag und echte KMW-Projekte. Die Nummer auf einem Projektfeld steht auch am passenden Gebäude.
 - **Meilensteine M1–M4:** Hier hält die Figur an. Von zwei Fragen muss mindestens eine richtig sein, sonst gibt es im nächsten Zug einen neuen Versuch.
 - **Wertung:** Kompetenz minus Risiko.

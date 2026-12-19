@@ -88,7 +88,7 @@ dialog.modal[open] { animation: pxpop .16s steps(3) both; }
 .shop-item .price.done { color: var(--ok); font-weight: 700; }
 .k-now { margin: 0; font-size: 1.05rem; }
 .k-now strong { color: var(--accent); }
-.numgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; }
+.numgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: .5rem; }
 .numgrid .btn { font-size: 21px; padding: .5em 0; }
 .badge-grid { list-style: none; margin: .3rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .5rem; }
 .badge-tile { display: grid; grid-template-columns: 2.4rem 1fr; gap: .55rem; align-items: center; padding: .45rem .55rem; border: 3px solid var(--px-ink); background: #1a3550; opacity: .55; }

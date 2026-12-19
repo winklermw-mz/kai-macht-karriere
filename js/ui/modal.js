@@ -278,7 +278,7 @@
       kind: 'start', sub: 'Spielregeln', title: 'So funktioniert Kai unterwegs',
       body: [
         h('ol', { class: 'rules' },
-          h('li', null, 'Dreh das Rad (1 bis 10) und zieh entlang des Karrierewegs.'),
+          h('li', null, 'Dreh das Rad (1 bis 6) und zieh entlang des Karrierewegs.'),
           h('li', null, 'An Abzweigungen (Wegweiser) wählst du deine Laufbahn. Jede Wahl gibt dir ein Profil mit Vor- und Nachteilen für den Rest des Spiels.'),
           h('li', null, 'Das Zielfeld bestimmt, was passiert (siehe unten). Die Wegfarbe zeigt die Lebensphase.'),
           h('li', null, 'Gewertet wird: Kompetenz minus Risiko.')),
@@ -373,13 +373,13 @@
     });
   }
 
-  /** Wunschzahl wählen (1..10). */
+  /** Wunschzahl wählen (1..SPIN_MAX). */
   function pickNumber() {
     return show(close => h('div', { class: 'card' },
       head('gate', 'Wunschzahl', null),
       h('div', { class: 'card-body' },
         h('h2', { class: 'card-title' }, '🎯 Welche Zahl soll das Rad zeigen?'),
-        h('div', { class: 'numgrid' }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => h('button', { class: 'btn primary', type: 'button', onclick: () => close(n) }, String(n)))),
+        h('div', { class: 'numgrid' }, Array.from({ length: FA.engine.SPIN_MAX }, (_, i) => i + 1).map(n => h('button', { class: 'btn primary', type: 'button', onclick: () => close(n) }, String(n)))),
         h('p', { class: 'hint' }, 'Einmal je Lebensphase.'))));
   }
 

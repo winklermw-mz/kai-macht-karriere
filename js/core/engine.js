@@ -15,7 +15,7 @@
   const GATE_PASS_BONUS = 1;
   const GATE_QUESTIONS = 2;
   const GATE_MIN_CORRECT = 1;
-  const SPIN_MAX = 10;              // Drehrad 1..10 wie im Original
+  const SPIN_MAX = 6;               // Drehrad 1..6
   const ZAHLTAG_BONUS = 1;
   const PORTFOLIO_BONUS = 3;        // alle drei Projekte des gewählten Zweigs abgeschlossen
 

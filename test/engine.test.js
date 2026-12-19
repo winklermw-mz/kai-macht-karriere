@@ -82,10 +82,10 @@ test('RNG: gleicher Seed = gleiche Folge', () => {
   assert.notDeepEqual(sa, [c.next(), c.next(), c.next()]);
 });
 
-test('Drehrad liefert 1..10, alle Werte kommen vor', () => {
+test('Drehrad liefert 1..6, alle Werte kommen vor', () => {
   const s = newGame(); const seen = new Set();
-  for (let i = 0; i < 1000; i++) { const v = E.spin(s); assert.ok(v >= 1 && v <= 10); seen.add(v); }
-  assert.equal(seen.size, 10);
+  for (let i = 0; i < 1000; i++) { const v = E.spin(s); assert.ok(v >= 1 && v <= 6); seen.add(v); }
+  assert.equal(seen.size, 6);
 });
 
 /* ---------- Bewegung ---------- */
@@ -364,7 +364,7 @@ test('Mentor fängt Risiko ab; Wunschzahl einmal je Phase; KI-Assistent blendet 
   assert.equal(p.r, 1); assert.equal(p.absorbed, 3);
   E.buyPerk(s, p, 'wunsch'); p.phase = 'festanstellung';
   assert.equal(E.canWish(p), true);
-  assert.equal(E.useWish(s, p, 7), 7);
+  assert.equal(E.useWish(s, p, 9), 6);   // auf das Rad begrenzt
   assert.equal(E.canWish(p), false);
   p.phase = 'weiterbildung';
   assert.equal(E.canWish(p), true);

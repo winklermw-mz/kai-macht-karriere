@@ -8,8 +8,8 @@
 
   /* ---------- Drehrad (Pixel, wird je Bild neu gerastert) ---------- */
   function createWheel() {
-    const S = 64, C = 31.5, R = 28, colors = ['#ffb703', '#4cc9f0', '#f78fb3', '#95e06c', '#b392f0'];
-    const cv = h('canvas', { width: S, height: S + 6, class: 'wheel-canvas', role: 'img', 'aria-label': 'Drehrad 1 bis 10' });
+    const S = 64, C = 31.5, R = 28, N = FA.engine.SPIN_MAX, SEG = 360 / N, colors = ['#ffb703', '#4cc9f0', '#f78fb3', '#95e06c', '#b392f0', '#ff8c42'];
+    const cv = h('canvas', { width: S, height: S + 6, class: 'wheel-canvas', role: 'img', 'aria-label': 'Drehrad 1 bis ' + N });
     const ctx = cv.getContext('2d'), P = FA.pixel.create(ctx);
     function render(rot) {
       ctx.clearRect(0, 0, S, S + 6);
@@ -17,12 +17,12 @@
         const dx = x - C, dy = y + 6 - C - 6, d = Math.hypot(dx, dy);
         if (d > R + 1.5) continue;
         if (d > R - 0.5) { P.px(x, y + 6, '#13202c'); continue; }
-        const ang = Math.atan2(dy, dx) * 180 / Math.PI, rel = (((ang - rot + 90) % 360) + 360) % 360, seg = Math.floor(rel / 36);
-        const edge = Math.abs(rel - Math.round(rel / 36) * 36) * Math.PI / 180 * d < 0.6;
-        P.px(x, y + 6, edge ? '#13202c' : FA.pixel.shade(colors[seg % 5], d < 10 ? 1.15 : 1));
+        const ang = Math.atan2(dy, dx) * 180 / Math.PI, rel = (((ang - rot + 90) % 360) + 360) % 360, seg = Math.floor(rel / SEG);
+        const edge = Math.abs(rel - Math.round(rel / SEG) * SEG) * Math.PI / 180 * d < 0.6;
+        P.px(x, y + 6, edge ? '#13202c' : FA.pixel.shade(colors[seg % colors.length], d < 10 ? 1.15 : 1));
       }
-      for (let i = 0; i < 10; i++) {
-        const c = ((i + 0.5) * 36 - 90 + rot) * Math.PI / 180, t = String(i + 1), w = P.textWidth(t);
+      for (let i = 0; i < N; i++) {
+        const c = ((i + 0.5) * SEG - 90 + rot) * Math.PI / 180, t = String(i + 1), w = P.textWidth(t);
         P.text(Math.round(C + Math.cos(c) * 19 - w / 2 + 0.5), Math.round(C + 6 + Math.sin(c) * 19 - 2), t, '#13202c');
       }
       P.disc(C, C + 6, 3, '#13202c'); P.disc(C, C + 6, 1, '#ffffff');
@@ -193,7 +193,7 @@
     if (opts.debug) {
       refs.force = h('select', { class: 'debug-force', 'aria-label': 'Drehwert erzwingen (Debug)' },
         h('option', { value: '' }, 'Rad: zufällig'),
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => h('option', { value: n }, 'Rad: ' + n)));
+        Array.from({ length: FA.engine.SPIN_MAX }, (_, i) => i + 1).map(n => h('option', { value: n }, 'Rad: ' + n)));
     }
     const side = h('aside', { class: 'side' },
       h('header', { class: 'brand' }, h('h1', null, 'Kai ', h('span', null, 'unterwegs')), h('p', null, 'Deine Karriere bei den Kraftwerken Mainz-Wiesbaden – und die KI begleitet dich.')),
@@ -255,9 +255,9 @@
       });
     }
 
-    /** Dreht das Rad so, dass der Zeiger auf Segment value (1..10) steht. */
+    /** Dreht das Rad so, dass der Zeiger auf Segment value (1..SPIN_MAX) steht. */
     async function animateWheel(value) {
-      const target = -((value - 0.5) * 36);
+      const target = -((value - 0.5) * 360 / FA.engine.SPIN_MAX);
       const turns = reducedMotion() ? 0 : 4;
       const delta = (((target - wheelAngle) % 360) + 360) % 360;
       const from = wheelAngle, to = wheelAngle + 360 * turns + delta;
