@@ -257,6 +257,22 @@
     return { correct, dk, dr };
   }
 
+  /** Falsche Antwort auf einer Frage (nicht am Meilenstein): 1 bis 3 Felder zurück.
+      Abzweigungen und Meilensteine sind Sperren: Dorthin geht es nicht zurück, damit Laufbahnwahl und Tests gültig bleiben. */
+  const SETBACK_MAX = 3;
+  function setback(state, p) {
+    const steps = state.rng.int(1, SETBACK_MAX), from = p.node, path = [];
+    for (let i = 0; i < steps && p.history.length; i++) {
+      const prev = B.nodes[p.history[p.history.length - 1]];
+      if (!prev || prev.gate || prev.next.length > 1) break;
+      p.node = p.history.pop();
+      path.push(p.node);
+      if (prev.phase) p.phase = prev.phase;
+    }
+    p.setbacks = (p.setbacks || 0) + path.length;
+    return { steps, from, to: p.node, path, blocked: path.length < steps };
+  }
+
   function evaluateScenario(state, p, card, idx) {
     const o = card.optionen[idx];
     let dk = o.k || 0, dr = o.r || 0;
@@ -367,7 +383,7 @@
   }
 
   FA.engine = {
-    TRACKS, PORTFOLIO_BONUS, PERKS, buyPerk, canWish, useWish, jokersLeft, useJoker, profile, branchProjects, PLAYER_COLORS, FINISH_BONUS, GATE_PASS_BONUS, GATE_QUESTIONS, GATE_MIN_CORRECT, SPIN_MAX,
+    TRACKS, PORTFOLIO_BONUS, PERKS, buyPerk, canWish, useWish, jokersLeft, useJoker, setback, SETBACK_MAX, profile, branchProjects, PLAYER_COLORS, FINISH_BONUS, GATE_PASS_BONUS, GATE_QUESTIONS, GATE_MIN_CORRECT, SPIN_MAX,
     createGame, current, score, nodeOf, draw, drawForPhase, shuffledOrder, spin, options, stepTo, mustStop,
     moveSimple, finish, resolveField, gateEncounter, evaluateQuestion, evaluateScenario,
     evaluateProject, evaluatePractice, applyEvent, resolveGate, beginTurn, endTurn, ranking

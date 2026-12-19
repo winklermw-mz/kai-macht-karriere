@@ -79,7 +79,10 @@
               h('p', { class: 'verdict ' + (result.correct ? 'ok' : 'no') }, result.correct ? 'Richtig!' : 'Leider falsch.'),
               result.correct ? null : h('p', null, 'Richtig wäre: ', h('strong', null, card.optionen[card.korrekt])),
               card.erklaerung ? h('p', { class: 'expl' }, card.erklaerung) : null,
-              chips({ k: result.dk, r: result.dr }));
+              chips({ k: result.dk, r: result.dr }),
+              result.setback ? h('p', { class: 'setback' }, result.setback.path.length
+                ? '⬅ Zurück auf dem Karriereweg: ' + result.setback.path.length + (result.setback.path.length === 1 ? ' Feld.' : ' Felder.')
+                : '🛡 Glück gehabt: Hinter eine Abzweigung oder einen Meilenstein geht es nicht zurück.') : null);
             if (jbtn) jbtn.disabled = true;
             next.hidden = false;
             next.focus();
@@ -171,11 +174,15 @@
     return show(close => h('div', { class: 'card' },
       head('ereignis', 'Ereignis', card),
       h('div', { class: 'card-body' },
+        eventArt(card),
         h('h2', { class: 'card-title' }, card.titel),
         h('p', { class: 'q' }, card.text),
         chips(effekt),
         h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'OK')))));
   }
+
+  /** Illustration zum Lebensereignis, falls vorhanden. */
+  const eventArt = card => FA.ui.scenes && FA.ui.scenes.has(card.id) ? FA.ui.scenes.canvas(card.id) : null;
 
   /** Allgemeiner Infodialog. */
   function info({ kind, title, sub, body, button, art }) {
@@ -282,6 +289,7 @@
           h('li', null, 'Dreh das Rad (1 bis 6) und zieh entlang des Karrierewegs.'),
           h('li', null, 'An Abzweigungen (Wegweiser) wählst du deine Laufbahn. Jede Wahl gibt dir ein Profil mit Vor- und Nachteilen für den Rest des Spiels.'),
           h('li', null, 'Das Zielfeld bestimmt, was passiert (siehe unten). Die Wegfarbe zeigt die Lebensphase.'),
+          h('li', null, 'Falsche Antwort auf eine Wissens- oder Strategiefrage: 1 bis 3 Felder zurück (Zufall). Hinter Abzweigungen und Meilensteine geht es nicht zurück; die Meilenstein-Tests selbst haben keinen Rückschritt.'),
           h('li', null, 'Gewertet wird: Kompetenz minus Risiko.')),
         h('ul', { class: 'legend' }, legend),
         h('h3', { class: 'rules-sub' }, 'Kompetenz-Börse'),
@@ -327,7 +335,15 @@
           h('p', { class: 'field-label' }, award.newly.length ? 'Neue Abzeichen' : 'Abzeichen'),
           award.newly.length ? h('ul', { class: 'badge-grid' }, award.newly.map(b => badgeTile(b, award.data.unlocked[b.id]))) : h('p', { class: 'hint' }, 'Diesmal kein neues – probier eine andere Laufbahn!'),
           h('p', { class: 'hint' }, Object.keys(award.data.unlocked).length + ' von ' + FA.badges.LIST.length + ' Abzeichen gesammelt.')) : null,
-        h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Neues Spiel')))));
+        h('div', { class: 'actions' },
+          (p.album || []).length ? h('button', { class: 'btn ghost save-album', type: 'button', title: 'Pinnwand als PNG-Bild herunterladen',
+            onclick: ev => {
+              const b = ev.currentTarget; b.disabled = true;
+              FA.ui.album.download(p, { score: score(p), rounds })
+                .then(name => { b.textContent = '✅ Gespeichert: ' + name; })
+                .catch(() => { b.textContent = 'Speichern nicht möglich'; b.disabled = false; });
+            } }, '📸 Pinnwand als Bild speichern') : null,
+          h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Neues Spiel')))));
   }
 
 
@@ -353,6 +369,7 @@
       return h('div', { class: 'card' },
         head('ereignis', sub || 'Lebensereignis', card),
         h('div', { class: 'card-body' },
+          eventArt(card),
           h('h2', { class: 'card-title' }, card.titel),
           h('p', { class: 'q' }, card.text), h('p', { class: 'hint' }, 'Du entscheidest – die Folgen zeigen sich danach.'),
           list, fb, h('div', { class: 'actions' }, next)));

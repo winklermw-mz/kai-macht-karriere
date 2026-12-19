@@ -402,7 +402,7 @@ function simulate(seed, names) {
     const t = E.beginTurn(s);
     turns++;
     const doEnc = enc => {
-      if (enc.kind === 'frage') E.evaluateQuestion(s, p, enc.card, s.rng.int(0, 3));
+      if (enc.kind === 'frage') { if (!E.evaluateQuestion(s, p, enc.card, s.rng.int(0, 3)).correct) E.setback(s, p); }
       else if (enc.kind === 'szenario') E.evaluateScenario(s, p, enc.card, s.rng.int(0, 2));
       else if (enc.kind === 'praxis') E.evaluatePractice(s, p, enc.card, s.rng.int(0, enc.card.checkliste.length));
       else if (enc.kind === 'projekt') E.evaluateProject(s, p, enc.card, s.rng.int(0, 2));
@@ -446,6 +446,21 @@ test('Simulation: 40 Zufallsspiele mit 1 bis 4 Personen terminieren konsistent',
     maxRounds = Math.max(maxRounds, s.round); totalRounds += s.round;
   }
   console.log('      Runden je Spiel: Ø ' + (totalRounds / 40).toFixed(1) + ', max ' + maxRounds);
+});
+
+test('Falsche Antwort: 1 bis 3 Felder zurück, nie hinter Abzweigung oder Meilenstein', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = E.createGame({ names: ['A'], seed }); const p = s.players[0];
+    for (let k = 0; k < 6 + (seed % 9); k++) { const o = E.options(s, p); if (!o.length) break; E.stepTo(s, p, o[0]); }
+    const before = p.history.slice(), node = p.node;
+    const sb = E.setback(s, p);
+    assert.ok(sb.steps >= 1 && sb.steps <= 3);
+    assert.ok(sb.path.length <= sb.steps);
+    assert.equal(sb.from, node);
+    sb.path.forEach(id => { const n = B.nodes[id]; assert.ok(!n.gate && n.next.length === 1, 'Sperre überschritten: ' + id); });
+    assert.deepEqual(p.history, before.slice(0, before.length - sb.path.length));
+    if (sb.path.length) assert.equal(p.node, sb.path[sb.path.length - 1]);
+  }
 });
 
 test('Content: Validator meldet keine Fehler', () => {

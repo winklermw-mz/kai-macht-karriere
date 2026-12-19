@@ -77,8 +77,10 @@
         const card = enc.card;
         const kind = card.thema === 'strategie' ? 'strategie' : 'wissen';
         const order = E.shuffledOrder(state, card.optionen.length);
-        const r = await M.question({ card, kind, order, sub: p.name + ' · ' + B.PHASES[p.phase].label, evaluate: c => E.evaluateQuestion(state, p, card, c), joker: joker(p, card) });
+        const r = await M.question({ card, kind, order, sub: p.name + ' · ' + B.PHASES[p.phase].label, joker: joker(p, card),
+          evaluate: c => { const res = E.evaluateQuestion(state, p, card, c); if (!res.correct) res.setback = E.setback(state, p); return res; } });
         ui.log(p.name + ': ' + (r.correct ? 'richtig' : 'falsch') + (r.dk ? ' (' + fmt(r) + ')' : ''));
+        if (r.setback && r.setback.path.length) { await animatePath(p, r.setback.path); ui.render(state, visual); }
         break;
       }
       case 'szenario': {

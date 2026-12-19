@@ -75,7 +75,7 @@
   }
 
   /* Kraftwerk im Mittelgrund (rechts), Frontalansicht; Licht von rechts */
-  const GY = 176, OUTC = '#1d1030', KMW_RED = '#e30613';   // Markenrot laut kmw-ag.de
+  const GY = 176, OUTC = '#1d1030', KMW_RED = '#e30613', KMW_GREY = '#4d4d4d';   // Markenrot laut kmw-ag.de
   function bld(P, x, top, w, c) {
     const hh = GY - top;
     P.rect(x - 1, top - 1, w + 2, hh + 1, OUTC);
@@ -133,7 +133,7 @@
     [[238, 128], [252, 127], [278, 127]].forEach(([x, y]) => { P.rect(x - 1, y - 1, 7, 4, OUTC); P.rect(x, y, 5, 3, '#9a8a98'); P.rect(x + 3, y, 2, 3, '#c9a090'); });   // Dachlüfter
     const sw = P.textWidth('KMW', 2), sx = ha.x + 44 - Math.round(sw / 2);
     P.rect(sx - 4, 148, sw + 8, 16, OUTC); P.rect(sx - 3, 149, sw + 6, 14, '#fbf3ec'); P.rect(sx + sw + 1, 150, 2, 12, '#ffffff');
-    P.text(sx, 151, 'KMW', KMW_RED, 2);
+    P.text(sx, 151, 'K', KMW_RED, 2); P.text(sx + P.textWidth('K', 2) + 2, 151, 'MW', KMW_GREY, 2);   // Logo: K rot, MW dunkelgrau
     P.rect(sx - 3, 161, sw + 6, 2, KMW_RED);
     P.rect(ha.x + 5, 151, 14, GY - 154, '#8a6a70');                         // Rolltor
     for (let y = 153; y < GY - 3; y += 2) P.rect(ha.x + 5, y, 14, 1, '#7a5a62');
@@ -282,13 +282,55 @@
     }
   }
 
+  /* Windrad links im Vordergrund, Licht von rechts */
+  function windTurbine(P, t) {
+    const x = 28, base = 183, hub = 82;
+    P.poly([[x - 2, base], [x - 34, base + 5], [x - 30, base + 7], [x + 3, base + 1]], 'rgba(40,10,40,.3)');
+    for (let y = hub; y < base; y++) {
+      const w = 3 + Math.round((y - hub) / (base - hub) * 3), x0 = x - Math.floor(w / 2);
+      P.px(x0 - 1, y, '#1d1030'); P.px(x0 + w, y, '#1d1030');
+      P.rect(x0, y, w, 1, '#e6c9c0'); P.px(x0, y, '#8a7290'); P.px(x0 + w - 1, y, '#ffd2a1');
+    }
+    P.rect(x - 3, base - 3, 7, 3, '#5a3f5c'); P.rect(x - 3, base - 3, 7, 1, '#7d5560');
+    // Gondel
+    P.rect(x - 4, hub - 3, 11, 5, '#1d1030'); P.rect(x - 3, hub - 2, 9, 3, '#e6c9c0'); P.rect(x - 3, hub - 2, 9, 1, '#ffd2a1'); P.rect(x - 3, hub, 3, 1, '#8a7290');
+    P.px(x + 3, hub - 4, (Math.floor(t * 1.2) % 2) ? '#ff3b30' : '#7a1a14');
+    // Rotorblätter
+    const a = t * 0.9, L = 33;
+    for (let k = 0; k < 3; k++) {
+      const an = a + k * 2.0944, ex = x + Math.cos(an) * L, ey = hub + Math.sin(an) * L;
+      const nx = -Math.sin(an), ny = Math.cos(an);
+      P.poly([[x + nx * 2.5, hub + ny * 2.5], [ex + nx * 0.8, ey + ny * 0.8], [ex - nx * 0.6, ey - ny * 0.6], [x - nx * 1.5, hub - ny * 1.5]], '#1d1030');
+      P.poly([[x + nx * 1.8, hub + ny * 1.8], [ex + nx * 0.3, ey + ny * 0.3], [ex, ey], [x - nx * 0.8, hub - ny * 0.8]], '#f2ddd2');
+      P.line(Math.round(x), hub, Math.round(ex), Math.round(ey), '#fbeee6');
+      P.px(Math.round(x + Math.cos(an) * (L - 3)), Math.round(hub + Math.sin(an) * (L - 3)), KMW_RED);
+    }
+    P.disc(x, hub, 3, '#1d1030'); P.disc(x, hub, 2, '#fbeee6'); P.px(x + 1, hub - 1, '#ffd2a1');
+  }
+  /* Überwachungsdrohne kreist über dem Kraftwerk */
+  function drone(P, t) {
+    const x = Math.round(302 + Math.sin(t * 0.55) * 38), y = Math.round(46 + Math.sin(t * 1.1) * 6), spin = Math.floor(t * 12) % 2;
+    // Arme und Rotoren
+    [[-7, -1], [6, -1]].forEach(([dx, dy]) => {
+      P.rect(x + (dx < 0 ? dx + 1 : 2), y + dy + 1, 4, 1, '#2a2f3a');
+      const rx = x + dx; P.rect(rx - 1, y + dy - 1, 3, 2, '#2a2f3a');
+      if (spin) P.rect(rx - 4, y + dy - 2, 9, 1, 'rgba(240,230,230,.75)'); else { P.rect(rx - 2, y + dy - 2, 5, 1, 'rgba(240,230,230,.85)'); P.px(rx - 4, y + dy - 2, 'rgba(240,230,230,.4)'); P.px(rx + 4, y + dy - 2, 'rgba(240,230,230,.4)'); }
+    });
+    // Rumpf mit Lichtkante, Kamera, LEDs
+    P.rect(x - 4, y - 1, 9, 4, '#1d1030'); P.rect(x - 3, y, 7, 2, '#4a505e'); P.rect(x - 3, y, 7, 1, '#6d7585'); P.px(x + 3, y, '#ffb07a');
+    P.rect(x - 1, y + 3, 3, 2, '#1d1030'); P.px(x, y + 4, '#4cc9f0');
+    P.px(x - 4, y + 2, (Math.floor(t * 3) % 2) ? '#ff3b30' : '#5a1010'); P.px(x + 4, y + 2, (Math.floor(t * 3) % 2) ? '#3be06b' : '#104a20');
+    P.rect(x - 2, y + 5, 1, 2, '#2a2f3a'); P.rect(x + 2, y + 5, 1, 2, '#2a2f3a');   // Kufen
+  }
+
   function render(ctx, t) {
     const P = PX.create(ctx);
     ctx.clearRect(0, 0, W, H);
     sky(P); sun(P); clouds(P, t); birds(P, t); mainz(P); water(P, t);
     const steamAt = [];
     plant(P, t, steamAt); steam(P, t, steamAt);
-    foreground(P); people(P);
+    drone(P, t);
+    foreground(P); windTurbine(P, t); people(P);
     // warmes Licht über allem
     ctx.fillStyle = 'rgba(255,140,80,.06)'; ctx.fillRect(0, 0, W, H);
   }

@@ -133,3 +133,5 @@ dialog.modal[open] { animation: pxpop .16s steps(3) both; }
 @keyframes develop { from { filter: brightness(2.6) sepia(.6) contrast(.4); } 60% { filter: brightness(1.3) sepia(.3); } to { filter: none; } }
 @media (max-width: 560px) { .polaroids { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .polaroid, .polaroid canvas.scene-canvas { animation: none; } }
+
+.feedback .setback { margin: .5rem 0 0; padding: .35rem .6rem; background: #3a1f2b; border-left: 4px solid #e30613; color: #ffd9d9; font-weight: 600; }
