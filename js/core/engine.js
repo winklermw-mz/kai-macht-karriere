@@ -36,7 +36,7 @@
   };
   const has = (p, t) => !!p.tracks && Object.values(p.tracks).includes(t);
 
-  /* Kompetenz-Börse: nach bestandenen Meilensteinen Kompetenz in Weiterbildungen investieren (je einmal) */
+  /* Kompetenz-Börse: einmalig nach Meilenstein 1 Kompetenz in Weiterbildungen investieren (je einmal) */
   const PERKS = {
     wunsch:    { label: 'Wunschzahl', icon: '🎯', cost: 3, desc: 'Einmal je Lebensphase bestimmst du die Zahl am Rad selbst.' },
     mentor:    { label: 'Mentor', icon: '🛡️', cost: 3, desc: 'Fängt die nächsten 3 Risikopunkte ab.' },

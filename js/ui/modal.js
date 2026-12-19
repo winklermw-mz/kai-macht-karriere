@@ -392,7 +392,7 @@
           h('li', null, 'Gewertet wird: Kompetenz minus Risiko.')),
         h('ul', { class: 'legend' }, legend),
         h('h3', { class: 'rules-sub' }, 'Kompetenz-Börse'),
-        h('p', { class: 'muted' }, 'Nach Meilenstein 1 und Meilenstein 3 kannst du Kompetenz in Weiterbildungen investieren (vier zur Auswahl, je einmal): ' + Object.values(FA.engine.PERKS).map(d => d.icon + ' ' + d.label + ' (' + d.cost + ' K)').join(', ') + '.'),
+        h('p', { class: 'muted' }, 'Einmalig nach Meilenstein 1 kannst du Kompetenz in Weiterbildungen investieren (vier zur Auswahl, je einmal): ' + Object.values(FA.engine.PERKS).map(d => d.icon + ' ' + d.label + ' (' + d.cost + ' K)').join(', ') + '.'),
         h('h3', { class: 'rules-sub' }, 'Laufbahn-Profile'),
         h('ul', { class: 'legend profiles' }, Object.values(FA.engine.TRACKS).map(t => h('li', null, h('span', { class: 'legend-ico', 'aria-hidden': 'true' }, t.icon),
           h('div', null, h('strong', null, t.label), h('br'), '＋ ' + t.plus, h('br'), '－ ' + t.minus))))

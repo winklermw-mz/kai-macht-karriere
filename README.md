@@ -36,7 +36,7 @@ Landen beide auf demselben Feld (außer am Start), gibt es eine Party passend zu
 - **Spätfolgen:** Manche Entscheidungen kommen einige Runden später zurück. Wer etwa einen Datenabfluss verschweigt, wird später von einer Sicherheitsuntersuchung eingeholt; wer meldet, bekommt Anerkennung und oft einen neuen Kontakt.
 - **Kollegen-Netzwerk:** Vier Ansprechpartner stehen in ihrem Abschnitt auf der Karte: Informationssicherheit (Ausbildung/Studium), Business-IT für Hard- und Software (Festanstellung), Datenschutz (Fachlaufbahn/Teamleitung) und das KAI-Team (Weiterbildung). Gute Antworten dort, besonders zu ihren Themen, bringen den Kontakt. Jeder hilft einmal je Lebensphase bei passenden Fragen und blendet eine falsche Antwort aus. Die Personen sind erfunden und sollten durch echte Rollen ersetzt werden.
 - **Ruhestand:** Je nach Laufbahn, Netzwerk und Wertung endet das Spiel im Schrebergarten, auf Reisen im Wohnmobil, als KI-Botschafter auf der Bühne oder – nach vorbildlicher Wissensübergabe – als Gastdozent an der Hochschule (eher theoretischer Weg) bzw. als Zeitzeuge und Kraftwerksführer auf der Ingelheimer Aue (eher praktischer Weg).
-- **Kompetenz-Börse:** Nach M1 und M3 kannst du Kompetenz in eine von vier Weiterbildungen investieren:
+- **Kompetenz-Börse:** Einmalig nach M1 kannst du Kompetenz in eine von vier Weiterbildungen investieren:
   - 🎯 Wunschzahl: einmal je Lebensphase die Zahl am Rad selbst bestimmen
   - 🛡️ Mentor: fängt Risiko ab
   - 💶 Gehaltsgespräch: mehr Kompetenz am Zahltag

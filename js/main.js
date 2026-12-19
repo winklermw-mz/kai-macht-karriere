@@ -58,7 +58,7 @@
       if (!reducedMotion()) await sleep(1400);
       await M.info({ kind: 'gate', sub: enc.gate.titel, title: 'Meilenstein geschafft! 🚩', art: FA.ui.scenes.canvas(enc.gate.szene),
         body: text(res.correctCount + ' von ' + res.total + ' Fragen richtig. Bonus: +' + res.bonus + ' Kompetenz. ' + enc.gate.untertitel + ': erreicht!'), button: 'Weiter' });
-      if (enc.gate.id === 'm1' || enc.gate.id === 'm3') {
+      if (enc.gate.id === 'm1') {   // Kompetenz-Börse nur einmal: nach Meilenstein 1
         await M.shop({ p, perks: E.PERKS, sub: enc.gate.titel, buy: id => {
           const r = E.buyPerk(state, p, id);
           if (r.ok) { ui.log(p.name + ' investiert ' + r.cost + ' K: ' + E.PERKS[id].label); ui.render(state, visual); }
