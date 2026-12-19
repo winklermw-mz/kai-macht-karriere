@@ -71,7 +71,7 @@
   });
   const nearRoad = (x, y, d) => roadPts.some(p => Math.abs(p[0] - x) < d && Math.abs(p[1] - y) < d && Math.hypot(p[0] - x, p[1] - y) < d);
 
-  const SITES = [[880, 600, 1600, 920], [760, 872, 880, 935]];
+  const SITES = [[925, 600, 1600, 920], [760, 850, 925, 935]];
   const CITY = [0, 640, 250, 790];
   const inSite = (x, y) => SITES.some(r => x >= r[0] && x < r[2] && y >= r[1] && y < r[3]);
   const TER = [];
@@ -138,7 +138,7 @@
     S.forEach(([[x, y], c]) => Q.diamond(x, y, 16, PX.shade(c, 1.35)));
     P.ctx.save(); P.ctx.globalAlpha = 0.45; P.ctx.drawImage(lay, 0, 0); P.ctx.restore();
     // Straßen der Aue (Asphalt): Gaßnerallee am Ufer, Kraftwerkallee, Mühlenstraße am Hafenbecken
-    [[[890, 912], [1600, 912]], [[900, 862], [1110, 862], [1122, 820], [1125, 612]], [[900, 612], [1600, 612]]].forEach(line => {
+    [[[925, 912], [1600, 912]], [[1048, 612], [1048, 912]], [[925, 612], [1600, 612]]].forEach(line => {
       const A = resample(line, 4).map(p => proj(p[0], p[1]));
       A.forEach(([x, y]) => P.diamond(x, y, 24, '#5f6469'));
       A.forEach(([x, y]) => P.diamond(x, y, 16, '#80858a'));
@@ -259,93 +259,83 @@
     P.line(x - 4, y - 4, x + 3, y - 12, c); P.line(x + 4, y - 4, x - 3, y - 12, c);
   }
 
-  /* ---------- Kulisse (Anordnung nach Luftbild-Skizze der KMW, Stand 12/2026) ---------- */
+  /* ---------- Kulisse (Anordnung nach dem KMW-Video zur Dekarbonisierung, Stand 12/2026) ---------- */
   function scenery(P, add) {
-    /* Hafen (Containerterminal) – linkes Ende am Rhein */
+    /* Werksgelände nach dem KMW-Video zur Dekarbonisierung (Stand 12/2026):
+       vorne am Rhein MHKW, Park, Campus und Rechenzentrum 1–3; dahinter MuFu, Großwärmepumpe, GuD und Westside;
+       hinten am Hafenbecken Tanklager, Motorenkraftwerk, GuD-Kessel, BHKW und Batteriespeicher. Schematisch, nicht maßstäblich. */
+
+    /* Hafen (Containerterminal) – links vom Werksgelände am Rhein */
     const cc = ['#c0392b', '#2e86c1', '#d4ac0d', '#27ae60', '#8e44ad', '#e67e22', '#7f8c8d', '#e84393'];
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
-      const x = 886 + c * 26, y = 772 + r * 18;
-      if (hash(c, r + 40) < 0.12) continue;
-      const lv = 1 + Math.floor(hash(c + 9, r) * 3);
-      for (let k = 0; k < lv; k++) bld(P, add, x, y, 22, 12, 5, cc[Math.floor(hash(c * 3 + k, r * 5) * 8)], { lift: k * 5, dz: k, noOcc: k > 0 });
-    }
     for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
       const x = 770 + c * 26, y = 880 + r * 16;
       if (nearRoad(x + 11, y + 6, 28) || hash(c + 3, r + 70) < 0.1) continue;
       const lv = 1 + Math.floor(hash(c + 19, r) * 3);
       for (let k = 0; k < lv; k++) bld(P, add, x, y, 22, 12, 5, cc[Math.floor(hash(c * 7 + k, r * 3) * 8)], { lift: k * 5, dz: k, noOcc: k > 0 });
     }
-    bld(P, add, 888, 862, 6, 6, 30, '#e0a100', { noOcc: true });
-    bld(P, add, 962, 862, 6, 6, 30, '#e0a100', { noOcc: true });
-    bld(P, add, 888, 862, 80, 6, 4, '#f1b400', { lift: 30, dz: 80, noOcc: true });
-    hot(765, 765, 970, 930, 30, 'Hafen / Containerterminal', 'Containerhafen auf der Ingelheimer Aue, seit 2011 in Betrieb (Frankenbach).');
-    // Hafen: Kranschienen, Lkw mit Container, Flutlicht
-    pipe(P, add, [[880, 858], [975, 858]], 1, '#5f6469', { supports: false });
-    pipe(P, add, [[880, 870], [975, 870]], 1, '#5f6469', { supports: false });
-    bld(P, add, 905, 878, 26, 8, 3, '#2c3e50', { noOcc: true }); bld(P, add, 905, 878, 20, 8, 5, '#e67e22', { lift: 3, dz: 2, noOcc: true }); bld(P, add, 931, 878, 7, 8, 6, '#ecf0f1', { noOcc: true });
-    [[878, 800], [880, 900]].forEach(([x, y]) => { const [sx, sy] = proj(x, y); add(x + y, () => { P.rect(sx, sy - 26, 1, 26, '#5f6469'); P.rect(sx - 2, sy - 28, 5, 2, '#dfe4e8'); }); });
+    bld(P, add, 792, 866, 6, 6, 30, '#e0a100', { noOcc: true });
+    bld(P, add, 866, 866, 6, 6, 30, '#e0a100', { noOcc: true });
+    bld(P, add, 792, 866, 80, 6, 4, '#f1b400', { lift: 30, dz: 80, noOcc: true });
+    hot(765, 855, 890, 935, 30, 'Hafen / Containerterminal', 'Containerhafen auf der Ingelheimer Aue, seit 2011 in Betrieb (Frankenbach).');
+    [[880, 860], [880, 930]].forEach(([x, y]) => { const [sx, sy] = proj(x, y); add(x + y, () => { P.rect(sx, sy - 26, 1, 26, '#5f6469'); P.rect(sx - 2, sy - 28, 5, 2, '#dfe4e8'); }); });
 
-    /* Müllheizkraftwerk (grüne Fassade) */
-    bld(P, add, 990, 712, 56, 96, 24, '#8fbf9a', { win: { rows: 2, color: '#5f8f6a', step: 5, gap: 9 } });
-    bld(P, add, 1052, 728, 36, 62, 32, '#a7cfa8', { win: { rows: 3, color: '#5f8f6a', gap: 9 } });
-    bld(P, add, 996, 745, 32, 40, 5, '#c9d8cc', { lift: 24, dz: 2, noOcc: true });
-    chimney(P, add, 1100, 756, 9, 80, { color: '#dfe8ee' });
-    hot(985, 700, 1114, 820, 84, 'Müllheizkraftwerk (MHKW)', 'Drei Verbrennungslinien, rund 350.000 t Abfall pro Jahr. Mit dem Kraftwerk 3 gekoppelt, liefert Dampf ins Mainzer Fernwärmenetz.');
-    // MHKW: Anlieferhalle mit Toren, Rauchgasreinigung, Kranbahn, Firmenband
-    bld(P, add, 975, 790, 14, 30, 12, '#7fae8a', { win: { rows: 1, color: '#3e5c45', step: 6 }, after: b => { for (let k = 0; k < 3; k++) { const x = b.l[0] + 3 + k * 6, y = b.l[1] + 4 + k * 3; P.rect(x, y, 4, 7, '#3e4a44'); } } });
-    [[1088, 790], [1092, 772]].forEach(([x, y]) => { const [cx, cy] = proj(x, y); add(x + y + 6, () => P.cylinder(cx, cy, 3, 22, '#cfd8d2', { band: 5, bandColor: '#9fb5a8' })); });
-    pipe(P, add, [[1088, 772], [1100, 760]], 20, '#a8b3ad', { supports: false, dz: 30 });
-    onTop(P, add, 1055, 735, 30, 50, 4, '#88a890', 32, { win: { rows: 1, color: '#5f8f6a', step: 2 } });
-    bld(P, add, 990, 712, 56, 96, 0, '#8fbf9a', { lift: 6, dz: 1, noOcc: true, outline: false, flat: true, after: b => { P.line(b.l[0], b.l[1] + 1, b.f[0] - 1, b.f[1] + 1, '#2e86c1'); P.line(b.f[0], b.f[1] + 1, b.r[0] - 1, b.r[1] + 1, '#236b9c'); } });
-    lamp(P, add, 1120, 862); lamp(P, add, 1000, 850);
-
-    /* KMW-Verwaltung vor dem MHKW */
-    bld(P, add, 1010, 872, 54, 32, 16, '#7cc8b8', { win: { rows: 2, color: '#3f7f73', step: 3, gap: 6 } });
-    hot(1000, 868, 1070, 906, 18, 'Kraftwerke Mainz-Wiesbaden AG', 'Verwaltung an der Kraftwerkallee.');
-    // Verwaltung: Vordach, Fahnen, Parkplatz
-    bld(P, add, 1028, 866, 16, 6, 2, '#ecf0f1', { lift: 6, dz: 3, noOcc: true });
-    [[1068, 870], [1068, 880], [1068, 890]].forEach(([x, y], i) => { const [sx, sy] = proj(x, y); add(x + y, () => { P.rect(sx, sy - 16, 1, 16, '#c9d1d6'); P.rect(sx + 1, sy - 16, 4, 3, ['#2e86c1', '#ffd166', '#27ae60'][i]); }); });
-    cars(P, add, 1075, 872, 4, 0, 9);
-
-    /* Wärmespeicher hinter dem MHKW */
-    [[990, 645, 9, 32], [1040, 630, 9, 32], [1012, 682, 9, 32], [1082, 655, 6, 26]].forEach(([x, y, r, hh]) => {
+    /* Tanklager – hinten links am Hafenbecken */
+    const TANKS = [[958, 650, 11, 26], [1004, 642, 11, 26], [962, 698, 11, 26], [1008, 692, 11, 26]];
+    TANKS.forEach(([x, y, r, hh]) => {
       const [cx, cy] = proj(x, y);
-      OCC.push([x - 30, y - 30, x + 30, y + 30]);
-      add(x + y + 25, () => P.cylinder(cx, cy, r, hh, '#e7efe9', { band: 10, bandColor: '#b9cfc0' }));
+      OCC.push([x - 26, y - 26, x + 26, y + 26]);
+      add(x + y + 25, () => {
+        P.cylinder(cx, cy, r, hh, '#e2ded0', { band: 8, bandColor: '#b8bf9c' });
+        P.rect(cx + r - 3, cy - hh, 1, hh, '#8c8f80'); for (let k = 2; k < hh; k += 3) P.px(cx + r - 2, cy - hh + k, '#8c8f80');
+        P.rect(cx - 4, cy - hh - Math.round(r / 2) - 1, 8, 1, '#c9c5b6');
+      });
     });
-    hot(970, 615, 1110, 712, 40, 'Wärmespeicher', 'Große Tanks puffern die Wärme der KWK-Anlagen auf der Aue über mehrere Stunden.');
-    // Wärmespeicher: Leitern, Verbindungsleitungen (Vorlauf rot, Rücklauf blau)
-    [[990, 645, 9, 32], [1040, 630, 9, 32], [1012, 682, 9, 32]].forEach(([x, y, r, hh]) => { const [cx, cy] = proj(x, y); add(x + y + 26, () => { P.rect(cx + r - 3, cy - hh, 1, hh, '#7d8f86'); for (let k = 2; k < hh; k += 3) P.px(cx + r - 2, cy - hh + k, '#7d8f86'); P.rect(cx - r + 1, cy - hh - 1, 2 * r - 1, 1, '#9aa5ad'); }); });
-    pipe(P, add, [[1000, 655], [1040, 640], [1082, 662], [1125, 650]], 6, '#c0392b', { dz: 40 });
-    pipe(P, add, [[1000, 662], [1040, 647], [1082, 669], [1125, 657]], 4, '#2e86c1', { dz: 41 });
+    pipe(P, add, [[940, 720], [1030, 720], [1040, 640]], 3, '#8c8f80', { dz: 20 });
+    hot(935, 620, 1035, 725, 34, 'Tanklager', 'Große Öltanks am Hafenbecken der Ingelheimer Aue.');
+
+    /* Müllheizkraftwerk (grüne Fassade) – vorne links */
+    bld(P, add, 940, 770, 58, 100, 24, '#8fbf9a', { win: { rows: 2, color: '#5f8f6a', step: 5, gap: 9 } });
+    bld(P, add, 998, 786, 32, 66, 32, '#a7cfa8', { win: { rows: 3, color: '#5f8f6a', gap: 9 } });
+    bld(P, add, 946, 800, 32, 40, 5, '#c9d8cc', { lift: 24, dz: 2, noOcc: true });
+    onTop(P, add, 1001, 792, 26, 54, 4, '#88a890', 32, { win: { rows: 1, color: '#5f8f6a', step: 2 } });
+    bld(P, add, 940, 770, 58, 100, 0, '#8fbf9a', { lift: 6, dz: 1, noOcc: true, outline: false, flat: true, after: b => { P.line(b.l[0], b.l[1] + 1, b.f[0] - 1, b.f[1] + 1, '#2e86c1'); P.line(b.f[0], b.f[1] + 1, b.r[0] - 1, b.r[1] + 1, '#236b9c'); } });
+    chimney(P, add, 1028, 768, 9, 80, { color: '#dfe8ee' });
+    // Anlieferhalle mit Toren Richtung Gaßnerallee, Rauchgasreinigung
+    bld(P, add, 944, 874, 46, 24, 12, '#7fae8a', { win: { rows: 1, color: '#3e5c45', step: 6 }, after: b => { for (let k = 0; k < 4; k++) { const x = b.f[0] + 3 + k * 5, y = b.f[1] + 3 - k * 2.5; P.rect(x, y, 3, 7, '#3e4a44'); } } });
+    [[1022, 862], [1030, 848]].forEach(([x, y]) => { const [cx, cy] = proj(x, y); add(x + y + 6, () => P.cylinder(cx, cy, 3, 22, '#cfd8d2', { band: 5, bandColor: '#9fb5a8' })); });
+    pipe(P, add, [[1030, 848], [1032, 772]], 20, '#a8b3ad', { supports: false, dz: 30 });
+    hot(935, 760, 1045, 905, 84, 'Müllheizkraftwerk (MHKW)', 'Drei Verbrennungslinien, rund 350.000 t Abfall pro Jahr. Liefert Dampf ins Mainzer Fernwärmenetz. Perspektive: Emissionsabscheidung bis spätestens 2045.');
 
     /* MuFu */
-    bld(P, add, 1155, 770, 58, 58, 16, '#b9c0c6', { win: { rows: 3, color: '#6c7a86', step: 4, gap: 7 }, after: b => P.poly([b.t, b.r, b.f, b.l], '#7fae6e') });
-    hot(1140, 760, 1220, 840, 26, 'MuFu – Multifunktionsgebäude', 'Multifunktionsgebäude mit Hochregallager, Büros und dem großen Besprechungsraum.');
+    bld(P, add, 1062, 770, 58, 58, 16, '#b9c0c6', { win: { rows: 3, color: '#6c7a86', step: 4, gap: 7 }, after: b => P.poly([b.t, b.r, b.f, b.l], '#7fae6e') });
+    hot(1047, 760, 1127, 840, 26, 'MuFu – Multifunktionsgebäude', 'Multifunktionsgebäude mit Hochregallager, Büros und dem großen Besprechungsraum.');
     // MuFu: Hochregallager (hoher Block), Laderampen, Dachbegrünung, Lichtbänder
-    bld(P, add, 1157, 772, 22, 54, 30, '#8fa3b3', { dz: 5, noOcc: true, after: b => { for (let q = 2; q < 22; q += 3) { const x = b.l[0] + q, y = b.l[1] + q / 2; P.rect(x, y + 2, 1, b.H - 4, '#7a8e9e'); } } });
-    bld(P, add, 1160, 830, 50, 6, 4, '#5f6469', { noOcc: true, after: b => { for (let k = 0; k < 4; k++) { const x = b.l[0] + 3 + k * 6, y = b.l[1] + 1 + k * 3; P.rect(x, y, 3, 3, '#2c3e50'); } } });
-    onTop(P, add, 1190, 790, 18, 18, 3, '#d6dde2', 16);
+    bld(P, add, 1064, 772, 22, 54, 30, '#8fa3b3', { dz: 5, noOcc: true, after: b => { for (let q = 2; q < 22; q += 3) { const x = b.l[0] + q, y = b.l[1] + q / 2; P.rect(x, y + 2, 1, b.H - 4, '#7a8e9e'); } } });
+    bld(P, add, 1067, 830, 50, 6, 4, '#5f6469', { noOcc: true, after: b => { for (let k = 0; k < 4; k++) { const x = b.l[0] + 3 + k * 6, y = b.l[1] + 1 + k * 3; P.rect(x, y, 3, 3, '#2c3e50'); } } });
+    onTop(P, add, 1097, 790, 18, 18, 3, '#d6dde2', 16);
 
-    /* KMW Campus – Projekt ⑥ (zwischen MuFu und Rechenzentrum) */
-    bld(P, add, 1152, 862, 48, 38, 12, '#d8c59a', { roof: [7, '#b5543c'], win: { rows: 1, color: '#7a6a4a', step: 4 } });
-    bld(P, add, 1214, 862, 34, 38, 16, '#e4ebf0', { win: { rows: 2, color: '#5aa0cf', step: 3, gap: 6 } });
-    hot(1150, 852, 1262, 900, 28, '⑥ KMW Campus', BUILD < 2 ? 'Neuer Standort mit rund 16.000 m², davon 2.500 m² Werkstatt und 1.500 m² Verwaltung, erwartet 2027.' : 'Neuer Standort mit rund 16.000 m², davon 2.500 m² Werkstatt und 1.500 m² Verwaltung – eröffnet.');
-    // Campus: Werkstatttore, Solardach, Gerüst am Bürobau (im Bau), Fahrradständer
-    bld(P, add, 1152, 862, 48, 38, 0, '#d8c59a', { noOcc: true, flat: true, outline: false, after: b => { for (let k = 0; k < 3; k++) { const x = b.l[0] + 4 + k * 8, y = b.l[1] + 2 + k * 4; P.rect(x, y - 1, 5, 7, '#7a6a4a'); P.rect(x, y - 1, 5, 1, '#5a4d34'); } } });
-    for (let k = 0; k < 3; k++) onTop(P, add, 1218 + k * 10, 866, 8, 28, 1, '#2b4d7a', 16, { noSnow: true, win: { rows: 1, color: '#7fa6d6', step: 2 } });
-    if (BUILD < 2) {   // Bürobau eingerüstet, Kran
-      add(1214 + 34 + 862 + 38 + 6, () => { const C = [proj(1212, 860), proj(1250, 860), proj(1250, 902)]; C.forEach(([x, y]) => P.line(x, y - 1, x, y - 22, '#e67e22')); [6, 12, 18].forEach(k => { P.line(C[0][0], C[0][1] - k, C[1][0], C[1][1] - k, '#e67e22'); P.line(C[1][0], C[1][1] - k, C[2][0], C[2][1] - k, '#e67e22'); }); });
-      towerCrane(P, add, 1262, 860, 54, 30);
-    } else {   // eröffnet: Fahnen am Eingang, Fahrräder
-      [[1252, 878], [1252, 888]].forEach(([x, y]) => { const [fx, fy] = proj(x, y); add(x + y + 2, () => { P.rect(fx, fy - 18, 1, 18, '#9aa5ad'); P.rect(fx + 1, fy - 18, 6, 4, '#ffffff'); P.rect(fx + 1, fy - 18, 2, 4, '#e30613'); }); });
-      cars(P, add, 1256, 900, 3, 6, 0);
+
+    /* Park vor MuFu und Campus */
+    bld(P, add, 1060, 860, 52, 46, 1, '#7cc25a', { flat: true, outline: false, noOcc: true, dz: -60 });
+    [[1068, 872, 4], [1092, 866, 5], [1078, 892, 4], [1102, 896, 3], [1064, 900, 3]].forEach(([x, y, s], i) => { const [tx, ty] = proj(x, y); add(x + y, () => P.tree(tx, ty, s, hash(x, y) * 0.6, SEASON)); });
+    { const [bx, by] = proj(1088, 884); add(1088 + 884, () => { P.rect(bx - 3, by - 2, 7, 1, '#8d5a3b'); P.rect(bx - 3, by - 1, 1, 2, '#5a3d1e'); P.rect(bx + 3, by - 1, 1, 2, '#5a3d1e'); }); }
+
+    /* KMW Campus – Projekt ⑥: langer Riegel quer zum Rhein, Werkstatt hinten, Verwaltung vorne */
+    bld(P, add, 1120, 758, 30, 88, 22, '#c9a77a', { win: { rows: 2, color: '#7a6a4a', step: 4, gap: 7 }, after: b => { for (let k = 0; k < 4; k++) { const x = b.f[0] + 3 + k * 7, y = b.f[1] + 2 - k * 3.5; P.rect(x, y - 1, 5, 8, '#6b5a3c'); P.rect(x, y - 1, 5, 1, '#4d402a'); } } });
+    for (let k = 0; k < 6; k++) onTop(P, add, 1123, 762 + k * 14, 24, 10, 1, '#2b4d7a', 22, { noSnow: true, win: { rows: 1, color: '#7fa6d6', step: 2 } });
+    bld(P, add, 1120, 848, 30, 58, 30, '#e4ebf0', { win: { rows: 4, color: '#5aa0cf', step: 3, gap: 5 }, after: b => P.rect(b.l[0] + 1, b.l[1] + 2, Math.abs(b.f[0] - b.l[0]) - 2, 1, '#e30613') });
+    hot(1115, 750, 1158, 910, 30, '⑥ KMW Campus', BUILD < 2 ? 'Neuer Standort mit rund 16.000 m², davon 2.500 m² Werkstatt und 1.500 m² Verwaltung, erwartet 2027.' : 'Neuer Standort mit rund 16.000 m², davon 2.500 m² Werkstatt und 1.500 m² Verwaltung – eröffnet.');
+    if (BUILD < 2) {   // Verwaltungskopf eingerüstet, Kran
+      add(1150 + 906 + 6, () => { const C = [proj(1118, 846), proj(1152, 846), proj(1152, 908)]; C.forEach(([x, y]) => P.line(x, y - 1, x, y - 34, '#e67e22')); [6, 12, 18, 24, 30].forEach(k => { P.line(C[0][0], C[0][1] - k, C[1][0], C[1][1] - k, '#e67e22'); P.line(C[1][0], C[1][1] - k, C[2][0], C[2][1] - k, '#e67e22'); }); });
+      towerCrane(P, add, 1110, 836, 64, 30);
+    } else {   // eröffnet: Fahnen am Eingang
+      [[1154, 870], [1154, 882]].forEach(([x, y]) => { const [fx, fy] = proj(x, y); add(x + y + 2, () => { P.rect(fx, fy - 18, 1, 18, '#9aa5ad'); P.rect(fx + 1, fy - 18, 6, 4, '#ffffff'); P.rect(fx + 1, fy - 18, 2, 4, '#e30613'); }); });
     }
-    projBadge(1205, 880, 34, 6);
+    projBadge(1135, 790, 30, 6);
 
-    /* Motorenkraftwerk – Projekt ② (Baufeld hinter MuFu): wächst mit der Karriere – Baugrube, Rohbau, Betrieb */
-    bld(P, add, 1160, 640, 100, 92, 2, BUILD < 2 ? '#cdb98a' : '#c3c0b0', { flat: true, outline: false });
-    const motorCrane = () => bld(P, add, 1262, 705, 7, 7, 66, '#f1c40f', {
+    /* Motorenkraftwerk – Projekt ② (Baufeld am Hafenbecken, zwischen Tanklager und GuD): wächst mit der Karriere – Baugrube, Rohbau, Betrieb */
+    bld(P, add, 1062, 628, 100, 92, 2, BUILD < 2 ? '#cdb98a' : '#c3c0b0', { flat: true, outline: false });
+    const motorCrane = () => bld(P, add, 1164, 693, 7, 7, 66, '#f1c40f', {
       noOcc: true, noSnow: true, after: b => {
         const x = b.t[0], y = b.t[1];
         P.rect(x - 46, y - 2, 58, 2, '#d4a20b'); P.rect(x - 2, y - 6, 3, 4, '#2c3e50');
@@ -354,130 +344,131 @@
       }
     });
     if (BUILD === 0) {
-      bld(P, add, 1178, 660, 46, 40, 10, '#cfd6db', { lift: 2, dz: 2, noOcc: true });
-      add(1160 + 100 + 640 + 92 + 3, () => {
-        const C = [proj(1172, 652), proj(1250, 652), proj(1250, 722), proj(1172, 722)], H = 20, c = '#e67e22';
+      bld(P, add, 1080, 648, 46, 40, 10, '#cfd6db', { lift: 2, dz: 2, noOcc: true });
+      add(1062 + 100 + 628 + 92 + 3, () => {
+        const C = [proj(1074, 640), proj(1152, 640), proj(1152, 710), proj(1074, 710)], H = 20, c = '#e67e22';
         C.forEach(([x, y]) => P.line(x, y - 2, x, y - 2 - H, c));
         [H, H / 2].forEach(k => C.forEach((p, i) => { const q = C[(i + 1) % 4]; P.line(p[0], p[1] - 2 - k, q[0], q[1] - 2 - k, c); }));
-        for (let k = 0; k < 6; k++) { const [x, y] = proj(1240 + (k % 3) * 8, 700 + Math.floor(k / 3) * 12); P.px(x, y, '#a8925f'); }
+        for (let k = 0; k < 6; k++) { const [x, y] = proj(1142 + (k % 3) * 8, 688 + Math.floor(k / 3) * 12); P.px(x, y, '#a8925f'); }
       });
       motorCrane();
-      hot(1145, 630, 1270, 740, 70, '② Motorenkraftwerk (Baugrube)', 'Rund 54 MW Strom aus 12 wasserstofffähigen Gasmotoren, geplant für 2027.');
+      hot(1047, 618, 1172, 728, 70, '② Motorenkraftwerk (Baugrube)', 'Rund 54 MW aus 12 wasserstofffähigen Gasmotoren, sichert auch das Rechenzentrum ab (bis 2045 mit Wasserstoff), geplant für 2027.');
       // Motorenkraftwerk-Baustelle: Fundamente, 12 Kaminstutzen, Bagger, Bürocontainer, Material, Bauzaun
-      for (let k = 0; k < 12; k++) bld(P, add, 1190 + (k % 6) * 9, 708 + Math.floor(k / 6) * 9, 3, 3, 6 + (k % 3) * 3, '#9aa5ad', { lift: 2, dz: 4, noOcc: true });
-      excavator(P, add, 1232, 668); excavator(P, add, 1172, 718);
-      [[1236, 712, 0], [1236, 712, 1], [1250, 690, 0]].forEach(([x, y, lv]) => bld(P, add, x, y, 14, 7, 5, lv ? '#f4f6f7' : '#dfe4e8', { lift: lv * 5, dz: lv + 1, noOcc: true, win: { rows: 1, color: '#5aa0cf', step: 3 } }));
-      pile(P, add, 1205, 650, '#c2a36b'); pile(P, add, 1252, 660, '#9a9a90');
-      bld(P, add, 1170, 645, 24, 6, 2, '#7a5232', { noOcc: true, after: b => { for (let k = 0; k < 5; k++) P.line(b.l[0] + k, b.l[1] - 1 + k / 2, b.r[0] - 4 + k, b.r[1] - 1 + k / 2 - 2, '#a0522d'); } });
-      fenceLine(P, add, [1158, 638], [1262, 638]); fenceLine(P, add, [1158, 638], [1158, 734]); fenceLine(P, add, [1158, 734], [1262, 734]);
+      for (let k = 0; k < 12; k++) bld(P, add, 1092 + (k % 6) * 9, 696 + Math.floor(k / 6) * 9, 3, 3, 6 + (k % 3) * 3, '#9aa5ad', { lift: 2, dz: 4, noOcc: true });
+      excavator(P, add, 1134, 656); excavator(P, add, 1074, 706);
+      [[1138, 700, 0], [1138, 700, 1], [1152, 678, 0]].forEach(([x, y, lv]) => bld(P, add, x, y, 14, 7, 5, lv ? '#f4f6f7' : '#dfe4e8', { lift: lv * 5, dz: lv + 1, noOcc: true, win: { rows: 1, color: '#5aa0cf', step: 3 } }));
+      pile(P, add, 1107, 638, '#c2a36b'); pile(P, add, 1154, 648, '#9a9a90');
+      bld(P, add, 1072, 633, 24, 6, 2, '#7a5232', { noOcc: true, after: b => { for (let k = 0; k < 5; k++) P.line(b.l[0] + k, b.l[1] - 1 + k / 2, b.r[0] - 4 + k, b.r[1] - 1 + k / 2 - 2, '#a0522d'); } });
+      fenceLine(P, add, [1060, 626], [1164, 626]); fenceLine(P, add, [1060, 626], [1060, 722]); fenceLine(P, add, [1060, 722], [1164, 722]);
     } else if (BUILD === 1) {
       // Rohbau: Hallenwände stehen, eingerüstet, Kran und Material
-      bld(P, add, 1178, 660, 64, 48, 16, '#b9c0c6', { lift: 2, dz: 60, noOcc: true, after: b => {
+      bld(P, add, 1080, 648, 64, 48, 16, '#b9c0c6', { lift: 2, dz: 60, noOcc: true, after: b => {
         for (let k = 3; k < b.H; k += 5) { P.line(b.l[0], b.l[1] + k, b.f[0], b.f[1] + k, '#e67e22'); P.line(b.f[0], b.f[1] + k, b.r[0], b.r[1] + k, '#e67e22'); }
-        for (let q = 0; q < 6; q++) { const x = b.l[0] + Math.round((b.f[0] - b.l[0]) * q / 5), y = b.l[1] + Math.round((b.f[1] - b.l[1]) * q / 5); P.line(x, y, x, y + b.H, '#c0651a'); }
+        for (let q = 0; q < 6; q++) { const x = b.l[0] + Math.round((b.f[0] - b.l[0]) * q / 5), y = b.l[1] + Math.round((b.f[1] - b.l[1]) * q / 5); P.line(x, y, x, y + b.H, '#c639a'); }
         P.rect(b.t[0] - 8, b.t[1] + 2, 16, 1, '#8d969c');
       } });
       motorCrane();
-      excavator(P, add, 1172, 718);
-      [[1236, 714, 0], [1250, 724, 0]].forEach(([x, y]) => bld(P, add, x, y, 14, 7, 5, '#dfe4e8', { noOcc: true, win: { rows: 1, color: '#5aa0cf', step: 3 } }));
-      pile(P, add, 1252, 660, '#9a9a90');
-      fenceLine(P, add, [1158, 638], [1262, 638]); fenceLine(P, add, [1158, 638], [1158, 734]); fenceLine(P, add, [1158, 734], [1262, 734]);
-      hot(1145, 630, 1270, 740, 70, '② Motorenkraftwerk (Rohbau)', 'Rund 54 MW Strom aus 12 wasserstofffähigen Gasmotoren. Die Halle steht, jetzt kommen die Motoren.');
+      excavator(P, add, 1074, 706);
+      [[1138, 702, 0], [1152, 712, 0]].forEach(([x, y]) => bld(P, add, x, y, 14, 7, 5, '#dfe4e8', { noOcc: true, win: { rows: 1, color: '#5aa0cf', step: 3 } }));
+      pile(P, add, 1154, 648, '#9a9a90');
+      fenceLine(P, add, [1060, 626], [1164, 626]); fenceLine(P, add, [1060, 626], [1060, 722]); fenceLine(P, add, [1060, 722], [1164, 722]);
+      hot(1047, 618, 1172, 728, 70, '② Motorenkraftwerk (Rohbau)', 'Rund 54 MW aus 12 wasserstofffähigen Gasmotoren, sichert auch das Rechenzentrum ab (bis 2045 mit Wasserstoff). Die Halle steht, jetzt kommen die Motoren.');
     } else {
       // In Betrieb: Motorenhalle mit 12 Abgaskaminen, Trafos und Gasleitung
-      bld(P, add, 1178, 660, 64, 48, 18, '#d4dbe0', { lift: 2, dz: 60, noOcc: true, win: { rows: 2, color: '#7fa6c0', step: 3, gap: 7 },
+      bld(P, add, 1080, 648, 64, 48, 18, '#d4dbe0', { lift: 2, dz: 60, noOcc: true, win: { rows: 2, color: '#7fa6c0', step: 3, gap: 7 },
         after: b => { P.rect(b.l[0] + 2, b.l[1] + b.H - 6, Math.abs(b.f[0] - b.l[0]) - 3, 1, '#e30613'); } });
-      for (let k = 0; k < 12; k++) onTop(P, add, 1186 + (k % 6) * 9, 668 + Math.floor(k / 6) * 22, 3, 3, 9, '#9aa5ad', 20, { after: c => P.px((c.t[0] + c.f[0]) / 2, c.t[1], '#3d464d') });
-      transformer(P, add, 1248, 690); transformer(P, add, 1248, 706);
-      pipe(P, add, [[1162, 700], [1178, 700]], 6, '#f1c40f');
-      lamp(P, add, 1252, 724);
-      hot(1145, 630, 1270, 740, 70, '② Motorenkraftwerk (in Betrieb)', 'Rund 54 MW Strom aus 12 wasserstofffähigen Gasmotoren – fertig gebaut und am Netz.');
+      for (let k = 0; k < 12; k++) onTop(P, add, 1088 + (k % 6) * 9, 656 + Math.floor(k / 6) * 22, 3, 3, 9, '#9aa5ad', 20, { after: c => P.px((c.t[0] + c.f[0]) / 2, c.t[1], '#3d464d') });
+      transformer(P, add, 1150, 678); transformer(P, add, 1150, 694);
+      pipe(P, add, [[1064, 688], [1080, 688]], 6, '#f1c40f');
+      lamp(P, add, 1154, 712);
+      hot(1047, 618, 1172, 728, 70, '② Motorenkraftwerk (in Betrieb)', 'Rund 54 MW aus 12 wasserstofffähigen Gasmotoren, sichert auch das Rechenzentrum ab (bis 2045 mit Wasserstoff) – fertig gebaut und am Netz.');
     }
-    projBadge(1215, 690, 40, 2);
+    projBadge(1117, 678, 40, 2);
 
-    /* Kraftwerk 3 (GuD) mit zwei Schornsteinen und Silos */
-    bld(P, add, 1345, 660, 72, 64, 30, '#d7dde2', { win: { rows: 3, color: '#8796a3', step: 5, gap: 10 } });
-    bld(P, add, 1335, 735, 92, 44, 17, '#c2cad1', { win: { rows: 2, color: '#7d8c99', step: 4, gap: 9 } });
-    bld(P, add, 1358, 670, 40, 32, 5, '#b4bcc3', { lift: 30, dz: 2, noOcc: true });
-    chimney(P, add, 1308, 705, 11, 100, { color: '#e4e9ec', stripes: '#b8c3ca' });
-    chimney(P, add, 1382, 634, 9, 86, { color: '#e9eee5', top: '#7cb342' });
-    [[1318, 800], [1340, 806]].forEach(([x, y]) => { const [cx, cy] = proj(x, y); OCC.push([x - 15, y - 15, x + 15, y + 15]); add(x + y + 12, () => P.cylinder(cx, cy, 5, 30, '#c9d0d6')); });
-    hot(1290, 620, 1440, 820, 118, 'Kraftwerk 3 (GuD)', 'Gas-und-Dampfturbinen-Anlage mit rund 400 MW, seit 2001 auf der Ingelheimer Aue in Betrieb.');
+    /* Kraftwerk 3 (GuD) in der Mitte, Kessel zum Hafenbecken hin */
+    bld(P, add, 1255, 665, 72, 64, 30, '#d7dde2', { win: { rows: 3, color: '#8796a3', step: 5, gap: 10 } });
+    bld(P, add, 1245, 740, 92, 44, 17, '#c2cad1', { win: { rows: 2, color: '#7d8c99', step: 4, gap: 9 } });
+    bld(P, add, 1268, 675, 40, 32, 5, '#b4bcc3', { lift: 30, dz: 2, noOcc: true });
+    chimney(P, add, 1218, 710, 11, 100, { color: '#e4e9ec', stripes: '#b8c3ca' });
+    chimney(P, add, 1292, 639, 9, 86, { color: '#e9eee5', top: '#7cb342' });
+    hot(1200, 625, 1350, 784, 118, 'Kraftwerk 3 (GuD)', 'Gas-und-Dampfturbinen-Anlage mit rund 400 MW, seit 2001 auf der Ingelheimer Aue in Betrieb. Stilllegung frühestens 2039 geplant.');
     // Kraftwerk 3: Abhitzekessel mit Rauchgaskanal, Treppenturm, Trafos, Dachlüfter, Rohrbrücke
-    bld(P, add, 1318, 690, 22, 30, 38, '#cdd3d8', { dz: 4, noOcc: true, win: { rows: 3, color: '#8796a3', step: 4, gap: 10 }, after: b => { for (let k = 0; k < b.H - 4; k += 4) P.line(b.f[0] + 1, b.f[1] + k, b.r[0] - 2, b.r[1] + k + 2, '#a7b1b9'); } });
-    pipe(P, add, [[1318, 705], [1310, 708]], 34, '#9aa5ad', { supports: false, dz: 60 });
-    bld(P, add, 1342, 690, 6, 6, 40, '#e67e22', { dz: 5, noOcc: true, after: b => { for (let k = 2; k < 40; k += 4) P.line(b.l[0], b.l[1] + k, b.f[0], b.f[1] + k + 2, '#b85c12'); } });
-    for (let k = 0; k < 4; k++) onTop(P, add, 1352 + k * 14, 672, 8, 8, 4, '#9aa5ad', 30, { after: b => P.ellipse((b.t[0] + b.f[0]) / 2, (b.t[1] + b.f[1]) / 2, 2, 1, '#3d464d') });
-    transformer(P, add, 1428, 740); transformer(P, add, 1428, 755);
-    pipe(P, add, [[1330, 625], [1450, 625]], 8, '#c0392b', { c2: '#2e86c1' });
-    lamp(P, add, 1330, 820); lamp(P, add, 1440, 820);
+    bld(P, add, 1228, 695, 22, 30, 38, '#cdd3d8', { dz: 4, noOcc: true, win: { rows: 3, color: '#8796a3', step: 4, gap: 10 }, after: b => { for (let k = 0; k < b.H - 4; k += 4) P.line(b.f[0] + 1, b.f[1] + k, b.r[0] - 2, b.r[1] + k + 2, '#a7b1b9'); } });
+    pipe(P, add, [[1228, 710], [1220, 713]], 34, '#9aa5ad', { supports: false, dz: 60 });
+    bld(P, add, 1252, 695, 6, 6, 40, '#e67e22', { dz: 5, noOcc: true, after: b => { for (let k = 2; k < 40; k += 4) P.line(b.l[0], b.l[1] + k, b.f[0], b.f[1] + k + 2, '#b85c12'); } });
+    for (let k = 0; k < 4; k++) onTop(P, add, 1262 + k * 14, 677, 8, 8, 4, '#9aa5ad', 30, { after: b => P.ellipse((b.t[0] + b.f[0]) / 2, (b.t[1] + b.f[1]) / 2, 2, 1, '#3d464d') });
+    transformer(P, add, 1338, 745); transformer(P, add, 1338, 760);
+    pipe(P, add, [[1240, 630], [1360, 630]], 8, '#c0392b', { c2: '#2e86c1' });
+    
 
-    /* Rechenzentrum Green Rocks – Projekt ④ (am Rheinufer) */
-    const fac = ['#ef6c57', '#ffb703', '#4cc9f0', '#95e06c', '#b392f0'];
-    bld(P, add, 1290, 852, 50, 46, 28, '#eef2f5', {
-      after: b => [[b.l, b.f], [b.f, b.r]].forEach(([a, z], side) => {
-        const len = Math.abs(z[0] - a[0]);
-        for (let q = 1, k = 0; q < len - 1; q += 3, k++) {
-          const x = a[0] + Math.sign(z[0] - a[0]) * q, y = a[1] + (z[1] - a[1]) * q / len;
-          P.rect(x, y + 3, 2, b.H - 6, side ? PX.shade(fac[k % 5], 0.8) : fac[k % 5]);
-        }
-      })
-    });
-    bld(P, add, 1352, 856, 42, 42, 11, '#cfd8de', { win: { rows: 2, color: '#8aa0b0', step: 2, gap: 5 } });
-    if (BUILD === 0) {
-      bld(P, add, 1406, 858, 32, 40, 3, '#b8b2a4', { flat: true });
-      add(1406 + 32 + 858 + 40 + 4, () => { const C = [proj(1409, 861), proj(1436, 861), proj(1436, 896), proj(1409, 896)]; C.forEach(([x, y]) => P.line(x, y - 3, x, y - 18, '#e67e22')); C.forEach((p, i) => { const q = C[(i + 1) % 4]; P.line(p[0], p[1] - 18, q[0], q[1] - 18, '#e67e22'); }); });
-    } else if (BUILD === 1) {
-      bld(P, add, 1406, 858, 32, 40, 14, '#c9ced2', { after: b => { for (let k = 2; k < b.H; k += 4) { P.line(b.l[0], b.l[1] + k, b.f[0], b.f[1] + k, '#e67e22'); P.line(b.f[0], b.f[1] + k, b.r[0], b.r[1] + k, '#e67e22'); } } });
-    } else {
-      bld(P, add, 1406, 858, 32, 40, 24, '#eef2f5', {
-        after: b => [[b.l, b.f], [b.f, b.r]].forEach(([a, z], side) => {
-          const len = Math.abs(z[0] - a[0]);
-          for (let q = 1, k = 0; q < len - 1; q += 3, k++) { const x = a[0] + Math.sign(z[0] - a[0]) * q, y = a[1] + (z[1] - a[1]) * q / len; P.rect(x, y + 3, 2, b.H - 6, side ? PX.shade(fac[(k + 2) % 5], 0.8) : fac[(k + 2) % 5]); }
-        })
-      });
-      fans(P, add, 1410, 862, 3, 3, 9, 24, '#9aa5ad');
-    }
-    hot(1280, 845, 1452, 905, 46, '④ Rechenzentrum Green Rocks', 'Gemeinsam mit Green Mountain: drei Gebäude, 80 MW Anschlussleistung. Gekühlt mit Rheinwasser, die Abwärme geht in die Fernwärme.');
-    // Green Rocks: Rückkühler auf dem Dach, Notstromaggregate, Bauzaun und Turmdrehkran am dritten Gebäude
-    fans(P, add, 1294, 856, 4, 3, 11, 28, '#9aa5ad');
-    for (let k = 0; k < 4; k++) bld(P, add, 1342 + k * 13, 845, 10, 6, 6, '#5f6f7a', { noOcc: true, win: { rows: 1, color: '#c9d1d6', step: 2 } });
-    fans(P, add, 1356, 860, 3, 3, 11, 11, '#9aa5ad');
-    if (BUILD < 2) { towerCrane(P, add, 1440, 866, 60, 34); fenceLine(P, add, [1404, 905], [1442, 905]); }
-    projBadge(1315, 875, 40, 4);
-
-    /* Batteriespeicher – Projekt ③ (rechts neben Kraftwerk 3) */
-    for (let r = 0; r < 6; r++) for (let c = 0; c < 2; c++) bld(P, add, 1470 + c * 30, 742 + r * 16, 24, 11, 7, '#4f95c4', { win: { rows: 1, color: '#2f6a91', step: 2 } });
-    hot(1460, 735, 1525, 840, 10, '③ Batteriespeicher', '22 MW Leistung, 60 MWh Kapazität in 12 Containern, geplant für 2027.');
-    // Batteriespeicher: Klimageräte auf den Containern, Wechselrichter, Zaun
-    for (let r = 0; r < 6; r++) for (let c = 0; c < 2; c++) onTop(P, add, 1474 + c * 30, 744 + r * 16, 6, 5, 2, '#dfe4e8', 7);
-    [[1462, 838], [1492, 838]].forEach(([x, y]) => transformer(P, add, x, y));
-    fenceLine(P, add, [1465, 735], [1530, 735]); fenceLine(P, add, [1530, 735], [1530, 850]);
-    projBadge(1495, 790, 16, 3);
-
-    /* BHKW (Kraftwerk 5) – Projekt ① */
-    bld(P, add, 1498, 642, 58, 58, 22, '#d4e3ec', { win: { rows: 3, color: '#7fa6c0', step: 3, gap: 7 } });
-    chimney(P, add, 1574, 652, 12, 76, { color: '#dfe7ec', stripes: '#c4d0d8' });
-    hot(1480, 630, 1585, 715, 96, '① Blockheizkraftwerk (BHKW)', 'Kraftwerk 5: zehn Gasmotoren, 100 MW Strom und 90 MW Fernwärme. Die Abgase werden über einen Sammelkamin abgeführt.');
-    // BHKW: Rückkühler auf dem Dach, Abgasleitungen zum Sammelkamin, Gasdruckregelstation
-    fans(P, add, 1504, 646, 4, 4, 12, 22, '#9aa5ad');
-    for (let k = 0; k < 3; k++) pipe(P, add, [[1556, 660 + k * 12], [1574, 658 + k * 4]], 12 + k * 3, '#b3bec6', { supports: false, dz: 50 });
-    bld(P, add, 1500, 704, 14, 8, 6, '#ecf0f1', { noOcc: true, after: b => { P.line(b.l[0] - 4, b.l[1] + 4, b.l[0], b.l[1] + 2, '#f1c40f'); P.rect(b.t[0] - 1, b.t[1] - 3, 2, 3, '#f1c40f'); } });
-    projBadge(1527, 672, 30, 1);
+    // GuD: Reihe der Kühlzellen und Wärmespeicher-Silos
+    for (let k = 0; k < 6; k++) bld(P, add, 1248 + k * 15, 790, 13, 13, 8, '#9aa5ad', { win: null, after: b => { const cx = (b.t[0] + b.f[0]) / 2, cy = (b.t[1] + b.f[1]) / 2; P.ellipse(cx, cy, 4, 2, '#3d464d'); P.ellipse(cx, cy - 1, 3, 1, '#5f6a72'); P.px(cx, cy - 1, '#c9d1d6'); } });
+    [[1262, 822], [1282, 826], [1302, 822]].forEach(([x, y]) => { const [cx, cy] = proj(x, y); OCC.push([x - 12, y - 12, x + 12, y + 12]); add(x + y + 12, () => { P.cylinder(cx, cy, 5, 30, '#d6dde2', { band: 9, bandColor: '#aeb8c0' }); P.rect(cx + 3, cy - 30, 1, 30, '#8c979f'); }); });
+    hot(1245, 785, 1335, 838, 34, 'Wärmespeicher und Kühlzellen', 'Die Silos puffern die Wärme der KWK-Anlagen über mehrere Stunden; die Kühlzellen führen überschüssige Wärme ab.');
 
     /* Großwärmepumpe – Projekt ⑤ */
-    bld(P, add, 1480, 862, 48, 36, 13, '#d5e3db', {
+    bld(P, add, 1172, 754, 48, 36, 18, '#d5e3db', {
       after: b => [0.3, 0.55, 0.8].forEach(q => {
         const x = b.l[0] + (b.r[0] - b.l[0]) * q, y = (b.t[1] + b.f[1]) / 2 + (q - 0.55) * 3;
         P.ellipse(x, y, 4, 2, '#5f8a77'); P.ellipse(x, y, 3, 1, '#cfe3d9'); P.px(x, y, '#3b5c4d');
       })
     });
-    hot(1470, 856, 1532, 902, 18, '⑤ Großwärmepumpe', 'In Planung: 30 MW Wärme, hebt Wasser von rund 30 °C auf 125 °C – u. a. mit Abwärme des Rechenzentrums.');
+    hot(1162, 748, 1224, 794, 18, '⑤ Großwärmepumpe', 'In Planung: 30 MW Wärme, hebt Wasser von rund 30 °C auf 125 °C – mit der Abwärme des Rechenzentrums direkt nebenan.');
     // Großwärmepumpe: Wärmetauscher (liegende Behälter), Verdichterhaus, Leitungen
-    [[1470, 900], [1488, 904]].forEach(([x, y]) => bld(P, add, x, y, 16, 5, 5, '#c9d0d6', { noOcc: true, after: b => { P.rect(b.l[0] - 1, b.l[1], 2, 5, '#9aa5ad'); } }));
-    onTop(P, add, 1500, 870, 16, 14, 5, '#a9c1b6', 13, { win: { rows: 1, color: '#5f8a77', step: 3 } });
-    pipe(P, add, [[1478, 860], [1440, 840], [1420, 812]], 7, '#c0392b', { c2: '#2e86c1', dz: 20 });
-    projBadge(1505, 880, 26, 5);
+    [[1162, 792], [1180, 796]].forEach(([x, y]) => bld(P, add, x, y, 16, 5, 5, '#c9d0d6', { noOcc: true, after: b => { P.rect(b.l[0] - 1, b.l[1], 2, 5, '#9aa5ad'); } }));
+    onTop(P, add, 1192, 762, 16, 14, 5, '#a9c1b6', 18, { win: { rows: 1, color: '#5f8a77', step: 3 } });
+    pipe(P, add, [[1220, 766], [1236, 760], [1246, 756]], 7, '#c0392b', { c2: '#2e86c1', dz: 20 });   // zum Fernwärmenetz am GuD
+    pipe(P, add, [[1190, 794], [1196, 850]], 6, '#4cc9f0', { c2: '#ef6c57', dz: 20 });                // Abwärme vom Rechenzentrum
+    projBadge(1196, 772, 22, 5);
+
+
+    /* Rechenzentrum Green Rocks – Projekt ④: drei Gebäude am Rheinufer, wachsen mit der Karriere */
+    const fac = ['#ef6c57', '#ffb703', '#4cc9f0', '#95e06c', '#b392f0'];
+    const facade = (o) => b => [[b.l, b.f], [b.f, b.r]].forEach(([a, z], side) => {
+      const len = Math.abs(z[0] - a[0]);
+      for (let q = 1, k = 0; q < len - 1; q += 3, k++) { const x = a[0] + Math.sign(z[0] - a[0]) * q, y = a[1] + (z[1] - a[1]) * q / len; P.rect(x, y + 3, 2, b.H - 6, side ? PX.shade(fac[(k + o) % 5], 0.8) : fac[(k + o) % 5]); }
+    });
+    const RZ = [1164, 1250, 1336];
+    RZ.forEach((x, i) => {
+      const y = 852, w = 76, d = 54, done = i === 0 || (i === 1 && BUILD >= 1) || BUILD >= 2;
+      if (done) {
+        bld(P, add, x, y, w, d, 26, '#eef2f5', { after: facade(i * 2) });
+        fans(P, add, x + 4, y + 4, 6, 4, 12, 26, '#9aa5ad');
+      } else if (i === 1 || BUILD === 1) {   // Rohbau mit Gerüst
+        bld(P, add, x, y, w, d, 14, '#c9ced2', { after: b => { for (let k = 2; k < b.H; k += 4) { P.line(b.l[0], b.l[1] + k, b.f[0], b.f[1] + k, '#e67e22'); P.line(b.f[0], b.f[1] + k, b.r[0], b.r[1] + k, '#e67e22'); } } });
+        towerCrane(P, add, x + w + 2, y + 10, 60, 34);
+      } else {   // Baufeld mit Bauzaun
+        bld(P, add, x, y, w, d, 2, '#b8b2a4', { flat: true });
+        fenceLine(P, add, [x, y + d + 2], [x + w, y + d + 2]); fenceLine(P, add, [x + w, y], [x + w, y + d + 2]);
+        excavator(P, add, x + 30, y + 26); pile(P, add, x + 56, y + 16, '#c2a36b');
+      }
+    });
+    hot(1160, 840, 1415, 910, 46, '④ Rechenzentrum Green Rocks', 'Gemeinsam mit Green Mountain: drei Gebäude mit je 18 MW IT-Leistung, das erste ist fertig. Gekühlt mit Rheinwasser, die Abwärme geht über die Großwärmepumpe in die Fernwärme.');
+    projBadge(1214, 885, 34, 4);
+
+    /* BHKW (Kraftwerk 5) – Projekt ① */
+    bld(P, add, 1388, 642, 58, 58, 22, '#d4e3ec', { win: { rows: 3, color: '#7fa6c0', step: 3, gap: 7 } });
+    chimney(P, add, 1464, 652, 12, 76, { color: '#dfe7ec', stripes: '#c4d0d8' });
+    hot(1370, 630, 1475, 715, 96, '① Blockheizkraftwerk (BHKW)', 'Kraftwerk 5: zehn Gasmotoren, 100 MW Strom und 90 MW Fernwärme. Die Abgase werden über einen Sammelkamin abgeführt. Spätestens ab 2045 mit Biomethan.');
+    // BHKW: Rückkühler auf dem Dach, Abgasleitungen zum Sammelkamin, Gasdruckregelstation
+    fans(P, add, 1394, 646, 4, 4, 12, 22, '#9aa5ad');
+    for (let k = 0; k < 3; k++) pipe(P, add, [[1446, 660 + k * 12], [1464, 658 + k * 4]], 12 + k * 3, '#b3bec6', { supports: false, dz: 50 });
+    bld(P, add, 1390, 704, 14, 8, 6, '#ecf0f1', { noOcc: true, after: b => { P.line(b.l[0] - 4, b.l[1] + 4, b.l[0], b.l[1] + 2, '#f1c40f'); P.rect(b.t[0] - 1, b.t[1] - 3, 2, 3, '#f1c40f'); } });
+    projBadge(1417, 672, 30, 1);
+
+    /* Batteriespeicher – Projekt ③ (hinten rechts neben dem BHKW) */
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+      bld(P, add, 1482 + c * 27, 640 + r * 24, 22, 12, 7, '#4f95c4', { win: { rows: 1, color: '#2f6a91', step: 2 } });
+      onTop(P, add, 1486 + c * 27, 642 + r * 24, 6, 5, 2, '#dfe4e8', 7);
+    }
+    [[1482, 714], [1510, 714]].forEach(([x, y]) => transformer(P, add, x, y));
+    fenceLine(P, add, [1476, 632], [1596, 632]); fenceLine(P, add, [1476, 632], [1476, 728]); fenceLine(P, add, [1476, 728], [1596, 728]);
+    hot(1475, 630, 1598, 730, 12, '③ Batteriespeicher', '22 MW Leistung, 60 MWh Kapazität in 12 Containern: speichert erneuerbaren Strom, geplant für 2027.');
+    projBadge(1535, 675, 16, 3);
+
+    /* Westside – Gewerbe rechts vom GuD */
+    [[1440, 760, 46, 60, 12, '#c3c9ce'], [1440, 840, 58, 62, 9, '#d3d7da'], [1500, 845, 34, 56, 14, '#b9c0c6']].forEach(([x, y, w, d, h, c]) => bld(P, add, x, y, w, d, h, c, { win: { rows: 1, color: '#7d8c99', step: 4 }, after: b => { for (let q = 4; q < Math.abs(b.r[0] - b.f[0]) - 2; q += 6) P.rect(b.f[0] + q, b.f[1] - q / 2 + 2, 2, 4, '#6b747c'); } }));
+    hot(1435, 755, 1540, 905, 20, 'Westside', 'Hallen und Büros anderer Unternehmen auf der Ingelheimer Aue.');
 
     /* Umspannwerk */
     [[1556, 770], [1556, 800]].forEach(([x, y]) => bld(P, add, x, y, 18, 16, 8, '#7f8c8d', { win: { rows: 1, color: '#c0c6c8', step: 2 } }));
@@ -488,8 +479,8 @@
     transformer(P, add, 1585, 808); transformer(P, add, 1585, 822);
     add(1600 + 840, () => { const A = proj(1548, 812), Bq = proj(1548, 842); [A, Bq].forEach(([x, y]) => P.rect(x, y - 18, 1, 18, '#6b747c')); P.line(A[0], A[1] - 18, Bq[0], Bq[1] - 18, '#6b747c'); for (let k = 0; k < 3; k++) { const x = A[0] + (Bq[0] - A[0]) * (k + 1) / 4, y = A[1] + (Bq[1] - A[1]) * (k + 1) / 4 - 18; P.rect(x, y, 1, 3, '#d9dde0'); } });
     // Straßenlaternen entlang Gaßnerallee und Kraftwerkallee
-    for (let x = 920; x < 1590; x += 70) lamp(P, add, x, 924);
-    for (let y = 650; y < 860; y += 60) lamp(P, add, 1134, y);
+    for (let x = 940; x < 1590; x += 70) lamp(P, add, x, 924);
+    for (let y = 650; y < 880; y += 60) lamp(P, add, 1058, y);
 
     /* Windrad am rechten oberen Rand */
     {
@@ -939,7 +930,7 @@
       const hx = c.flip ? px - 4 : px + 3; PM.rect(hx, py - 4 + down, 1, 2, '#f4f1e6'); PM.px(hx, py - 2 + down, '#e8b4a0');
     });
     // Fußgänger auf dem Gelände
-    [[[1130, 640], [1130, 850]], [[1150, 900], [1450, 900]], [[1000, 860], [1110, 860]]].forEach(([a, b], i) => {
+    [[[1056, 640], [1056, 880]], [[1160, 918], [1430, 918]], [[1060, 730], [1240, 730]]].forEach(([a, b], i) => {
       let v = (t * 0.05 + i * 0.37) % 2; if (v > 1) v = 2 - v;
       const gx = a[0] + (b[0] - a[0]) * v, gy = a[1] + (b[1] - a[1]) * v, [px, py] = proj(gx, gy), step = Math.floor(t * 5 + i) % 2;
       at(gx, gy);
