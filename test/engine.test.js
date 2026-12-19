@@ -434,6 +434,7 @@ function simulate(seed, names, skill) {
       }
       if (E.nodeOf(p).key === 'ziel') E.finish(s, p); else doEnc(E.resolveField(s, p));
     }
+    E.takeAudit(s, p);
     E.endTurn(s);
   }
   return { s, turns };
@@ -598,4 +599,29 @@ test('Debug: Beamen setzt Feld, Lebensphase und Laufbahn-Profil', () => {
   assert.deepEqual(p.history, []);
   E.beam(s, p, 'P13'); assert.equal(p.tracks.projekt, 'infra');
   assert.throws(() => E.beam(s, p, 'gibtsnicht'));
+});
+
+test('Lernbilanz: Fragen und Szenarien zählen je Themenfeld', () => {
+  const s = newGame(); const p = s.players[0];
+  const q = (tags, ok) => E.evaluateQuestion(s, p, { tags, optionen: ['a', 'b', 'c', 'd'], korrekt: 0, thema: 'allgemein' }, ok ? 0 : 1);
+  q(['datenschutz'], true); q(['datenschutz', 'llm'], false); q(['llm'], true); q(['rag'], true); q(['regeln'], false); q(['shadow-ai'], false);
+  E.evaluateScenario(s, p, { id: 'X', tags: ['strategie'], optionen: [{ k: 2 }, { k: 0, r: 2 }] }, 0);
+  const rep = E.learnReport(p), row = id => rep.rows.find(r => r.id === id);
+  assert.deepEqual([row('datenschutz').ok, row('datenschutz').n], [1, 2]);
+  assert.deepEqual([row('grundlagen').ok, row('grundlagen').n], [2, 2]);
+  assert.deepEqual([row('sicherheit').ok, row('sicherheit').n], [0, 2]);
+  assert.deepEqual([row('strategie').ok, row('strategie').n], [1, 1]);
+  assert.equal(rep.weakest.id, 'sicherheit'); assert.equal(rep.strongest.id, 'grundlagen');
+  assert.equal(E.lernfeldOf({ tags: ['energie', 'llm'] }), 'technik');
+});
+
+test('Risiko mit Folgen: Sicherheitsprüfung bei 4, 8, 12 Risikopunkten', () => {
+  const s = newGame(); const p = s.players[0];
+  p.r = 3; assert.equal(E.takeAudit(s, p), null);
+  p.r = 4; const a = E.takeAudit(s, p);
+  assert.deepEqual([a.nr, a.skip, a.dr, a.next], [1, 1, -1, 8]);
+  assert.equal(p.r, 3); assert.equal(p.skip, 1);
+  assert.equal(E.takeAudit(s, p), null, 'nicht zweimal für dieselbe Schwelle');
+  assert.equal(E.beginTurn(s).kind, 'skip', 'nächste Runde aussetzen');
+  p.r = 9; assert.equal(E.takeAudit(s, p).nr, 2); assert.equal(E.nextAuditAt(p), 12);
 });

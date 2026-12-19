@@ -16,6 +16,8 @@ Nach dem Titelbild – Azubi und erfahrener Kollege vor dem Kraftwerk im Sonnenu
 - **Meilensteine M1–M4:** Hier hält die Figur an. Von zwei Fragen muss mindestens eine richtig sein, sonst gibt es im nächsten Zug einen neuen Versuch. Wer besteht, sieht eine kleine Szene zum erreichten Schritt; am Spielende hängen alle Szenen als Polaroids an der Pinnwand, die sich als PNG speichern lässt. Zwischen M4 und dem Ruhestand wartet noch das Szenario „Der letzte Arbeitstag“: Was passiert mit deinem Wissen, deinen Zugängen und deinem KI-Agenten?
 - **Kapitel und Jahreszeiten:** Jede neue Lebensphase beginnt mit einer Kapitelkarte. Die Aue wandert dabei vom Frühling (Ausbildung) bis in den Winter (Ruhestand) – mit Schmetterlingen, Schwalben, Zugvögeln und rauchenden Kaminen –, deine Figur wird sichtbar älter, und die Baustellen der KMW wachsen mit: Das Motorenkraftwerk geht von der Baugrube über den Rohbau in Betrieb, das Rechenzentrum wächst auf drei Gebäude.
 - **Wertung:** Kompetenz minus Risiko. Im Ziel gibt es +3 Kompetenz Zielbonus.
+- **Sicherheitsprüfung:** Bei 4, 8, 12 … Risikopunkten prüft die Informationssicherheit deine KI-Nutzung: eine Runde aussetzen, Risiko −1. Die Seitenleiste zeigt den Abstand zur nächsten Prüfung (z. B. „R 3/4“).
+- **Lernbilanz:** Am Spielende zeigt eine Übersicht die Trefferquote in sechs Themenfeldern (KI-Grundlagen, Datenschutz, Informationssicherheit, KI in Technik und Betrieb, Qualität und Kontrolle, Strategie und Führung) und empfiehlt für das schwächste Feld ein passendes Angebot. Die genannten Angebote sind Platzhalter.
 
 ## Zu zweit spielen
 

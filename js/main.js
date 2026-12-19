@@ -252,6 +252,8 @@
         await chapterCheck(p);
         if (forced.trigger) await afterMove(p, { gate: false }, true);
         if (state.phase === 'DONE' || p.finished) return E.endTurn(state);
+        await auditCheck(p);
+        if (p.skip > 0) return E.endTurn(state);
         ui.render(state, visual);
         ui.setStatus(p.name + ', du bist dran.');
         forced = await ui.waitRoll(E.canWish(p));
@@ -269,7 +271,19 @@
       await chapterCheck(p);
       await afterMove(p, { gate: false }, true);
     }
+    await auditCheck(p);
     E.endTurn(state);
+  }
+
+  /** Risiko mit Folgen: Ab 4, 8, 12 … Risikopunkten prüft die Informationssicherheit – eine Runde aussetzen. */
+  async function auditCheck(p) {
+    const au = E.takeAudit(state, p);
+    if (!au) return;
+    ui.render(state, visual);
+    ui.emote(p, 'sweat');
+    ui.log('🔎 ' + p.name + ': Sicherheitsprüfung Nr. ' + au.nr);
+    await M.audit(p, au);
+    ui.render(state, visual);
   }
 
   /* ---------- Start ---------- */

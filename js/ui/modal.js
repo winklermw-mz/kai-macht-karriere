@@ -6,7 +6,7 @@
   const { h } = FA.ui;
   const B = FA.board;
 
-  const META = Object.assign({}, B.TYPES, { folge: { icon: '⏳', label: 'Spätfolge' }, netzwerk: { icon: '🤝', label: 'Netzwerk' }, party: { icon: '🎉', label: 'Party' } });
+  const META = Object.assign({}, B.TYPES, { folge: { icon: '⏳', label: 'Spätfolge' }, netzwerk: { icon: '🤝', label: 'Netzwerk' }, party: { icon: '🎉', label: 'Party' }, pruefung: { icon: '🔎', label: 'Sicherheitsprüfung' } });
 
   /** Öffnet einen modalen Dialog. build(close) liefert den Inhalt; close(wert) schließt. */
   function show(build, opts) {
@@ -289,6 +289,41 @@
         h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, button || 'OK')))));
   }
 
+  /** Sicherheitsprüfung wegen zu hohen Risikos. */
+  function audit(p, au) {
+    const hart = au.nr > 1;
+    return info({ kind: 'pruefung', sub: p.name + ' · Risiko ' + (p.r + 1) + ' erreicht',
+      art: FA.ui.scenes.canvas('pruefung'),
+      title: hart ? '🔎 Schon wieder: Sicherheitsprüfung' : '🔎 Sicherheitsprüfung',
+      body: h('div', null,
+        h('p', { class: 'q' }, hart
+          ? 'Dein Risiko ist erneut gestiegen. Die Informationssicherheit schaut sich deine KI-Nutzung noch einmal genau an: Freigaben, Datenflüsse, Zugänge.'
+          : 'Zu viele riskante Entscheidungen sind aufgefallen. Die Informationssicherheit prüft deine KI-Nutzung: Welche Tools, welche Daten, welche Freigaben?'),
+        chips({ r: au.dr }),
+        h('p', { class: 'setback' }, '⏸ Du setzt eine Runde aus und setzt die Maßnahmen um.'),
+        h('p', { class: 'hint' }, 'Nächste Prüfung ab ' + au.next + ' Risikopunkten. Tipp: Bei Szenarien die sichere Option wählen und Fragen zu Regeln und Datenschutz ernst nehmen.')),
+      button: 'Maßnahmen umsetzen' });
+  }
+
+  /** Lernbilanz am Spielende: Trefferquote je Themenfeld, dazu ein Tipp fürs schwächste Feld. */
+  function learnReport(p) {
+    const rep = FA.engine.learnReport(p);
+    const shown = rep.rows.filter(r => r.n > 0);
+    if (!shown.length) return null;
+    return h('section', { class: 'learn-report' },
+      h('p', { class: 'field-label' }, '📚 Deine Lernbilanz'),
+      h('ul', { class: 'learn-rows' }, shown.map(r => {
+        const pc = Math.round(100 * r.quote), cls = pc >= 75 ? 'good' : pc >= 50 ? 'mid' : 'low';
+        return h('li', { class: 'learn-row ' + cls, title: r.ok + ' von ' + r.n + ' gut gelöst' },
+          h('span', { class: 'learn-label' }, r.icon + ' ' + r.label),
+          h('span', { class: 'learn-bar' }, h('span', { class: 'learn-fill', style: { width: pc + '%' } })),
+          h('span', { class: 'learn-num' }, r.ok + '/' + r.n));
+      })),
+      rep.strongest ? h('p', { class: 'q' }, '💪 Stark in: ', h('b', null, rep.strongest.label), '.') : null,
+      rep.weakest ? h('p', { class: 'q' }, '🎯 Hier lohnt sich ein zweiter Blick: ', h('b', null, rep.weakest.label), ' – zum Beispiel mit: ', rep.weakest.tipp, '. ', h('span', { class: 'badge dummy', title: 'Die genannten Angebote sind Platzhalter und an die internen Schulungen anzupassen.' }, 'Platzhalter')) : h('p', { class: 'q' }, '🎯 Kein Themenfeld unter 75 % – stark!'),
+      h('p', { class: 'hint' }, 'Gezählt werden Fragen (richtig/falsch) und Szenarien (beste Option gewählt).'));
+  }
+
   /** Wegewahl an einer Abzweigung. fork = {titel, options:[{label, desc}]}. Resolve: gewählter Index. */
   function choose({ fork, sub, kind }) {
     return show(close => h('div', { class: 'card' },
@@ -397,7 +432,7 @@
           h('li', null, 'Kollegen-Netzwerk: Vier Personen stehen in ihrem Abschnitt auf der Karte – Ivo (Informationssicherheit) in Ausbildung und Studium, Kemal (Business-IT) in der Festanstellung, Dana (Datenschutz) in Fachlaufbahn und Teamleitung, Mike (KAI-Team) in der Weiterbildung. Gute Antworten dort, besonders zu ihren Themen, bringen dir den Kontakt. Jede Person hilft danach genau einmal bei einer passenden Frage und blendet eine falsche Antwort aus – überlege dir also, wann du sie fragst.'),
           h('li', null, 'Dein Ruhestand hängt von deinem Weg ab: Schrebergarten, Wohnmobil-Reise, KI-Botschafter oder – bei vorbildlicher Wissensübergabe – Gastdozent an der Hochschule bzw. Zeitzeuge und Kraftwerksführer auf der Aue.'),
           h('li', null, 'Zu zweit: Ihr spielt abwechselnd am selben Rechner. Nur wer zuerst im Ruhestand ankommt, bekommt den Zielbonus. Landet ihr auf demselben Feld (außer am Start), gibt es eine Feier passend zur Jahreszeit: beide +1 Kompetenz und ihr stellt euch gegenseitig einen Kontakt vor. Jede der vier Feiern gibt es nur einmal pro Spiel.'),
-          h('li', null, 'Gewertet wird: Kompetenz minus Risiko.')),
+          h('li', null, 'Gewertet wird: Kompetenz minus Risiko.'), h('li', null, 'Sicherheitsprüfung: Bei 4, 8, 12 … Risikopunkten prüft die Informationssicherheit deine KI-Nutzung. Du setzt eine Runde aus, die Maßnahmen senken dein Risiko um 1. In der Seitenleiste siehst du, wie nah die nächste Prüfung ist (z. B. R 3/4).'), h('li', null, 'Lernbilanz: Am Ende zeigt dir eine Übersicht, in welchen Themenfeldern du stark bist und wo sich ein zweiter Blick lohnt.')),
         h('ul', { class: 'legend' }, legend),
         h('h3', { class: 'rules-sub' }, 'Kompetenz-Börse'),
         h('p', { class: 'muted' }, 'Einmalig nach Meilenstein 1 kannst du Kompetenz in Weiterbildungen investieren (vier zur Auswahl, je einmal): ' + Object.values(FA.engine.PERKS).map(d => d.icon + ' ' + d.label + ' (' + d.cost + ' K)').join(', ') + '.'),
@@ -438,8 +473,9 @@
           FA.ui.scenes.canvas('end-' + p.ending),
           h('p', { class: 'q' }, FA.engine.ENDINGS[p.ending].text)) : null,
         album(p),
+        learnReport(p),
         h('table', { class: 'result' }, h('tbody', null,
-          row('Kompetenz', p.k), row('Risiko', p.r), row('Abgeschlossene Projekte', p.projects.length),
+          row('Kompetenz', p.k), row('Risiko', p.r), row('Sicherheitsprüfungen', p.audits || 0), row('Abgeschlossene Projekte', p.projects.length),
           row('Netzwerk', (p.contacts || []).length + ' von ' + Object.keys(FA.KONTAKTE || {}).length + ' Kontakten'),
           row('Spätfolgen erlebt', (p.folgenDone || []).length),
           row('Fragen richtig', p.correct + ' von ' + p.answered + ' (' + quote + ' %)'), row('Runden', rounds))),
@@ -544,5 +580,5 @@
         h('ul', { class: 'badge-grid' }, FA.badges.LIST.map(b => badgeTile(b, d.unlocked[b.id])))], button: 'Schließen' });
   }
 
-  FA.ui.modal = { show, question, scenario, practice, event, eventChoice, shop, pickNumber, badges, info, choose, projekt, setup, rules, end, folge, kontakt, ranking, party };
+  FA.ui.modal = { audit, show, question, scenario, practice, event, eventChoice, shop, pickNumber, badges, info, choose, projekt, setup, rules, end, folge, kontakt, ranking, party };
 })(globalThis);

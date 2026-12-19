@@ -256,6 +256,29 @@
     ibubble(P, 4, 42, 30, 16, 1, false, (x, y) => { if (phase(t, 6, 3)) { ICON.robot(P, x + 3, y + 3); ICON.coffee(P, x + 17, y + 4); } else { ICON.doc(P, x + 4, y + 3); ICON.check(P, x + 15, y + 4); } });
   }, 'Am letzten Arbeitstag übergibt der Ruheständler den Ordner mit seinen Prompts an seinen jungen Nachfolger; auf dem Tisch steht ein Abschiedskuchen, der Umzugskarton ist schon gepackt.');
 
+  /* 8 – Sicherheitsprüfung: Prüferin mit Lupe und Checkliste, Kollege schwitzt */
+  S.register('pruefung', (ctx, P, t) => {
+    room(P, '#dde3e8', { lamps: [50, 150], floor: '#6d5a4a' });
+    // Schild-Poster und Aktenschrank
+    P.rect(150, 8, 34, 30, OUT); P.rect(151, 9, 32, 28, '#ffffff');
+    P.poly([[160, 13], [174, 13], [174, 22], [167, 31], [160, 22]], OUT); P.poly([[161, 14], [173, 14], [173, 22], [167, 30], [161, 22]], '#2e6fb5'); ICON.lens(P, 162, 16);
+    P.rect(8, 22, 26, 48, OUT); P.rect(9, 23, 24, 47, '#9aa3ad'); for (let k = 0; k < 3; k++) { P.rect(10, 25 + k * 15, 22, 13, '#b8c0c8'); P.rect(18, 30 + k * 15, 6, 2, '#5f6670'); }
+    desk(P, 50, 54, 92);
+    // Laptop mit Prüfliste: Haken und rote Kreuze erscheinen nacheinander
+    monitor(P, 72, 30, 40, 20, '#f7f9fb', (x, y) => {
+      const n = Math.floor((t || 0) * 1.2) % 6;
+      for (let k = 0; k < 4; k++) { P.rect(x + 12, y + 3 + k * 4, 24, 2, '#c9ced6'); if (k < n) { if (k === 1 || k === 3) { P.line(x + 3, y + 2 + k * 4, x + 6, y + 5 + k * 4, KMW_RED); P.line(x + 6, y + 2 + k * 4, x + 3, y + 5 + k * 4, KMW_RED); } else { P.line(x + 3, y + 4 + k * 4, x + 4, y + 5 + k * 4, '#27ae60'); P.line(x + 4, y + 5 + k * 4, x + 7, y + 2 + k * 4, '#27ae60'); } } }
+    });
+    // Klemmbrett auf dem Tisch
+    P.rect(118, 46, 12, 8, OUT); P.rect(119, 47, 10, 7, '#c9a06a'); P.rect(121, 46, 6, 2, '#9aa3ad'); P.rect(120, 49, 8, 4, '#ffffff');
+    // Prüferin mit Lupe (wandert über den Bildschirm), Kollege schwitzt
+    const lx = 120 + Math.round(Math.sin((t || 0) * 1.4) * 3);
+    live(ctx, 150, FEET, A(HR, { glasses: true, arms: { r: 'give' }, body: '#3d4a5c' }), true, t, 2);
+    P.line(lx + 4, 41, lx + 11, 45, OUT); P.line(lx + 4, 42, lx + 11, 46, OUT); P.disc(lx, 38, 5, OUT); P.disc(lx, 38, 4, 'rgba(191,230,255,.6)'); P.px(lx - 2, 36, '#ffffff');
+    live(ctx, 40, FEET, A(ME, { wow: true, sweat: true, arms: { r: 'phone' }, nophone: true }), false, t, 3);
+    ibubble(P, 4, 8, 26, 16, 1, true, (x, y) => { ICON.warn(P, x + 3, y + 2); ICON.q(P, x + 17, y + 1, KMW_RED); });
+  }, 'Sicherheitsprüfung: Eine Prüferin geht mit der Lupe die Checkliste auf dem Laptop durch, rote Kreuze und grüne Haken erscheinen; der Kollege daneben schwitzt.');
+
   /** Ordnet eine Frage- oder Szenariokarte einem Motiv zu (erster passender Tag gewinnt). */
   const MAP = [
     ['thema-datenschutz', ['datenschutz', 'personal', 'recht']],

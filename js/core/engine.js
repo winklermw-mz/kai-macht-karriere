@@ -62,7 +62,7 @@
         name: String(name).trim() || ('Spieler ' + (id + 1)),
         color: PLAYER_COLORS[id],
         node: B.START, phase: 'start', history: [],
-        k: 0, r: 0, skip: 0,
+        k: 0, r: 0, skip: 0, audits: 0, auditPending: false, learn: {},
         projects: [],                 // abgeschlossene Projekte (projektId)
         finished: false, finishOrder: null,
         gatesPassed: [], gatePending: false,
@@ -262,6 +262,51 @@
     return r;
   }
 
+  /* ---------- Lernbilanz: Themenfelder ---------- */
+  const LERNFELDER = {
+    grundlagen: { label: 'KI-Grundlagen & Werkzeuge', icon: '🤖', tags: ['llm', 'rag', 'grundlagen', 'wissen', 'dokumente', 'lernen', 'tools', 'entwicklung', 'architektur'],
+      tipp: 'Grundlagenkurs „KI im Arbeitsalltag“ und Sprechstunde des KAI-Teams' },
+    datenschutz: { label: 'Datenschutz & Recht', icon: '🔒', tags: ['datenschutz', 'personal', 'recht'],
+      tipp: 'Datenschutz-Unterweisung und Rücksprache mit dem Datenschutz' },
+    sicherheit: { label: 'Informationssicherheit & Regeln', icon: '🛡️', tags: ['sicherheit', 'shadow-ai', 'beschaffung', 'regeln'],
+      tipp: 'KI-Nutzungsrichtlinie und Awareness-Training der Informationssicherheit' },
+    technik: { label: 'KI in Technik & Betrieb', icon: '⚡', tags: ['energie', 'ml', 'predictive-maintenance', 'anwendung'],
+      tipp: 'Anwendungsbeispiele aus Leitwarte und Instandhaltung beim KAI-Team' },
+    qualitaet: { label: 'Qualität & menschliche Kontrolle', icon: '🔍', tags: ['qualitaet', 'human-in-the-loop', 'prozess'],
+      tipp: 'Leitfaden „KI-Ergebnisse prüfen“ und Austausch im Team' },
+    strategie: { label: 'Strategie & Führung', icon: '🧭', tags: ['strategie', 'governance', 'innovation', 'organisation', 'fuehrung'],
+      tipp: 'KI-Strategie der KMW und Führungskräfte-Dialog' }
+  };
+  const LERN_ORDER = ['sicherheit', 'datenschutz', 'technik', 'qualitaet', 'strategie', 'grundlagen'];
+  /** Ordnet eine Karte genau einem Lernfeld zu (erstes passendes Tag in fester Reihenfolge). */
+  function lernfeldOf(card) {
+    const tags = (card && card.tags) || [];
+    for (const id of LERN_ORDER) if (tags.some(t => LERNFELDER[id].tags.includes(t))) return id;
+    return card && card.thema === 'strategie' ? 'strategie' : 'grundlagen';
+  }
+  function noteLearn(p, card, ok) {
+    const id = lernfeldOf(card), e = (p.learn = p.learn || {})[id] = p.learn[id] || { ok: 0, n: 0 };
+    e.n++; if (ok) e.ok++;
+  }
+  /** Lernbilanz: je Feld Treffer, Quote und Einschätzung; dazu stärkstes und schwächstes Feld. */
+  function learnReport(p) {
+    const rows = Object.keys(LERNFELDER).map(id => { const e = (p.learn || {})[id] || { ok: 0, n: 0 }; return Object.assign({ id, ok: e.ok, n: e.n, quote: e.n ? e.ok / e.n : null }, LERNFELDER[id]); });
+    const rated = rows.filter(r => r.n >= 2).sort((a, b) => a.quote - b.quote || b.n - a.n);
+    return { rows, weakest: rated.length && rated[0].quote < 0.75 ? rated[0] : null, strongest: rated.length ? rated[rated.length - 1] : null };
+  }
+
+  /* ---------- Risiko mit Folgen: Sicherheitsprüfung bei 4, 8, 12 … Risikopunkten ---------- */
+  const AUDIT_STEP = 4, AUDIT_RELIEF = 1;
+  const nextAuditAt = p => AUDIT_STEP * ((p.audits || 0) + 1);
+  /** Prüft, ob eine Sicherheitsprüfung fällig ist; wenn ja: eine Runde aussetzen, Maßnahmen senken das Risiko um 1. */
+  function takeAudit(state, p) {
+    if (p.finished || p.r < nextAuditAt(p)) return null;
+    p.audits = (p.audits || 0) + 1;
+    p.skip += 1;
+    p.r = Math.max(0, p.r - AUDIT_RELIEF);
+    return { nr: p.audits, skip: 1, dr: -AUDIT_RELIEF, next: nextAuditAt(p) };
+  }
+
   function evaluateQuestion(state, p, card, choice) {
     const correct = choice === card.korrekt;
     let dk = correct ? (card.schwierigkeit || 1) : 0, dr = 0;
@@ -271,6 +316,7 @@
     dr = apply(p, { k: dk, r: dr });
     p.answered++;
     if (correct) p.correct++;
+    noteLearn(p, card, correct);
     return { correct, dk, dr, kontakte: correct ? noteTopics(p, card.tags) : [] };
   }
 
@@ -300,6 +346,7 @@
     p.answered++;
     scheduleFolgen(state, p, card.id, idx);
     const best = (o.k || 0) >= 2 && !(o.r > 0);
+    noteLearn(p, card, best);
     return { dk, dr, feedback: o.feedback || '', kontakte: best ? noteTopics(p, card.tags) : [] };
   }
 
@@ -522,7 +569,7 @@
       score(b) - score(a) || (a.finishOrder || 99) - (b.finishOrder || 99));
   }
 
-  FA.engine = { contactSpent, beam,
+  FA.engine = { LERNFELDER, lernfeldOf, learnReport, takeAudit, nextAuditAt, AUDIT_STEP, contactSpent, beam,
     TRACKS, PORTFOLIO_BONUS, PERKS, ENDINGS, PARTY_BONUS, party, partyPartner, REISE_SCORE, KONTAKT_SCHWELLE, ending, scheduleFolgen, takeFolge, backSteps, noteTopics, contactsFor, useContact, buyPerk, canWish, useWish, jokersLeft, useJoker, setback, SETBACK_MAX, profile, branchProjects, PLAYER_COLORS, FINISH_BONUS, GATE_PASS_BONUS, GATE_QUESTIONS, GATE_MIN_CORRECT, SPIN_MAX,
     createGame, current, score, nodeOf, draw, drawForPhase, shuffledOrder, spin, options, stepTo, mustStop,
     moveSimple, finish, resolveField, gateEncounter, evaluateQuestion, evaluateScenario,

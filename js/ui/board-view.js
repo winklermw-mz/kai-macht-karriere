@@ -249,7 +249,7 @@
         refs.players.append(h('li', { class: 'player' + (isCur || !multi ? ' is-current' : ''), style: { '--pc': q.color } },
           h('span', { class: 'swatch', 'aria-hidden': 'true' }, q.name[0].toUpperCase()),
           h('span', { class: 'pname' }, q.name, multi && q.finishOrder === 1 ? h('small', { class: 'first', title: 'Zuerst im Ziel: +3 Zielbonus' }, ' 🏁') : null),
-          h('span', { class: 'pstats' }, h('b', { title: 'Kompetenz' }, 'K ' + q.k), ' · ', h('b', { class: 'risk', title: 'Risiko' }, 'R ' + q.r)),
+          h('span', { class: 'pstats' }, h('b', { title: 'Kompetenz' }, 'K ' + q.k), ' · ', h('b', { class: 'risk' + (q.r >= FA.engine.nextAuditAt(q) - 1 ? ' near-audit' : ''), title: 'Risiko – Sicherheitsprüfung ab ' + FA.engine.nextAuditAt(q) + ' Punkten' }, 'R ' + q.r + '/' + FA.engine.nextAuditAt(q))),
           h('span', { class: 'pprog' },
             q.finished ? 'Feierabend' : B.PHASES[q.phase].label, ' · ', milestones(q),
             ' · ', h('span', { title: 'Abgeschlossene Projekte' }, '🏗️ ' + q.projects.length + (bp.length ? '/' + bp.length : '')),
