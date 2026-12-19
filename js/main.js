@@ -201,6 +201,7 @@
       onBadges: () => M.badges(),
       onNew: () => { if (window.confirm('Neues Spiel starten? Der aktuelle Spielstand geht verloren.')) location.reload(); }
     });
+    if (!/[?&](debug|notitle)\b/.test(location.search)) await FA.ui.title.show();
     const name = await M.setup();
     state = E.createGame({ names: [name], seed: seedParam });
     FA.game = state;
