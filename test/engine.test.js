@@ -267,7 +267,7 @@ test('Zugfolge: Aussetzen, Fertige überspringen, Runde zählt hoch', () => {
 
 test('Ruhestand: Bonus 3/2/1, Spielende, Rangliste', () => {
   const s = newGame(['A', 'B', 'C', 'D']);
-  assert.deepEqual(s.players.map(p => E.finish(s, p).bonus), [3, 2, 1, 0]);
+  assert.deepEqual(s.players.map(p => E.finish(s, p).bonus), [3, 0, 0, 0], 'nur wer zuerst ankommt, bekommt den Zielbonus');
   E.endTurn(s);
   assert.equal(s.phase, 'DONE');
   s.players[1].r = 5;

@@ -15,7 +15,13 @@ Nach dem Titelbild – Azubi und erfahrener Kollege vor dem Kraftwerk im Sonnenu
 - **Falsche Antwort:** Bei einer falsch beantworteten Wissens- oder Strategiefrage geht es 1 bis 3 Felder zurück. Abzweigungen und Meilensteine wirken als Sperre; in den Meilenstein-Tests gibt es keinen Rückschritt.
 - **Meilensteine M1–M4:** Hier hält die Figur an. Von zwei Fragen muss mindestens eine richtig sein, sonst gibt es im nächsten Zug einen neuen Versuch. Wer besteht, sieht eine kleine Szene zum erreichten Schritt; am Spielende hängen alle Szenen als Polaroids an der Pinnwand, die sich als PNG speichern lässt.
 - **Kapitel und Jahreszeiten:** Jede neue Lebensphase beginnt mit einer Kapitelkarte. Die Aue wandert dabei vom Frühling (Ausbildung) bis in den Winter (Ruhestand), deine Figur wird sichtbar älter, und die Baustellen der KMW wachsen mit: Das Motorenkraftwerk geht von der Baugrube über den Rohbau in Betrieb.
-- **Wertung:** Kompetenz minus Risiko.
+- **Wertung:** Kompetenz minus Risiko. Im Ziel gibt es +3 Kompetenz Zielbonus.
+
+## Zu zweit spielen
+
+Im Startdialog lässt sich unter „Zu zweit spielen (optional)“ ein zweiter Name eintragen. Ihr spielt dann abwechselnd am selben Rechner; eine kurze Ansage zeigt, wer am Zug ist.
+Jede Person hat eigene Laufbahn, Kontakte, Spätfolgen, Kapitelkarten und Jahreszeiten.
+**Wer zuerst den Feierabend erreicht, bekommt +3 Kompetenz als Zielbonus – wer danach ankommt, geht leer aus.** Am Ende zeigt eine Rangliste das Ergebnis, danach folgt für jede Person der eigene Werdegang mit Pinnwand.
 
 ## Entscheidungen
 

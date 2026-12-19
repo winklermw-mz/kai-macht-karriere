@@ -181,3 +181,23 @@ canvas.portrait { width: 24px; height: 28px; image-rendering: pixelated; display
 
 .polaroids .polaroid:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - .6rem); }
 @media (max-width: 560px) { .polaroids .polaroid:last-child:nth-child(odd) { width: auto; } }
+
+/* Spiel zu zweit */
+.turn-name { border-left: 4px solid var(--pc, transparent); padding-left: .4rem; }
+.players .player:not(.is-current) { opacity: .62; }
+.players .detail-for { list-style: none; font-family: var(--px-font); font-size: 12px; color: var(--pc); padding: .1rem .2rem; }
+.players small.first { font-size: .8rem; }
+.turn-announce { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); z-index: 70; padding: .7rem 1.4rem; background: #13202c; color: #fff3e0; border: 4px solid var(--pc); box-shadow: 6px 6px 0 rgba(0,0,0,.45); font-family: var(--px-font); font-size: 28px; pointer-events: none; animation: announce 1.3s steps(6) both; }
+@keyframes announce { 0% { opacity: 0; transform: translate(-50%, -14px); } 15%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .turn-announce { animation: none; } }
+.duo { margin: .6rem 0 .2rem; }
+.duo summary { cursor: pointer; font-weight: 650; }
+.duo[open] summary { margin-bottom: .4rem; }
+.ranking { list-style: none; margin: .4rem 0 .8rem; padding: 0; display: grid; gap: .5rem; }
+.card-body ol.ranking > li { display: grid !important; grid-template-columns: 2rem 2rem minmax(0, 1fr) auto !important; grid-template-areas: "medal sw name score" "medal sw end end"; align-items: center; column-gap: .6rem; row-gap: .1rem; padding: .55rem .8rem; border: 3px solid var(--px-ink); border-left: 6px solid var(--pc); background: #1a3550; }
+.ranking .medal { grid-area: medal; font-size: 1.5rem; }
+.ranking .swatch { grid-area: sw; position: static !important; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; background: var(--pc); color: #13202c; font-weight: 800; margin: 0; }
+.ranking .rname { grid-area: name; font-weight: 700; min-width: 0; }
+.ranking .rscore { grid-area: score; white-space: nowrap; }
+.ranking .rend { grid-area: end; color: #c9d6e2; }
+.ranking small.first { color: #ffd166; font-weight: 600; }

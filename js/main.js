@@ -83,13 +83,13 @@
     for (const id of ids || []) { await M.kontakt(id, why); ui.render(state, visual); }
   }
   /** Kapitelkarte beim ersten Betreten einer Lebensphase. */
-  const seenChapters = new Set(['start']);
+  const seenChapters = {};   // je Person
   async function chapterCheck(p) {
-    const ph = p.phase;
-    if (!B.PHASES[ph] || seenChapters.has(ph)) return;
-    seenChapters.add(ph);
+    const ph = p.phase, seen = seenChapters[p.id] = seenChapters[p.id] || new Set(['start']);
+    if (!B.PHASES[ph] || seen.has(ph)) return;
+    seen.add(ph);
     ui.render(state, visual);
-    await FA.ui.chapter.show({ n: seenChapters.size - 1, phase: ph, label: B.PHASES[ph].label, season: FA.iso.SEASON_OF[ph], color: B.PHASES[ph].color });
+    await FA.ui.chapter.show({ n: seen.size - 1, phase: ph, label: B.PHASES[ph].label, season: FA.iso.SEASON_OF[ph], color: B.PHASES[ph].color, who: state.players.length > 1 ? p.name : '' });
   }
 
   /* ---------- Begegnung auf einem Feld ---------- */
@@ -161,9 +161,10 @@
       ui.log(p.name + ' geht in den Ruhestand');
       ui.celebrate(p.node);
       if (!reducedMotion()) await sleep(1600);
+      const late = state.players.length > 1 && !fin.bonus, firstP = state.players.find(q => q.finishOrder === 1);
       await M.info({ kind: 'ziel', sub: p.name, title: 'Feierabend! 🏡',
         art: FA.ui.scenes.canvas('end-' + fin.ending),
-        body: text('Ruhestandsbonus: +' + fin.bonus + ' Kompetenz.' + (fin.portfolio ? ' Portfolio komplett: +' + fin.portfolio + ' Kompetenz!' : '') + ' Dein Weg führt dich ' + ({ garten: 'in den Schrebergarten', mentor: 'ins Ehrenamt als KI-Pate', reise: 'auf große Reise', botschafter: 'als KI-Botschafter auf die Bühne' })[fin.ending] + '.'), button: 'Weiter' });
+        body: text((late ? firstP.name + ' war schneller im Ziel – für dich gibt es leider keinen Zielbonus mehr.' : 'Zielbonus: +' + fin.bonus + ' Kompetenz' + (state.players.length > 1 ? ' – du bist zuerst angekommen!' : '.')) + (fin.portfolio ? ' Portfolio komplett: +' + fin.portfolio + ' Kompetenz!' : '') + ' Dein Weg führt dich ' + ({ garten: 'in den Schrebergarten', mentor: 'ins Ehrenamt als KI-Pate', reise: 'auf große Reise', botschafter: 'als KI-Botschafter auf die Bühne' })[fin.ending] + '.'), button: 'Weiter' });
       return;
     }
     if (full || mv.gate) await handleEncounter(p, E.resolveField(state, p));
@@ -191,9 +192,11 @@
   }
 
   /* ---------- Ein Zug ---------- */
+  let lastTurnId = null;
   async function playTurn() {
     const p = E.current(state);
     ui.render(state, visual);
+    if (state.players.length > 1 && lastTurnId !== p.id) { lastTurnId = p.id; await ui.announce(p.name + ' ist dran', p.color); }
     const t = E.beginTurn(state);
 
     if (t.kind === 'skip') {
@@ -240,20 +243,24 @@
       onNew: () => { if (window.confirm('Neues Spiel starten? Der aktuelle Spielstand geht verloren.')) location.reload(); }
     });
     if (!/[?&](debug|notitle)\b/.test(location.search)) await FA.ui.title.show();
-    const name = await M.setup();
-    state = E.createGame({ names: [name], seed: seedParam });
+    const names = await M.setup();
+    state = E.createGame({ names, seed: seedParam });
     FA.game = state;
     state.players.forEach(p => { visual[p.id] = p.node; });
-    ui.log('Karriere gestartet. Viel Erfolg, ' + name + '!');
+    ui.log('Karriere gestartet. Viel Erfolg, ' + names.join(' und ') + '!');
     ui.render(state, visual);
 
     while (state.phase !== 'DONE') await playTurn();
 
     ui.render(state, visual);
-    const pl = state.players[0];
-    const award = FA.badges.evaluate(pl, { rounds: state.round, score: E.score(pl) });
-    award.newly.forEach(b => ui.log('Abzeichen: ' + b.titel));
-    await M.end(pl, E.score, state.round, award);
+    const order = E.ranking(state), multi = order.length > 1;
+    if (multi) await M.ranking(order, E.score, state.round);
+    for (let i = 0; i < order.length; i++) {
+      const pl = order[i];
+      const award = FA.badges.evaluate(pl, { rounds: state.round, score: E.score(pl) });
+      award.newly.forEach(b => ui.log('Abzeichen: ' + b.titel));
+      await M.end(pl, E.score, state.round, award, { multi, next: i < order.length - 1 ? 'Weiter zu ' + order[i + 1].name : 'Neues Spiel' });
+    }
     location.reload();
   }
 

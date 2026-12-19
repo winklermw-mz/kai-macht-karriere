@@ -20,13 +20,13 @@
   const DURATION = 3600;
 
   /** Zeigt die Kapitelkarte. opts: { n, phase, label, season, color } → Promise */
-  function show({ n, phase, label, season, color }) {
+  function show({ n, phase, label, season, color, who }) {
     return new Promise(resolve => {
       const box = h('div', { class: 'chapter-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Kapitel ' + n + ': ' + label },
         h('div', { class: 'chapter-inner', style: { '--pc': color || '#ffd166' } },
           FA.ui.scenes.canvas('kapitel-' + season),
           h('div', { class: 'chapter-text' },
-            h('p', { class: 'chapter-no' }, 'Kapitel ' + n + ' · ' + (SEASON_NAME[season] || '')),
+            h('p', { class: 'chapter-no' }, (who ? who + ' · ' : '') + 'Kapitel ' + n + ' · ' + (SEASON_NAME[season] || '')),
             h('h2', { class: 'chapter-title' }, label),
             h('p', { class: 'chapter-motto' }, MOTTO[phase] || ''),
             h('span', { class: 'chapter-bar', 'aria-hidden': 'true' }),

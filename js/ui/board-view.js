@@ -219,17 +219,25 @@
 
     function render(state, visual) {
       const cur = state.players[state.current];
-      refs.turnName.textContent = state.phase === 'DONE' ? 'Spiel beendet' : 'Runde ' + state.round + ' · ' + B.PHASES[cur.phase].label;
+      const multi = state.players.length > 1;
+      refs.turnName.textContent = state.phase === 'DONE' ? 'Spiel beendet' : 'Runde ' + state.round + (multi ? ' · ' + cur.name : '') + ' · ' + B.PHASES[cur.phase].label;
+      refs.turnName.style.setProperty('--pc', multi ? cur.color : 'transparent');
       refs.players.textContent = '';
-      const p = state.players[0], E = FA.engine, bp = E.branchProjects(p);
-      refs.players.append(h('li', { class: 'player is-current', style: { '--pc': p.color } },
-        h('span', { class: 'swatch', 'aria-hidden': 'true' }, p.name[0].toUpperCase()),
-        h('span', { class: 'pname' }, p.name),
-        h('span', { class: 'pstats' }, h('b', { title: 'Kompetenz' }, 'K ' + p.k), ' · ', h('b', { class: 'risk', title: 'Risiko' }, 'R ' + p.r)),
-        h('span', { class: 'pprog' },
-          p.finished ? 'Feierabend' : B.PHASES[p.phase].label, ' · ', milestones(p),
-          ' · ', h('span', { title: 'Abgeschlossene Projekte' }, '🏗️ ' + p.projects.length + (bp.length ? '/' + bp.length : '')),
-          p.gatePending ? h('span', { class: 'pending', title: 'Meilenstein-Test wird wiederholt' }, ' ⟳') : null)));
+      const E = FA.engine;
+      state.players.forEach(q => {
+        const bp = E.branchProjects(q), isCur = q === cur && state.phase !== 'DONE';
+        refs.players.append(h('li', { class: 'player' + (isCur || !multi ? ' is-current' : ''), style: { '--pc': q.color } },
+          h('span', { class: 'swatch', 'aria-hidden': 'true' }, q.name[0].toUpperCase()),
+          h('span', { class: 'pname' }, q.name, multi && q.finishOrder === 1 ? h('small', { class: 'first', title: 'Zuerst im Ziel: +3 Zielbonus' }, ' 🏁') : null),
+          h('span', { class: 'pstats' }, h('b', { title: 'Kompetenz' }, 'K ' + q.k), ' · ', h('b', { class: 'risk', title: 'Risiko' }, 'R ' + q.r)),
+          h('span', { class: 'pprog' },
+            q.finished ? 'Feierabend' : B.PHASES[q.phase].label, ' · ', milestones(q),
+            ' · ', h('span', { title: 'Abgeschlossene Projekte' }, '🏗️ ' + q.projects.length + (bp.length ? '/' + bp.length : '')),
+            q.gatePending ? h('span', { class: 'pending', title: 'Meilenstein-Test wird wiederholt' }, ' ⟳') : null)));
+      });
+      // Details (Weiterbildungen, Netzwerk, Profil) gelten für die Person am Zug
+      const p = cur;
+      if (multi) refs.players.append(h('li', { class: 'detail-for', style: { '--pc': p.color } }, 'Details: ' + p.name));
       refs.wishBtn.hidden = !(p.perks && p.perks.wunsch);
       const perks = Object.keys(p.perks || {});
       if (perks.length) refs.players.append(h('li', { class: 'profile perks' },
@@ -254,6 +262,12 @@
     }
 
     function setStatus(t) { refs.status.textContent = t || ''; }
+    /** Kurze, nicht blockierende Ansage beim Zugwechsel (Spiel zu zweit). */
+    function announce(text, color) {
+      const el = h('div', { class: 'turn-announce', role: 'status', style: { '--pc': color || '#ffd166' } }, text);
+      document.body.append(el);
+      return new Promise(res => setTimeout(() => { el.remove(); res(); }, reducedMotion() ? 600 : 1300));
+    }
     function log() { /* Protokoll entfällt (Anzeige entfernt); Aufrufe bleiben als Haken bestehen */ }
 
     function waitRoll(canWish) {
@@ -287,7 +301,7 @@
       refs.result.textContent = String(value);
     }
 
-    return { render, setTokens, setStatus, log, waitRoll, animateWheel, celebrate: id => map.celebrate(id) };
+    return { render, setTokens, setStatus, announce, log, waitRoll, animateWheel, celebrate: id => map.celebrate(id) };
   }
 
   FA.ui.createUI = createUI;

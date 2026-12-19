@@ -11,7 +11,7 @@
   const B = FA.board;
 
   const PLAYER_COLORS = ['#ffd166', '#4cc9f0', '#f78fb3', '#95e06c'];
-  const FINISH_BONUS = [3, 2, 1];   // Kompetenzbonus für Platz 1, 2, 3 im Ruhestand
+  const FINISH_BONUS = [3];         // Zielbonus nur für die erste Person im Ruhestand
   const GATE_PASS_BONUS = 1;
   const GATE_QUESTIONS = 2;
   const GATE_MIN_CORRECT = 1;

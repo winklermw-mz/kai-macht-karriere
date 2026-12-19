@@ -193,6 +193,25 @@
         h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'OK')))));
   }
 
+  /** Rangliste nach einem Spiel zu zweit. */
+  function ranking(players, score, rounds) {
+    const medals = ['🥇', '🥈', '🥉'];
+    const EN = FA.engine.ENDINGS;
+    const winner = players[0], tie = players.length > 1 && score(players[0]) === score(players[1]);
+    return show(close => h('div', { class: 'card' },
+      head('ziel', 'Endwertung · ' + rounds + ' Runden', null),
+      h('div', { class: 'card-body' },
+        h('h2', { class: 'card-title' }, tie ? 'Unentschieden!' : '🏆 ' + winner.name + ' gewinnt!'),
+        h('ol', { class: 'ranking' }, players.map((p, i) => h('li', { style: { '--pc': p.color } },
+          h('span', { class: 'medal', 'aria-hidden': 'true' }, medals[i] || ''),
+          h('span', { class: 'swatch', 'aria-hidden': 'true' }, p.name[0].toUpperCase()),
+          h('span', { class: 'rname' }, p.name, p.finishOrder === 1 ? h('small', { class: 'first' }, ' · zuerst im Ziel (+3)') : null),
+          h('span', { class: 'rscore' }, 'Wertung ', h('b', null, score(p))),
+          h('small', { class: 'rend' }, p.ending && EN[p.ending] ? EN[p.ending].icon + ' ' + EN[p.ending].titel : '')))),
+        h('p', { class: 'hint' }, 'Gleich folgt für jede Person der eigene Werdegang mit Pinnwand und Abzeichen.'),
+        h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Werdegänge ansehen')))));
+  }
+
   /** Spätfolge einer früheren Entscheidung. */
   function folge(res, sub) {
     const c = res.card, mv = res.move && res.move.path ? res.move.path.length : 0;
@@ -297,14 +316,23 @@
   function setup() {
     return show(close => {
       const input = h('input', { id: 'pname', type: 'text', maxlength: '20', class: 'name-input', value: '', placeholder: 'Dein Name', autocomplete: 'off' });
+      const input2 = h('input', { id: 'pname2', type: 'text', maxlength: '20', class: 'name-input', value: '', placeholder: 'Leer lassen für ein Einzelspiel', autocomplete: 'off' });
       const form = h('form', {
         class: 'card-body',
-        onsubmit: e => { e.preventDefault(); close(input.value.trim() || 'Du'); }
+        onsubmit: e => {
+          e.preventDefault();
+          const a = input.value.trim() || 'Du', b = input2.value.trim();
+          close(b ? [a, b === a ? b + ' 2' : b] : [a]);
+        }
       },
         h('h2', { class: 'card-title' }, 'Willkommen bei Kai unterwegs'),
         h('p', { class: 'q' }, 'Du beginnst deine Karriere bei der KMW: von der Ausbildung oder dem Studium über Festanstellung, Fachlaufbahn oder Teamleitung, Weiterbildung und große Projekte bis in die Geschäftsleitung und den Ruhestand. Auf jedem Abschnitt begleiten dich Fragen und Probleme rund um KI. Sammle Kompetenz, vermeide Risiko und komm gut in den Feierabend.'),
         h('p', { class: 'q' }, 'An drei Abzweigungen wählst du deine Laufbahn. Jede Wahl gibt dir ein Profil mit Vor- und Nachteilen.'),
         h('label', { class: 'field-label', for: 'pname' }, 'Wie heißt du?'), input,
+        h('details', { class: 'duo' },
+          h('summary', null, '👥 Zu zweit spielen (optional)'),
+          h('label', { class: 'field-label', for: 'pname2' }, 'Name der zweiten Person'), input2,
+          h('p', { class: 'hint' }, 'Ihr spielt abwechselnd am selben Rechner. Wer zuerst den Feierabend erreicht, bekommt +3 Kompetenz als Zielbonus – wer danach ankommt, geht leer aus.')),
         h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, 'Karriere starten')));
       setTimeout(() => input.focus(), 50);
       return h('div', { class: 'card' }, head('start', 'Neues Spiel', null), form);
@@ -320,7 +348,7 @@
     projekt: 'Ein echtes KMW-Bauvorhaben mit KI-Herausforderung. Gute Entscheidung = Projekt abgeschlossen (Projektkarte). Die Nummer auf dem Feld steht auch am Gebäude.',
     zahltag: 'Zahltag: Dein Know-how zahlt sich aus (+1 Kompetenz).',
     gate: 'Pflicht-Stopp (Abschluss, Festanstellung, Karrieresprung, Wissensübergabe vor dem Ruhestand) mit 2 Fragen. Mindestens 1 richtig, sonst Wiederholung im nächsten Zug.',
-    ziel: 'Ruhestand = Feierabend: +3 Kompetenz. Hast du alle drei Projekte deines Projektzweigs abgeschlossen, gibt es +3 Portfolio-Bonus.'
+    ziel: 'Ruhestand = Feierabend: +3 Kompetenz für die erste Person im Ziel (zu zweit geht die zweite leer aus). Hast du alle drei Projekte deines Projektzweigs abgeschlossen, gibt es +3 Portfolio-Bonus.'
   };
 
   function rules() {
@@ -338,6 +366,7 @@
           h('li', null, 'Spätfolgen: Manche Entscheidungen in Szenarien und Lebensereignissen kommen einige Runden später zurück – im Guten wie im Schlechten.'),
           h('li', null, 'Kollegen-Netzwerk: Gute Antworten zu einem Thema bringen dir Kontakte (z. B. Datenschutz, Informationssicherheit). Jeder hilft einmal je Lebensphase bei passenden Fragen und blendet eine falsche Antwort aus.'),
           h('li', null, 'Dein Ruhestand hängt von deinem Weg ab: Schrebergarten, Ehrenamt als KI-Pate, Wohnmobil-Reise oder KI-Botschafter.'),
+          h('li', null, 'Zu zweit: Ihr spielt abwechselnd am selben Rechner. Nur wer zuerst im Ruhestand ankommt, bekommt den Zielbonus.'),
           h('li', null, 'Gewertet wird: Kompetenz minus Risiko.')),
         h('ul', { class: 'legend' }, legend),
         h('h3', { class: 'rules-sub' }, 'Kompetenz-Börse'),
@@ -364,12 +393,13 @@
         h('p', { class: 'meta' }, 'Runde ' + a.round + (a.attempts > 1 ? ' · ' + a.attempts + '. Versuch' : ''))))));
   }
 
-  function end(p, score, rounds, award) {
+  function end(p, score, rounds, award, opts) {
+    opts = opts || {};
     const quote = p.answered ? Math.round(100 * p.correct / p.answered) : 0;
     const row = (k, v) => h('tr', null, h('th', null, k), h('td', null, v));
     const prof = FA.engine.profile(p);
     return show(close => h('div', { class: 'card' },
-      head('ziel', 'Endwertung', null),
+      head('ziel', opts.multi ? 'Werdegang von ' + p.name : 'Endwertung', null),
       h('div', { class: 'card-body' },
         h('h2', { class: 'card-title' }, 'Feierabend, ' + p.name + '!'),
         h('p', { class: 'score-big' }, 'Wertung: ', h('strong', null, score(p))),
@@ -397,7 +427,7 @@
                 .then(name => { b.textContent = '✅ Gespeichert: ' + name; })
                 .catch(() => { b.textContent = 'Speichern nicht möglich'; b.disabled = false; });
             } }, '📸 Pinnwand als Bild speichern') : null,
-          h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Neues Spiel')))));
+          h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, opts.next || 'Neues Spiel')))));
   }
 
 
@@ -484,5 +514,5 @@
         h('ul', { class: 'badge-grid' }, FA.badges.LIST.map(b => badgeTile(b, d.unlocked[b.id])))], button: 'Schließen' });
   }
 
-  FA.ui.modal = { show, question, scenario, practice, event, eventChoice, shop, pickNumber, badges, info, choose, projekt, setup, rules, end, folge, kontakt };
+  FA.ui.modal = { show, question, scenario, practice, event, eventChoice, shop, pickNumber, badges, info, choose, projekt, setup, rules, end, folge, kontakt, ranking };
 })(globalThis);
