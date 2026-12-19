@@ -542,13 +542,13 @@
         // Dachkante (weiß), darunter die Ränge, die in Stufen zum tiefer liegenden Spielfeld abfallen
         P.poly(ring(b, 0), '#eef1f3');
         const DEPTH = 9, ROWS = 7, f0 = 0.1, f1 = 0.38;
-        P.poly(ring(b, f0), '#5a0a16');                                                     // Schatten unter dem Dach
+        P.poly(ring(b, f0), '#2b2f35');                                                     // Schatten unter dem Dach
         for (let k = 0; k <= ROWS; k++) {
           const f = f0 + (f1 - f0) * k / ROWS, dy = Math.round(DEPTH * k / ROWS);
           const r = ring(b, f, dy);
-          P.poly(r, k % 2 ? '#b30e29' : '#d41535');
+          P.poly(r, k % 2 ? '#4a4f57' : '#5c626b');
           // Zuschauer als bunte Punkte auf der Reihe (nur an den gut sichtbaren hinteren Seiten)
-          if (k < ROWS) for (const [p, q] of [[r[3], r[0]], [r[0], r[1]]]) { const n = Math.max(2, Math.round(Math.abs(q[0] - p[0]) / 3)); for (let j = 1; j < n; j++) { if (hash(j * 7 + k, x0) < 0.45) continue; const m = mix(p, q, j / n); P.px(m[0], m[1] + 1, ['#ffffff', '#f4d35e', '#ffffff', '#2b3140'][(j + k) % 4]); } }
+          if (k < ROWS) for (const [p, q] of [[r[3], r[0]], [r[0], r[1]]]) { const n = Math.max(2, Math.round(Math.abs(q[0] - p[0]) / 3)); for (let j = 1; j < n; j++) { if (hash(j * 7 + k, x0) < 0.45) continue; const m = mix(p, q, j / n); P.px(m[0], m[1] + 1, ['#ffffff', '#f4d35e', '#e30613', '#ffffff', '#c8102e'][(j + k) % 5]); } }
         }
         const pitch = ring(b, f1 + 0.03, DEPTH);
         P.poly(ring(b, f1, DEPTH), '#3c4148');                                              // Bande
@@ -557,12 +557,16 @@
         const m1 = mix(pitch[0], pitch[3], 0.5), m2 = mix(pitch[1], pitch[2], 0.5); P.line(m1[0], m1[1], m2[0], m2[1], '#ffffff');
         const c = mix(m1, m2, 0.5); P.ellipse(c[0], c[1], 3, 1, '#ffffff'); P.px(c[0], c[1], '#3f9a3a');
         [m1, m2].forEach(([gx, gy], i) => P.rect(gx - 1 + (i ? -1 : 1), gy - 1, 2, 2, '#ffffff'));
+        // Anzeigetafel unter dem Dach an der hinteren Ecke
+        { const [ax, ay] = mix(b.t, mix(b.t, b.f, 0.5), 0.2); P.rect(ax - 1, ay - 9, 1, 6, '#5f6469'); P.rect(ax + 12, ay - 9, 1, 6, '#5f6469');
+          P.rect(ax - 3, ay - 17, 19, 9, '#13202c'); P.rect(ax - 2, ay - 16, 17, 7, '#1c2a3a'); P.rect(ax - 2, ay - 16, 17, 1, '#c8102e');
+          P.text(ax, ay - 14, '2-1', '#ffd166'); }
         // Vordere Dachkante noch einmal darüber, damit die nahen Ränge unter dem Dach verschwinden
         const o = ring(b, 0), inn = ring(b, f0);
         P.poly([o[1], o[2], o[3], inn[3], inn[2], inn[1]], '#eef1f3'); P.line(inn[3][0], inn[3][1], inn[2][0], inn[2][1], '#c9ced3'); P.line(inn[2][0], inn[2][1], inn[1][0], inn[1][1], '#c9ced3');
       } });
       // Fahnen auf dem Dach
-      [[x0, y0], [x0 + w, y0], [x0, y0 + d]].forEach(([fx, fy], i) => { const [sx, sy] = proj(fx, fy); add(fx + fy + 200, () => { P.rect(sx, sy - hh - 12, 1, 12, '#9aa5ad'); P.rect(sx + 1, sy - hh - 12, 5, 3, i % 2 ? '#ffffff' : '#c8102e'); }); });
+      [[x0 + w, y0], [x0, y0 + d]].forEach(([fx, fy], i) => { const [sx, sy] = proj(fx, fy); add(fx + fy + 200, () => { P.rect(sx, sy - hh - 12, 1, 12, '#9aa5ad'); P.rect(sx + 1, sy - hh - 12, 5, 3, i % 2 ? '#ffffff' : '#c8102e'); }); });
       hot(x0, y0, x0 + w, y0 + d, hh + 10, 'MEWA ARENA (1. FSV Mainz 05)', 'Das Stadion von Mainz 05 mit den markanten roten Bögen, eröffnet 2011, rund 33.000 Plätze.');
     }
 

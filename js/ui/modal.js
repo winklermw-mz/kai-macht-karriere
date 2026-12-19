@@ -404,43 +404,22 @@
     });
   }
 
-  const LEGEND = {
-    wissen: 'Frage zu KI im Allgemeinen. Richtig = Kompetenzpunkte (je nach Schwierigkeit).',
-    strategie: 'Frage zur KI-Strategie bei KMW: Regeln, Entwicklungsschritte, Ansprechpartner.',
-    szenario: 'Berufssituation mit drei Optionen. Jede Option wirkt auf Kompetenz und Risiko.',
-    praxis: 'Kleine Aufgabe mit Checkliste und ehrlicher Selbsteinschätzung (bis zu 2 Kompetenz).',
-    ereignis: 'Lebensereignis wie im Original: Hochzeit, Eigenheim, Nachwuchs, Glück und Pech. Bei vielen entscheidest du selbst – die Folgen zeigen sich danach.',
-    projekt: 'Ein echtes KMW-Bauvorhaben mit KI-Herausforderung. Gute Entscheidung = Projekt abgeschlossen (Projektkarte). Die Nummer auf dem Feld steht auch am Gebäude.',
-    zahltag: 'Zahltag: Dein Know-how zahlt sich aus (+1 Kompetenz).',
-    gate: 'Pflicht-Stopp (Abschluss, Festanstellung, Karrieresprung, Wissensübergabe vor dem Ruhestand) mit 2 Fragen. Mindestens 1 richtig, sonst Wiederholung im nächsten Zug.',
-    ziel: 'Ruhestand = Feierabend: +3 Kompetenz für die erste Person im Ziel (zu zweit geht die zweite leer aus). Hast du alle drei Projekte deines Projektzweigs abgeschlossen, gibt es +3 Portfolio-Bonus.'
-  };
 
   function rules() {
-    const COLK = { gate: 'gate', ziel: 'ziel' };
-    const legend = Object.keys(LEGEND).map(key => h('li', null, h('span', { class: 'legend-chip', 'aria-hidden': 'true', style: { background: FA.iso.COL[COLK[key] || key] } }),
-      h('div', null, h('strong', null, META[key].label), h('br'), LEGEND[key])));
     return info({
       kind: 'start', sub: 'Spielregeln', title: 'So funktioniert Kai unterwegs',
       body: [
-        h('ol', { class: 'rules' },
-          h('li', null, 'Dreh das Rad (1 bis 6) und zieh entlang des Karrierewegs.'),
-          h('li', null, 'An Abzweigungen (Wegweiser) wählst du deine Laufbahn. Jede Wahl gibt dir ein Profil mit Vor- und Nachteilen für den Rest des Spiels.'),
-          h('li', null, 'Das Zielfeld bestimmt, was passiert (siehe unten). Die Wegfarbe zeigt die Lebensphase.'),
-          h('li', null, 'Falsche Antwort auf eine Wissens- oder Strategiefrage: 1 bis 3 Felder zurück (Zufall). Hinter Abzweigungen und Meilensteine geht es nicht zurück; die Meilenstein-Tests selbst haben keinen Rückschritt.'),
-          h('li', null, 'Spätfolgen: Manche Entscheidungen in Szenarien und Lebensereignissen kommen einige Runden später zurück – im Guten wie im Schlechten.'),
-          h('li', null, 'Kollegen-Netzwerk: Vier Personen stehen in ihrem Abschnitt auf der Karte – Ivo (Informationssicherheit) in Ausbildung und Studium, Kemal (Business-IT) in der Festanstellung, Dana (Datenschutz) in Fachlaufbahn und Teamleitung, Mike (KAI-Team) in der Weiterbildung. Gute Antworten dort, besonders zu ihren Themen, bringen dir den Kontakt. Jede Person hilft danach genau einmal bei einer passenden Frage und blendet eine falsche Antwort aus – überlege dir also, wann du sie fragst.'),
-          h('li', null, 'Dein Ruhestand hängt von deinem Weg ab: Schrebergarten, Wohnmobil-Reise, KI-Botschafter oder – bei vorbildlicher Wissensübergabe – Gastdozent an der Hochschule bzw. Zeitzeuge und Kraftwerksführer auf der Aue.'),
-          h('li', null, 'Zu zweit: Ihr spielt abwechselnd am selben Rechner. Nur wer zuerst im Ruhestand ankommt, bekommt den Zielbonus. Landet ihr auf demselben Feld (außer am Start), gibt es eine Feier passend zur Jahreszeit: beide +1 Kompetenz und ihr stellt euch gegenseitig einen Kontakt vor. Jede der vier Feiern gibt es nur einmal pro Spiel.'),
-          h('li', null, 'Gewertet wird: Kompetenz minus Risiko.'), h('li', null, 'Sicherheitsprüfung: Bei 4, 8, 12 … Risikopunkten prüft die Informationssicherheit deine KI-Nutzung. Du setzt eine Runde aus, die Maßnahmen senken dein Risiko um 1. In der Seitenleiste siehst du, wie nah die nächste Prüfung ist (z. B. R 3/4).'), h('li', null, 'Lernbilanz: Am Ende zeigt dir eine Übersicht, in welchen Themenfeldern du stark bist und wo sich ein zweiter Blick lohnt.')),
-        h('ul', { class: 'legend' }, legend),
-        h('h3', { class: 'rules-sub' }, 'Kompetenz-Börse'),
-        h('p', { class: 'muted' }, 'Einmalig nach Meilenstein 1 kannst du Kompetenz in Weiterbildungen investieren (vier zur Auswahl, je einmal): ' + Object.values(FA.engine.PERKS).map(d => d.icon + ' ' + d.label + ' (' + d.cost + ' K)').join(', ') + '.'),
-        h('h3', { class: 'rules-sub' }, 'Laufbahn-Profile'),
-        h('ul', { class: 'legend profiles' }, Object.values(FA.engine.TRACKS).map(t => h('li', null, h('span', { class: 'legend-ico', 'aria-hidden': 'true' }, t.icon),
-          h('div', null, h('strong', null, t.label), h('br'), '＋ ' + t.plus, h('br'), '－ ' + t.minus))))
+        h('ul', { class: 'rules' },
+          h('li', null, h('b', null, 'Ziel: '), 'Vom Schulabschluss bis in den Ruhestand. Gewertet wird Kompetenz minus Risiko.'),
+          h('li', null, h('b', null, 'Zug: '), 'Rad drehen (1–6), ziehen, das Feld löst eine Frage, ein Szenario oder ein Ereignis aus. Die Legende auf der Karte erklärt die Farben.'),
+          h('li', null, h('b', null, 'Falsch geantwortet: '), '1–3 Felder zurück – nie hinter eine Abzweigung oder einen Meilenstein.'),
+          h('li', null, h('b', null, 'Meilensteine: '), 'Zwei Fragen, mindestens eine richtig. An Abzweigungen wählst du deine Laufbahn.'),
+          h('li', null, h('b', null, 'Risiko: '), 'Bei 4, 8, 12 … Punkten kommt die Sicherheitsprüfung – eine Runde aussetzen.'),
+          h('li', null, h('b', null, 'Netzwerk: '), 'Gute Antworten bringen dir Kontakte. Jede Person hilft dir genau einmal.'),
+          h('li', null, h('b', null, 'Zu zweit: '), 'Nur wer zuerst ankommt, bekommt den Zielbonus. Treffen auf einem Feld gibt eine Feier.')),
+        h('p', { class: 'hint' }, 'Am Ende warten dein Ruhestand, deine Pinnwand und eine Lernbilanz.')
       ],
-      button: 'Verstanden'
+      button: 'Los geht’s'
     });
   }
 
