@@ -201,3 +201,6 @@ canvas.portrait { width: 24px; height: 28px; image-rendering: pixelated; display
 .ranking .rscore { grid-area: score; white-space: nowrap; }
 .ranking .rend { grid-area: end; color: #c9d6e2; }
 .ranking small.first { color: #ffd166; font-weight: 600; }
+
+.t-party { background: #8e44ad; }
+.party-intros { margin: .2rem 0 .6rem; padding-left: 1.1rem; }

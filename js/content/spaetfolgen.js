@@ -128,9 +128,9 @@
       id: 'SF-106', typ: 'folge', ton: 'plus', dummy: true, tags: [],
       ausloeser: [{ karte: 'KS-006', option: 1 }], nach: [2, 4],
       titel: 'Gemeinsam statt gegeneinander',
-      text: 'Weil du Betriebsrat und Datenschutz früh eingebunden hast, entsteht eine Dienstvereinbarung zum KI-Einsatz, die jetzt im ganzen Unternehmen gilt. Bea vom Betriebsrat schätzt deinen offenen Stil.',
+      text: 'Weil du Betriebsrat und Datenschutz früh eingebunden hast, entsteht eine Dienstvereinbarung zum KI-Einsatz, die jetzt im ganzen Unternehmen gilt. Dana aus dem Datenschutz schätzt deinen offenen Stil.',
       lehre: 'Mitbestimmung früh einbinden schafft Akzeptanz und klare Regeln für alle.',
-      effekt: { k: 2 }, kontakt: 'bea'
+      effekt: { k: 2 }, kontakt: 'dana'
     }
   );
 })(globalThis);

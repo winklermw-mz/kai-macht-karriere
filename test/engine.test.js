@@ -506,6 +506,22 @@ test('Kollegen-Netzwerk: kennenlernen und einmal je Lebensphase fragen', () => {
   assert.deepEqual(E.contactsFor(p, { tags: ['llm'] }), []);
 });
 
+test('Party: zu zweit auf demselben Feld, nicht am Start', () => {
+  const s = E.createGame({ names: ['A', 'B'], seed: 4 }); const [a, b] = s.players;
+  assert.equal(E.partyPartner(s, a), null, 'am Start keine Party');
+  place(a, 'F1'); place(b, 'F2');
+  assert.equal(E.partyPartner(s, a), null);
+  place(b, 'F1');
+  assert.equal(E.partyPartner(s, a), b);
+  a.contacts = ['dana', 'ivo']; b.contacts = ['mike'];
+  const ka = a.k, kb = b.k, r = E.party(s, a, b);
+  assert.equal(a.k, ka + 1); assert.equal(b.k, kb + 1);
+  assert.equal(r.toP, 'mike'); assert.ok(['dana', 'ivo'].includes(r.toOther));
+  assert.ok(a.contacts.includes('mike') && b.contacts.includes(r.toOther));
+  const solo = E.createGame({ names: ['A'], seed: 4 }); place(solo.players[0], 'F1');
+  assert.equal(E.partyPartner(solo, solo.players[0]), null, 'Einzelspiel ohne Party');
+});
+
 test('Falsche Antwort: 1 bis 3 Felder zurück, nie hinter Abzweigung oder Meilenstein', () => {
   for (let seed = 1; seed <= 60; seed++) {
     const s = E.createGame({ names: ['A'], seed }); const p = s.players[0];

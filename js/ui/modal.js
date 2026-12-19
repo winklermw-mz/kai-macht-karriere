@@ -6,7 +6,7 @@
   const { h } = FA.ui;
   const B = FA.board;
 
-  const META = Object.assign({}, B.TYPES, { folge: { icon: '⏳', label: 'Spätfolge' }, netzwerk: { icon: '🤝', label: 'Netzwerk' } });
+  const META = Object.assign({}, B.TYPES, { folge: { icon: '⏳', label: 'Spätfolge' }, netzwerk: { icon: '🤝', label: 'Netzwerk' }, party: { icon: '🎉', label: 'Party' } });
 
   /** Öffnet einen modalen Dialog. build(close) liefert den Inhalt; close(wert) schließt. */
   function show(build, opts) {
@@ -193,6 +193,28 @@
         h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'OK')))));
   }
 
+  /** Party: beide Personen stehen auf demselben Feld. */
+  const PARTY = {
+    fruehling: { titel: 'Maifest im Campus-Garten', text: 'Unter dem Maibaum wird gegrillt' },
+    sommer: { titel: 'Sommerfest am Rheinufer', text: 'Am Rhein gibt es Lichterketten, Musik und den KMW-Foodtruck' },
+    herbst: { titel: 'Weinfest auf der Aue', text: 'Am Weinstand gibt es rheinhessischen Wein und Zwiebelkuchen' },
+    winter: { titel: 'Weihnachtsfeier', text: 'Unter dem Lichterbaum gibt es Glühwein und Plätzchen' }
+  };
+  function party({ p, other, res, season }) {
+    const P = PARTY[season] || PARTY.sommer, KT = FA.KONTAKTE || {};
+    const intro = (who, to, id) => id ? h('li', null, '🤝 ' + who.name + ' stellt ' + to.name + ' ', h('b', null, KT[id].name), ' (' + KT[id].rolle + ') vor.') : null;
+    const shared = [intro(other, p, res.toP), intro(p, other, res.toOther)].filter(Boolean);
+    return show(close => h('div', { class: 'card' },
+      head('party', p.name + ' & ' + other.name, null),
+      h('div', { class: 'card-body' },
+        FA.ui.scenes.canvas('party-' + season, { data: { a: { name: p.name, color: p.color }, b: { name: other.name, color: other.color } } }),
+        h('h2', { class: 'card-title' }, '🎉 ' + P.titel),
+        h('p', { class: 'q' }, p.name + ' und ' + other.name + ' landen auf demselben Feld. ' + P.text + ', und beim Feiern tauscht ihr Erfahrungen mit KI im Arbeitsalltag aus.'),
+        h('p', null, 'Ihr lernt voneinander: ', h('b', null, 'beide +' + res.dk + ' Kompetenz'), '.'),
+        shared.length ? h('ul', { class: 'party-intros' }, shared) : h('p', { class: 'hint' }, (p.contacts || []).length || (other.contacts || []).length ? 'Neue Kontakte gab es diesmal nicht – ihr kennt schon dieselben Leute.' : 'Eure Netzwerke sind noch leer – aber immerhin kennt ihr euch jetzt besser.'),
+        h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Prost & weiter!')))));
+  }
+
   /** Rangliste nach einem Spiel zu zweit. */
   function ranking(players, score, rounds) {
     const medals = ['🥇', '🥈', '🥉'];
@@ -232,7 +254,7 @@
   /** Neuer Kontakt im Kollegen-Netzwerk. */
   function kontakt(id, why) {
     const k = (FA.KONTAKTE || {})[id];
-    const tl = { datenschutz: 'Datenschutz', personal: 'Personal', sicherheit: 'Sicherheit', 'shadow-ai': 'Schatten-KI', beschaffung: 'Beschaffung', llm: 'Sprachmodelle', rag: 'RAG', architektur: 'Architektur', ml: 'Machine Learning', fuehrung: 'Führung', organisation: 'Organisation', recht: 'Recht', regeln: 'Regeln', governance: 'Governance', energie: 'Energie', qualitaet: 'Qualität', tools: 'Tools', entwicklung: 'Softwareentwicklung', dokumente: 'Dokumente', prozess: 'Prozesse', grundlagen: 'KI-Grundlagen', anwendung: 'KI-Anwendungen', wissen: 'Wissensmanagement', innovation: 'Innovation' };
+    const tl = { datenschutz: 'Datenschutz', personal: 'Personal', sicherheit: 'Sicherheit', 'shadow-ai': 'Schatten-KI', beschaffung: 'Beschaffung', llm: 'Sprachmodelle', rag: 'RAG', architektur: 'Architektur', ml: 'Machine Learning', fuehrung: 'Führung', organisation: 'Organisation', recht: 'Recht', regeln: 'Regeln', governance: 'Governance', strategie: 'KI-Strategie', lernen: 'Lernen', energie: 'Energie', qualitaet: 'Qualität', tools: 'Tools', entwicklung: 'Softwareentwicklung', dokumente: 'Dokumente', prozess: 'Prozesse', grundlagen: 'KI-Grundlagen', anwendung: 'KI-Anwendungen', wissen: 'Wissensmanagement', innovation: 'Innovation' };
     const topics = k.tags.map(t => tl[t]).filter(Boolean).slice(0, 4).join(', ');
     return show(close => h('div', { class: 'card' },
       head('netzwerk', 'Kollegen-Netzwerk', null),
@@ -366,7 +388,7 @@
           h('li', null, 'Spätfolgen: Manche Entscheidungen in Szenarien und Lebensereignissen kommen einige Runden später zurück – im Guten wie im Schlechten.'),
           h('li', null, 'Kollegen-Netzwerk: Gute Antworten zu einem Thema bringen dir Kontakte (z. B. Datenschutz, Informationssicherheit). Jeder hilft einmal je Lebensphase bei passenden Fragen und blendet eine falsche Antwort aus.'),
           h('li', null, 'Dein Ruhestand hängt von deinem Weg ab: Schrebergarten, Ehrenamt als KI-Pate, Wohnmobil-Reise oder KI-Botschafter.'),
-          h('li', null, 'Zu zweit: Ihr spielt abwechselnd am selben Rechner. Nur wer zuerst im Ruhestand ankommt, bekommt den Zielbonus.'),
+          h('li', null, 'Zu zweit: Ihr spielt abwechselnd am selben Rechner. Nur wer zuerst im Ruhestand ankommt, bekommt den Zielbonus. Landet ihr auf demselben Feld (außer am Start), gibt es eine Party: beide +1 Kompetenz und ihr stellt euch gegenseitig einen Kontakt vor.'),
           h('li', null, 'Gewertet wird: Kompetenz minus Risiko.')),
         h('ul', { class: 'legend' }, legend),
         h('h3', { class: 'rules-sub' }, 'Kompetenz-Börse'),
@@ -514,5 +536,5 @@
         h('ul', { class: 'badge-grid' }, FA.badges.LIST.map(b => badgeTile(b, d.unlocked[b.id])))], button: 'Schließen' });
   }
 
-  FA.ui.modal = { show, question, scenario, practice, event, eventChoice, shop, pickNumber, badges, info, choose, projekt, setup, rules, end, folge, kontakt, ranking };
+  FA.ui.modal = { show, question, scenario, practice, event, eventChoice, shop, pickNumber, badges, info, choose, projekt, setup, rules, end, folge, kontakt, ranking, party };
 })(globalThis);

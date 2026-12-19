@@ -386,6 +386,27 @@
     return state.rng.shuffle(wrong).slice(0, 1);
   }
 
+  /* ---------- Party: zwei Personen treffen sich auf einem Feld (nicht am Start) ---------- */
+  const PARTY_BONUS = 1;
+  /** Liefert die Person, die auf demselben Feld steht (oder null). */
+  function partyPartner(state, p) {
+    if (state.players.length < 2 || p.node === B.START) return null;
+    return state.players.find(q => q !== p && q.node === p.node) || null;
+  }
+  /** Beide +1 Kompetenz; jede Seite stellt der anderen einen Kontakt vor, den sie noch nicht kennt. */
+  function party(state, p, other) {
+    apply(p, { k: PARTY_BONUS }); apply(other, { k: PARTY_BONUS });
+    const share = (from, to) => {
+      const c = (from.contacts || []).filter(id => !(to.contacts || []).includes(id));
+      if (!c.length) return null;
+      const id = c[state.rng.int(0, c.length - 1)];
+      return meet(to, id) ? id : null;
+    };
+    const toP = share(other, p), toOther = share(p, other);
+    p.parties = (p.parties || 0) + 1; other.parties = (other.parties || 0) + 1;
+    return { dk: PARTY_BONUS, toP, toOther };
+  }
+
   /* ---------- Ruhestand: verschiedene Enden ---------- */
   const ENDINGS = {
     botschafter: { titel: 'KI-Botschafter im Unruhestand', icon: '🎤', text: 'Mit Fachwissen und einem großen Netzwerk bleibst du gefragt: Du hältst Vorträge, berätst Stadtwerke und Start-ups und erklärst auf Konferenzen, wie KI in der Energiewirtschaft verantwortungsvoll gelingt.' },
@@ -474,7 +495,7 @@
   }
 
   FA.engine = {
-    TRACKS, PORTFOLIO_BONUS, PERKS, ENDINGS, REISE_SCORE, KONTAKT_SCHWELLE, ending, scheduleFolgen, takeFolge, backSteps, noteTopics, contactsFor, useContact, buyPerk, canWish, useWish, jokersLeft, useJoker, setback, SETBACK_MAX, profile, branchProjects, PLAYER_COLORS, FINISH_BONUS, GATE_PASS_BONUS, GATE_QUESTIONS, GATE_MIN_CORRECT, SPIN_MAX,
+    TRACKS, PORTFOLIO_BONUS, PERKS, ENDINGS, PARTY_BONUS, party, partyPartner, REISE_SCORE, KONTAKT_SCHWELLE, ending, scheduleFolgen, takeFolge, backSteps, noteTopics, contactsFor, useContact, buyPerk, canWish, useWish, jokersLeft, useJoker, setback, SETBACK_MAX, profile, branchProjects, PLAYER_COLORS, FINISH_BONUS, GATE_PASS_BONUS, GATE_QUESTIONS, GATE_MIN_CORRECT, SPIN_MAX,
     createGame, current, score, nodeOf, draw, drawForPhase, shuffledOrder, spin, options, stepTo, mustStop,
     moveSimple, finish, resolveField, gateEncounter, evaluateQuestion, evaluateScenario,
     evaluateProject, evaluatePractice, applyEvent, resolveGate, beginTurn, endTurn, ranking

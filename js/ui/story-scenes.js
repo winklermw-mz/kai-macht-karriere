@@ -243,5 +243,89 @@
     return c;
   };
 
+  /* ---------- Party: zwei Personen treffen sich ---------- */
+  const glass = (P, x, y, c) => { P.rect(x - 1, y - 1, 5, 6, OUT); P.rect(x, y, 3, 4, '#e8f4fb'); P.rect(x, y + 1, 3, 3, c); P.px(x, y, '#ffffff'); };
+  function partyPeople(ctx, P, t, d, drink) {
+    d = d || {};
+    const A1 = (d.a && d.a.color) || '#ffd166', B1 = (d.b && d.b.color) || '#4cc9f0', j = blink(t, 3);
+    shadow(P, 82); shadow(P, 118);
+    fig(ctx, 82, FEET - j, A(ME, { body: A1, hair: '#7a4a28', badge: true, arms: { r: 'up' } }));
+    fig(ctx, 118, FEET - (1 - j), A(ME, { body: B1, hair: '#c0703a', long: true, top: 'blouse', badge: true, arms: { r: 'up' } }), true);
+    glass(P, 90, 29 - j, drink); glass(P, 107, 29 - (1 - j), drink);
+    if (blink(t, 1.5)) { P.px(99, 26, '#fff3b0'); P.px(98, 25, '#fff3b0'); P.px(100, 25, '#fff3b0'); P.px(99, 24, '#ffffff'); }   // Anstoßen
+  }
+  function lightString(P, t, y0) {
+    const cols = [KMW_RED, '#f4d35e', '#4cc9f0', '#95e06c', '#ffffff'];
+    for (let x = 0; x < W; x++) { const y = y0 + Math.round(Math.sin(x / W * Math.PI * 4) ** 2 * 4); P.px(x, y, '#3a2a20'); if (x % 8 === 4) { const on = (x / 8 + Math.floor(t * 3)) % 2; P.rect(x - 1, y + 1, 3, 2, on ? cols[(x / 8 | 0) % 5] : PX_dim(cols[(x / 8 | 0) % 5])); } }
+  }
+  const PX_dim = c => FA.pixel.shade(c, 0.55);
+
+  S.register('party-fruehling', (ctx, P, t, d) => {
+    outdoor(P, ['#8fd0f4', '#a8dcf6', '#c2e7f9', '#dcf1fb', '#f0f9fd'], '#7cc04f', { t, hillColor: '#a8d69a', skyline: [150, '#9fb4c6'] });
+    sun(P, 24, 14); cloud(P, 120, 10, 18);
+    // Maibaum mit Kranz und flatternden Bändern
+    P.rect(99, 6, 3, FLOOR - 6, '#e9d8b4'); for (let y = 8; y < FLOOR; y += 6) P.rect(99, y, 3, 2, '#2e6fb5');
+    P.ellipse(100, 12, 9, 3, '#3f8f4f'); P.px(94, 11, KMW_RED); P.px(106, 12, '#ffffff'); P.px(100, 14, KMW_RED);
+    [[KMW_RED, -1], ['#ffffff', 1], [MW_GREY, -1], ['#f4d35e', 1]].forEach(([c, sgn], i) => { for (let k = 0; k < 16; k++) P.px(100 + sgn * (k + 2), 15 + i * 2 + k + Math.round(Math.sin(t * 4 + k / 2 + i) * 1.5), c); });
+    // Grill mit Rauch, Bank, Wimpel
+    P.rect(150, 56, 18, 4, OUT); P.rect(151, 56, 16, 3, '#3b3f48'); P.rect(152, 60, 2, 10, OUT); P.rect(164, 60, 2, 10, OUT);
+    for (let k = 0; k < 4; k++) P.rect(153 + k * 4, 54, 3, 2, k % 2 ? '#b5651d' : '#c0392b');
+    for (let k = 0; k < 3; k++) { const ph = (t * 0.5 + k / 3) % 1; P.disc(158 + ph * 6, 50 - ph * 20, 1 + Math.round(ph * 3), 'rgba(255,255,255,.6)'); }
+    P.rect(20, 60, 36, 3, '#b07a3a'); P.rect(22, 63, 2, 7, '#5d4037'); P.rect(52, 63, 2, 7, '#5d4037'); mug(P, 30, 53); mug(P, 44, 53);
+    sign(P, 40, 6, 'MAIFEST');
+    partyPeople(ctx, P, t, d, '#f4d35e');
+  }, 'Maifest: Maibaum mit bunten Bändern, Grill und zwei anstoßende Kollegen.');
+
+  S.register('party-sommer', (ctx, P, t, d) => {
+    outdoor(P, ['#3f9fe6', '#56b0ef', '#70c0f4', '#93d1f7', '#bde3fa'], '#6cae48', { t, hills: false, skyline: [8, '#8aa3b8'], turbines: [[60, 18]] });
+    P.rect(0, 52, W, 10, '#3a88c0'); P.rect(0, 52, W, 1, '#6fb3de'); for (let i = 0; i < 8; i++) P.rect((i * 31 + t * 8) % W, 55 + (i % 3) * 2, 5, 1, '#d6eef9');
+    P.rect(0, 62, W, 2, '#d9c48a');
+    sun(P, 176, 12);
+    lightString(P, t, 6);
+    // Foodtruck in KMW-Farben
+    P.rect(140, 30, 50, 30, OUT); P.rect(141, 31, 48, 28, '#ffffff'); P.rect(141, 50, 48, 4, KMW_RED); P.rect(141, 54, 48, 2, MW_GREY);
+    P.rect(146, 35, 30, 12, '#2c3444'); P.rect(146, 35, 30, 2, '#f4d35e'); P.rect(150, 40, 8, 6, '#f0b38f'); P.rect(150, 38, 8, 2, '#3a2418');
+    logo(P, 178, 36); [148, 182].forEach(x => { P.disc(x, 60, 4, OUT); P.disc(x, 60, 2, '#9aa3ad'); });
+    // Bierbank-Garnitur
+    P.rect(16, 60, 44, 3, '#b07a3a'); P.rect(18, 63, 2, 7, '#5d4037'); P.rect(56, 63, 2, 7, '#5d4037'); glass(P, 26, 55, '#f4d35e'); glass(P, 44, 55, '#f78fb3');
+    sign(P, 40, 12, 'SOMMERFEST');
+    partyPeople(ctx, P, t, d, '#f4d35e');
+  }, 'Sommerfest am Rheinufer mit Lichterkette, KMW-Foodtruck und Bierbank.');
+
+  S.register('party-herbst', (ctx, P, t, d) => {
+    outdoor(P, ['#f0a868', '#f4b87e', '#f6c894', '#f8d7ac', '#fbe6c6'], '#93a548', { t, hillColor: '#b89a5a' });
+    // Weinberg-Reihen auf dem Hügel
+    for (let r = 0; r < 4; r++) for (let x = 4 + r * 3; x < W; x += 9) { P.rect(x, 40 + r * 4, 1, 3, '#6b4a2b'); P.px(x + 1, 39 + r * 4, ['#7a8a3a', '#c0621f', '#e0b03a'][(x + r) % 3]); }
+    lightString(P, t, 4);
+    // Weinstand mit Fässern und Trauben
+    P.rect(136, 24, 56, 6, OUT); P.poly([[134, 24], [164, 14], [194, 24]], '#8e3b2b'); P.poly([[138, 23], [164, 16], [190, 23]], '#a94a35');
+    P.rect(138, 30, 52, 24, '#7a5a3a'); for (let x = 140; x < 190; x += 5) P.rect(x, 30, 1, 24, '#6b4a2b');
+    P.rect(136, 46, 56, 4, '#5d4037'); P.text(144, 33, 'WEINFEST', '#f4d35e');
+    [[146, 40], [166, 40], [180, 40]].forEach(([x, y]) => { P.disc(x, y + 2, 1, '#6c3483'); P.disc(x - 1, y, 1, '#8e44ad'); P.disc(x + 1, y, 1, '#8e44ad'); P.px(x, y - 2, '#3f8f4f'); });
+    [[146, 62], [160, 62]].forEach(([x, y]) => { P.ellipse(x, y, 6, 8, OUT); P.ellipse(x, y, 5, 7, '#8d5a3b'); P.rect(x - 5, y - 4, 11, 1, '#5d6778'); P.rect(x - 5, y + 3, 11, 1, '#5d6778'); });
+    // Stehtisch mit Weinflasche
+    P.rect(18, 50, 24, 3, '#6d4c41'); P.rect(29, 53, 2, 17, '#5d4037'); P.rect(25, 41, 3, 9, '#2f5a2f'); P.rect(26, 39, 1, 2, '#2f5a2f'); P.rect(25, 45, 3, 2, '#f4f1e6');
+    glass(P, 33, 45, '#c0392b');
+    partyPeople(ctx, P, t, d, '#e8c95a');
+  }, 'Weinfest im Herbst: Weinstand mit Fässern und Trauben, Weinberg im Hintergrund.');
+
+  S.register('party-winter', (ctx, P, t, d) => {
+    room(P, '#3b2f4a', { lamps: [], outlet: false, floor: '#7a5a48' });
+    window_(P, 18, 10, t, true);
+    for (let i = 0; i < 14; i++) P.px(20 + (i * 7) % 32, 12 + ((i * 5 + Math.floor(t * 6)) % 22), '#ffffff');
+    lightString(P, t, 3);
+    // Weihnachtsbaum mit Lichtern und Stern
+    for (let i = 0; i < 4; i++) { const w = 6 + i * 4, y = 18 + i * 10; P.poly([[160 - w - 1, y + 12], [160, y - 2], [160 + w + 1, y + 12]], OUT); P.poly([[160 - w, y + 11], [160, y], [160 + w, y + 11]], i % 2 ? '#2f6e3c' : '#3f8a4a'); }
+    P.rect(158, 62, 4, 8, '#6b4a2b');
+    for (let i = 0; i < 12; i++) { const y = 24 + (i * 7) % 38, w = 3 + (y - 18) / 3.2, x = 160 + Math.round(((i * 37) % 10 / 10 - 0.5) * 2 * w); P.px(x, y, (i + Math.floor(t * 3)) % 3 ? [KMW_RED, '#f4d35e', '#4cc9f0', '#ffffff'][i % 4] : '#2f6e3c'); }
+    P.poly([[160, 11], [162, 16], [158, 16]], '#f1c40f'); P.px(160, 10, '#fff3b0');
+    // Geschenke und Glühwein
+    [[140, 62, KMW_RED], [176, 63, '#2e6fb5'], [184, 61, '#f4d35e']].forEach(([x, y, c]) => { P.rect(x, y, 8, FLOOR - y, OUT); P.rect(x + 1, y + 1, 6, FLOOR - y - 1, c); P.rect(x + 3, y, 2, FLOOR - y, '#ffffff'); });
+    P.rect(60, 58, 22, 3, '#8d5a3b'); P.rect(62, 61, 2, 9, '#6d4430'); P.rect(78, 61, 2, 9, '#6d4430'); mug(P, 64, 51); mug(P, 72, 51);
+    P.disc(66, 48, 1, 'rgba(255,255,255,.6)'); P.disc(74, 47, 1, 'rgba(255,255,255,.6)');
+    sign(P, 100, 13, 'WEIHNACHTSFEIER');
+    partyPeople(ctx, P, t, d, '#a93226');
+  }, 'Weihnachtsfeier mit Lichterbaum, Geschenken und Glühwein, draußen schneit es.');
+
   Object.assign(S.CAPTIONS, { 'end-garten': 'Ruhestand im Garten', 'end-mentor': 'KI-Pate im Ehrenamt', 'end-reise': 'Im Wohnmobil unterwegs', 'end-botschafter': 'KI-Botschafter' });
 })(globalThis);

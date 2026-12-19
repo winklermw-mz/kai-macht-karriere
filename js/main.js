@@ -92,6 +92,20 @@
     await FA.ui.chapter.show({ n: seen.size - 1, phase: ph, label: B.PHASES[ph].label, season: FA.iso.SEASON_OF[ph], color: B.PHASES[ph].color, who: state.players.length > 1 ? p.name : '' });
   }
 
+  /** Party, wenn zu zweit beide Figuren auf demselben Feld stehen (nicht am Start). */
+  async function partyCheck(p) {
+    const other = E.partyPartner(state, p);
+    if (!other) return;
+    const season = FA.iso.SEASON_OF[p.phase] || 'sommer';
+    const res = E.party(state, p, other);
+    ui.celebrate(p.node);
+    ui.render(state, visual);
+    ui.log(p.name + ' und ' + other.name + ' feiern zusammen');
+    if (!reducedMotion()) await sleep(900);
+    await M.party({ p, other, res, season });
+    ui.render(state, visual);
+  }
+
   /* ---------- Begegnung auf einem Feld ---------- */
   async function handleEncounter(p, enc) {
     switch (enc.kind) {
@@ -165,8 +179,10 @@
       await M.info({ kind: 'ziel', sub: p.name, title: 'Feierabend! 🏡',
         art: FA.ui.scenes.canvas('end-' + fin.ending),
         body: text((late ? firstP.name + ' war schneller im Ziel – für dich gibt es leider keinen Zielbonus mehr.' : 'Zielbonus: +' + fin.bonus + ' Kompetenz' + (state.players.length > 1 ? ' – du bist zuerst angekommen!' : '.')) + (fin.portfolio ? ' Portfolio komplett: +' + fin.portfolio + ' Kompetenz!' : '') + ' Dein Weg führt dich ' + ({ garten: 'in den Schrebergarten', mentor: 'ins Ehrenamt als KI-Pate', reise: 'auf große Reise', botschafter: 'als KI-Botschafter auf die Bühne' })[fin.ending] + '.'), button: 'Weiter' });
+      await partyCheck(p);
       return;
     }
+    await partyCheck(p);
     if (full || mv.gate) await handleEncounter(p, E.resolveField(state, p));
   }
 

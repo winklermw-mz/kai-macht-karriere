@@ -426,7 +426,7 @@
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.className = 'scene-canvas';
     cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', LABELS[key]);
     const ctx = cv.getContext('2d'), P = PX.create(ctx);
-    const paint = tt => { ctx.clearRect(0, 0, W, H); draw(ctx, P, tt); vignette(P); };
+    const paint = tt => { ctx.clearRect(0, 0, W, H); draw(ctx, P, tt, opts.data); vignette(P); };
     paint(0);
     if (!opts.still && !FA.ui.reducedMotion()) {
       const t0 = performance.now(); let last = 0;

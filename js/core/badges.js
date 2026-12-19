@@ -22,7 +22,7 @@
     { id: 'praxis-theorie', icon: '🎓', titel: 'Praxis & Theorie', text: 'Ausbildung und Studium je einmal gespielt.', check: (p, g, h) => ['ausbildung', 'studium'].every(t => h.tracks.includes(t)) },
     { id: 'fach-fuehrung', icon: '👔', titel: 'Fach & Führung', text: 'Fachlaufbahn und Teamleitung je einmal gespielt.', check: (p, g, h) => ['experte', 'fuehrung'].every(t => h.tracks.includes(t)) },
     { id: 'allrounder', icon: '🌟', titel: 'Allrounder', text: 'Alle sechs Laufbahn-Profile gespielt.', check: (p, g, h) => ALL_TRACKS.every(t => h.tracks.includes(t)) },
-    { id: 'vernetzt', icon: '🤝', titel: 'Gut vernetzt', text: 'Alle sechs Kontakte im Kollegen-Netzwerk kennengelernt.', check: p => (p.contacts || []).length >= Object.keys(FA.KONTAKTE || {}).length && (p.contacts || []).length > 0 },
+    { id: 'vernetzt', icon: '🤝', titel: 'Gut vernetzt', text: 'Alle Kontakte im Kollegen-Netzwerk kennengelernt.', check: p => (p.contacts || []).length >= Object.keys(FA.KONTAKTE || {}).length && (p.contacts || []).length > 0 },
     { id: 'weitblick', icon: '🔭', titel: 'Weitblick', text: 'Zwei positive Spätfolgen eigener Entscheidungen erlebt.', check: p => (p.folgenDone || []).filter(id => /^SF-1/.test(id)).length >= 2 },
     { id: 'lebensabende', icon: '🌅', titel: 'Vier Lebensabende', text: 'Alle vier Ruhestands-Enden erlebt (über mehrere Spiele).', check: (p, g, h) => ['garten', 'mentor', 'reise', 'botschafter'].every(e => (h.endings || []).includes(e)) },
     { id: 'bauherr', icon: '🏭', titel: 'Bauherr der Aue', text: 'Alle sechs KMW-Projekte abgeschlossen (über mehrere Spiele).', check: (p, g, h) => ALL_PROJECTS.every(id => h.projects.includes(id)) }
