@@ -227,3 +227,31 @@ canvas.portrait { width: 24px; height: 28px; image-rendering: pixelated; display
 .pstats .risk.near-audit { color: #ff8a65; animation: riskpulse 1.2s steps(2) infinite; }
 @keyframes riskpulse { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .pstats .risk.near-audit { animation: none; } }
+
+/* Endwertung: einheitliche Abschnitte, Kacheln, kompakte Lernbilanz */
+.card.summary .card-body { display: grid; gap: .9rem; }
+.card.summary .card-title { margin: 0; }
+.sum-head { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+.sum-best { font-size: .85rem; color: var(--accent); }
+.sum-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+.sum-tile { display: grid; justify-items: center; gap: .15rem; padding: .55rem .3rem; border: 2px solid var(--line); background: rgba(255, 255, 255, .04); }
+.sum-tile.main { border-color: var(--accent); }
+.sum-val { font-family: var(--px-font, inherit); font-size: 22px; line-height: 1; }
+.sum-tile.main .sum-val { color: var(--accent); }
+.sum-tile.risk .sum-val { color: #ff8a65; }
+.sum-lbl { font-size: .78rem; color: var(--muted); }
+.sum-section { display: grid; gap: .45rem; padding-top: .7rem; border-top: 1px solid var(--line); }
+.sum-title { margin: 0; font-size: 14px; font-family: var(--px-font, inherit); font-weight: 400; letter-spacing: .02em; }
+.learn-report, .learn-rows { margin: 0; }
+.learn-row { grid-template-columns: 11.5rem 1fr 3rem; font-size: .88rem; }
+.learn-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.learn-bar { height: .6rem; }
+.sum-note { margin: .1rem 0 0; padding: .45rem .6rem; font-size: .86rem; line-height: 1.4; border-left: 3px solid #e9c46a; background: rgba(233, 196, 106, .08); }
+.sum-note.good { border-left-color: #6cc24a; background: rgba(108, 194, 74, .08); }
+.sum-facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem .9rem; font-size: .88rem; }
+.sum-facts li { display: grid; grid-template-columns: 1.3rem 1fr auto; align-items: center; gap: .3rem; }
+.sum-facts b { font-variant-numeric: tabular-nums; }
+.sum-profile { margin: 0; display: flex; flex-wrap: wrap; gap: .35rem; }
+.sum-chip { font-size: .8rem; padding: .15rem .5rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
+.card.summary .actions { margin-top: .2rem; }
+@media (max-width: 560px) { .sum-tiles { grid-template-columns: repeat(2, 1fr); } .sum-facts { grid-template-columns: repeat(2, 1fr); } }

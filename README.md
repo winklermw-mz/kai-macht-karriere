@@ -24,7 +24,7 @@ Nach dem Titelbild – Azubi und erfahrener Kollege vor dem Kraftwerk im Sonnenu
 Im Startdialog lässt sich unter „Zu zweit spielen (optional)“ ein zweiter Name eintragen. Ihr spielt dann abwechselnd am selben Rechner; eine kurze Ansage zeigt, wer am Zug ist.
 Jede Person hat eigene Laufbahn, Kontakte, Spätfolgen, Kapitelkarten und Jahreszeiten.
 **Wer zuerst den Feierabend erreicht, bekommt +3 Kompetenz als Zielbonus – wer danach ankommt, geht leer aus.**
-Landen beide auf demselben Feld (außer am Start), gibt es eine Party passend zur Jahreszeit – Maifest, Sommerfest am Rhein, Weinfest oder Weihnachtsfeier, jede höchstens einmal pro Spiel: beide +1 Kompetenz, und jede Seite stellt der anderen einen Kontakt aus dem eigenen Netzwerk vor. Am Ende zeigt eine Rangliste das Ergebnis, danach folgt für jede Person der eigene Werdegang mit Pinnwand.
+Landen beide auf demselben Feld (außer am Start), gibt es eine Party passend zur Jahreszeit – Maifest, Sommerfest am Rhein, Weinfest oder Weihnachtsfeier, jede höchstens einmal pro Spiel: beide +1 Kompetenz, und jede Seite stellt der anderen einen Kontakt aus dem eigenen Netzwerk vor. Am Ende zeigt eine Rangliste das Ergebnis, danach folgen für jede Person zwei Dialoge: erst Ruhestand und Pinnwand, dann Lernbilanz und Gesamtwertung.
 
 ## Entscheidungen
 

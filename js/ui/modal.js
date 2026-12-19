@@ -305,23 +305,24 @@
       button: 'Maßnahmen umsetzen' });
   }
 
-  /** Lernbilanz am Spielende: Trefferquote je Themenfeld, dazu ein Tipp fürs schwächste Feld. */
+  /** Lernbilanz am Spielende: kompakte Balken je Themenfeld und ein einziger Hinweis. */
   function learnReport(p) {
     const rep = FA.engine.learnReport(p);
     const shown = rep.rows.filter(r => r.n > 0);
     if (!shown.length) return null;
-    return h('section', { class: 'learn-report' },
-      h('p', { class: 'field-label' }, '📚 Deine Lernbilanz'),
+    const tip = rep.weakest
+      ? h('p', { class: 'sum-note' }, '🎯 ', h('b', null, rep.weakest.kurz), ' vertiefen – z. B. ', rep.weakest.tipp, '. ', h('span', { class: 'badge dummy', title: 'Die genannten Angebote sind Platzhalter und an die internen Schulungen anzupassen.' }, 'Platzhalter'))
+      : h('p', { class: 'sum-note good' }, '🎯 Alle Themenfelder bei mindestens 75 % – stark!');
+    return h('section', { class: 'sum-section' },
+      h('h3', { class: 'sum-title' }, 'Lernbilanz'),
       h('ul', { class: 'learn-rows' }, shown.map(r => {
         const pc = Math.round(100 * r.quote), cls = pc >= 75 ? 'good' : pc >= 50 ? 'mid' : 'low';
-        return h('li', { class: 'learn-row ' + cls, title: r.ok + ' von ' + r.n + ' gut gelöst' },
-          h('span', { class: 'learn-label' }, r.icon + ' ' + r.label),
+        return h('li', { class: 'learn-row ' + cls, title: r.label + ': ' + r.ok + ' von ' + r.n + ' gut gelöst (Fragen richtig, Szenarien mit bester Option)' },
+          h('span', { class: 'learn-label' }, r.icon + ' ' + r.kurz),
           h('span', { class: 'learn-bar' }, h('span', { class: 'learn-fill', style: { width: pc + '%' } })),
-          h('span', { class: 'learn-num' }, r.ok + '/' + r.n));
+          h('span', { class: 'learn-num' }, pc + ' %'));
       })),
-      rep.strongest ? h('p', { class: 'q' }, '💪 Stark in: ', h('b', null, rep.strongest.label), '.') : null,
-      rep.weakest ? h('p', { class: 'q' }, '🎯 Hier lohnt sich ein zweiter Blick: ', h('b', null, rep.weakest.label), ' – zum Beispiel mit: ', rep.weakest.tipp, '. ', h('span', { class: 'badge dummy', title: 'Die genannten Angebote sind Platzhalter und an die internen Schulungen anzupassen.' }, 'Platzhalter')) : h('p', { class: 'q' }, '🎯 Kein Themenfeld unter 75 % – stark!'),
-      h('p', { class: 'hint' }, 'Gezählt werden Fragen (richtig/falsch) und Szenarien (beste Option gewählt).'));
+      tip);
   }
 
   /** Wegewahl an einer Abzweigung. fork = {titel, options:[{label, desc}]}. Resolve: gewählter Index. */
@@ -437,33 +438,25 @@
         h('p', { class: 'meta' }, 'Runde ' + a.round + (a.attempts > 1 ? ' · ' + a.attempts + '. Versuch' : ''))))));
   }
 
-  function end(p, score, rounds, award, opts) {
+  /** Spielende in zwei Dialogen: erst Ruhestand und Pinnwand, dann Lernbilanz und Gesamtwertung. */
+  async function end(p, score, rounds, award, opts) {
     opts = opts || {};
-    const quote = p.answered ? Math.round(100 * p.correct / p.answered) : 0;
-    const row = (k, v) => h('tr', null, h('th', null, k), h('td', null, v));
-    const prof = FA.engine.profile(p);
+    await endStory(p, score, rounds, opts);
+    return endSummary(p, score, rounds, award, opts);
+  }
+
+  /** Dialog 1: Ruhestands-Ende und Pinnwand mit den Meilensteinen. */
+  function endStory(p, score, rounds, opts) {
+    const E = FA.engine, ende = p.ending && E.ENDINGS[p.ending];
     return show(close => h('div', { class: 'card' },
-      head('ziel', opts.multi ? 'Werdegang von ' + p.name : 'Endwertung', null),
+      head('ziel', opts.multi ? 'Ruhestand von ' + p.name : 'Dein Ruhestand', null),
       h('div', { class: 'card-body' },
         h('h2', { class: 'card-title' }, 'Feierabend, ' + p.name + '!'),
-        h('p', { class: 'score-big' }, 'Wertung: ', h('strong', null, score(p))),
-        p.ending && FA.engine.ENDINGS[p.ending] ? h('section', { class: 'ending' },
-          h('p', { class: 'field-label' }, FA.engine.ENDINGS[p.ending].icon + ' Dein Ruhestand: ' + FA.engine.ENDINGS[p.ending].titel),
+        ende ? h('section', { class: 'ending' },
+          h('p', { class: 'field-label' }, ende.icon + ' ' + ende.titel),
           FA.ui.scenes.canvas('end-' + p.ending),
-          h('p', { class: 'q' }, FA.engine.ENDINGS[p.ending].text)) : null,
+          h('p', { class: 'q' }, ende.text)) : null,
         album(p),
-        learnReport(p),
-        h('table', { class: 'result' }, h('tbody', null,
-          row('Kompetenz', p.k), row('Risiko', p.r), row('Sicherheitsprüfungen', p.audits || 0), row('Abgeschlossene Projekte', p.projects.length),
-          row('Netzwerk', (p.contacts || []).length + ' von ' + Object.keys(FA.KONTAKTE || {}).length + ' Kontakten'),
-          row('Spätfolgen erlebt', (p.folgenDone || []).length),
-          row('Fragen richtig', p.correct + ' von ' + p.answered + ' (' + quote + ' %)'), row('Runden', rounds))),
-        prof.length ? h('p', { class: 'q' }, 'Dein Profil: ' + prof.map(t => t.icon + ' ' + t.label).join(' · ')) : null,
-        award && award.newBest && award.data.games > 1 ? h('p', { class: 'verdict ok' }, '🏆 Neue Bestwertung!') : null,
-        award ? h('div', null,
-          h('p', { class: 'field-label' }, award.newly.length ? 'Neue Abzeichen' : 'Abzeichen'),
-          award.newly.length ? h('ul', { class: 'badge-grid' }, award.newly.map(b => badgeTile(b, award.data.unlocked[b.id]))) : h('p', { class: 'hint' }, 'Diesmal kein neues – probier eine andere Laufbahn!'),
-          h('p', { class: 'hint' }, Object.keys(award.data.unlocked).length + ' von ' + FA.badges.LIST.length + ' Abzeichen gesammelt.')) : null,
         h('div', { class: 'actions' },
           (p.album || []).length ? h('button', { class: 'btn ghost save-album', type: 'button', title: 'Pinnwand als PNG-Bild herunterladen',
             onclick: ev => {
@@ -472,9 +465,41 @@
                 .then(name => { b.textContent = '✅ Gespeichert: ' + name; })
                 .catch(() => { b.textContent = 'Speichern nicht möglich'; b.disabled = false; });
             } }, '📸 Pinnwand als Bild speichern') : null,
-          h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, opts.next || 'Neues Spiel')))));
+          h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Weiter zur Bilanz')))));
   }
 
+  /** Dialog 2: Gesamtwertung und Lernbilanz – einheitlich in Abschnitten mit Kacheln. */
+  function endSummary(p, score, rounds, award, opts) {
+    const quote = p.answered ? Math.round(100 * p.correct / p.answered) : 0;
+    const tile = (label, value, cls) => h('div', { class: 'sum-tile' + (cls ? ' ' + cls : '') }, h('span', { class: 'sum-val' }, value), h('span', { class: 'sum-lbl' }, label));
+    const fact = (icon, label, value) => h('li', null, h('span', { class: 'sum-ico', 'aria-hidden': 'true' }, icon), h('span', null, label), h('b', null, value));
+    const prof = FA.engine.profile(p);
+    return show(close => h('div', { class: 'card summary' },
+      head('ziel', opts.multi ? 'Bilanz von ' + p.name : 'Endwertung', null),
+      h('div', { class: 'card-body' },
+        h('div', { class: 'sum-head' },
+          h('h2', { class: 'card-title' }, 'Deine Bilanz, ' + p.name),
+          award && award.newBest && award.data.games > 1 ? h('span', { class: 'sum-best' }, '🏆 Neue Bestwertung') : null),
+        h('div', { class: 'sum-tiles' },
+          tile('Wertung', score(p), 'main'), tile('Kompetenz', p.k), tile('Risiko', p.r, p.r ? 'risk' : ''), tile('richtig', quote + ' %')),
+        learnReport(p),
+        h('section', { class: 'sum-section' },
+          h('h3', { class: 'sum-title' }, 'Dein Weg'),
+          h('ul', { class: 'sum-facts' },
+            fact('🏗️', 'Projekte', p.projects.length),
+            fact('🤝', 'Netzwerk', (p.contacts || []).length + '/' + Object.keys(FA.KONTAKTE || {}).length),
+            fact('🔎', 'Prüfungen', p.audits || 0),
+            fact('⏳', 'Spätfolgen', (p.folgenDone || []).length),
+            fact('❓', 'Fragen', p.correct + '/' + p.answered),
+            fact('🔄', 'Runden', rounds)),
+          prof.length ? h('p', { class: 'sum-profile' }, prof.map(t => h('span', { class: 'sum-chip' }, t.icon + ' ' + t.label))) : null),
+        award ? h('section', { class: 'sum-section' },
+          h('h3', { class: 'sum-title' }, award.newly.length ? 'Neue Abzeichen' : 'Abzeichen'),
+          award.newly.length ? h('ul', { class: 'badge-grid' }, award.newly.map(b => badgeTile(b, award.data.unlocked[b.id]))) : null,
+          h('p', { class: 'hint' }, (award.newly.length ? '' : 'Diesmal kein neues. ') + Object.keys(award.data.unlocked).length + ' von ' + FA.badges.LIST.length + ' gesammelt.')) : null,
+        h('div', { class: 'actions' },
+          h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, opts.next || 'Neues Spiel')))));
+  }
 
   /** Lebensereignis mit Wahl. evaluate(index) -> {dk, dr, skip, move, feedback}. */
   function eventChoice({ card, sub, evaluate }) {

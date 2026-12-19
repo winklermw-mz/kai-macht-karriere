@@ -264,17 +264,17 @@
 
   /* ---------- Lernbilanz: Themenfelder ---------- */
   const LERNFELDER = {
-    grundlagen: { label: 'KI-Grundlagen & Werkzeuge', icon: '🤖', tags: ['llm', 'rag', 'grundlagen', 'wissen', 'dokumente', 'lernen', 'tools', 'entwicklung', 'architektur'],
+    grundlagen: { label: 'KI-Grundlagen & Werkzeuge', kurz: 'KI-Grundlagen', icon: '🤖', tags: ['llm', 'rag', 'grundlagen', 'wissen', 'dokumente', 'lernen', 'tools', 'entwicklung', 'architektur'],
       tipp: 'Grundlagenkurs „KI im Arbeitsalltag“ und Sprechstunde des KAI-Teams' },
-    datenschutz: { label: 'Datenschutz & Recht', icon: '🔒', tags: ['datenschutz', 'personal', 'recht'],
+    datenschutz: { label: 'Datenschutz & Recht', kurz: 'Datenschutz', icon: '🔒', tags: ['datenschutz', 'personal', 'recht'],
       tipp: 'Datenschutz-Unterweisung und Rücksprache mit dem Datenschutz' },
-    sicherheit: { label: 'Informationssicherheit & Regeln', icon: '🛡️', tags: ['sicherheit', 'shadow-ai', 'beschaffung', 'regeln'],
+    sicherheit: { label: 'Informationssicherheit & Regeln', kurz: 'Informationssicherheit', icon: '🛡️', tags: ['sicherheit', 'shadow-ai', 'beschaffung', 'regeln'],
       tipp: 'KI-Nutzungsrichtlinie und Awareness-Training der Informationssicherheit' },
-    technik: { label: 'KI in Technik & Betrieb', icon: '⚡', tags: ['energie', 'ml', 'predictive-maintenance', 'anwendung'],
+    technik: { label: 'KI in Technik & Betrieb', kurz: 'Technik & Betrieb', icon: '⚡', tags: ['energie', 'ml', 'predictive-maintenance', 'anwendung'],
       tipp: 'Anwendungsbeispiele aus Leitwarte und Instandhaltung beim KAI-Team' },
-    qualitaet: { label: 'Qualität & menschliche Kontrolle', icon: '🔍', tags: ['qualitaet', 'human-in-the-loop', 'prozess'],
+    qualitaet: { label: 'Qualität & menschliche Kontrolle', kurz: 'Qualität & Kontrolle', icon: '🔍', tags: ['qualitaet', 'human-in-the-loop', 'prozess'],
       tipp: 'Leitfaden „KI-Ergebnisse prüfen“ und Austausch im Team' },
-    strategie: { label: 'Strategie & Führung', icon: '🧭', tags: ['strategie', 'governance', 'innovation', 'organisation', 'fuehrung'],
+    strategie: { label: 'Strategie & Führung', kurz: 'Strategie & Führung', icon: '🧭', tags: ['strategie', 'governance', 'innovation', 'organisation', 'fuehrung'],
       tipp: 'KI-Strategie der KMW und Führungskräfte-Dialog' }
   };
   const LERN_ORDER = ['sicherheit', 'datenschutz', 'technik', 'qualitaet', 'strategie', 'grundlagen'];
