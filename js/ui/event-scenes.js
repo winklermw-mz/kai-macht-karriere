@@ -166,25 +166,63 @@
     [[176, 46, 12], [188, 40, 10], [196, 34, 8]].forEach(([x, y, h]) => turbine(P, x, y, h, t + x / 40, '#eef3f7'));
     P.rect(0, 52, W, 14, '#6fbf4f'); dither(P, 0, 52, W, 1, '#8fd36f');
     for (let x = 6; x < W; x += 22) { P.rect(x, 46, 4, 8, '#2f6b3a'); P.rect(x + 1, 44, 2, 2, '#357a43'); P.rect(x + 1, 54, 2, 2, '#5d4037'); }
-    P.rect(0, FLOOR - 4, W, H, '#5d6778'); P.rect(0, FLOOR - 4, W, 1, '#7f8c8d'); for (let x = (t * 30) % 20 - 20; x < W; x += 20) P.rect(x, FLOOR + 5, 10, 1, '#f4f6f7');
+    // Straße mit Leitplanke und Verkehrsschild
+    P.rect(0, FLOOR - 4, W, H, '#5d6778'); P.rect(0, FLOOR - 4, W, 1, '#7f8c8d'); for (let x = (t * 30) % 20 - 20; x < W; x += 20) P.rect(x, FLOOR + 6, 10, 1, '#f4f6f7');
+    P.rect(0, 58, W, 2, '#c3cbd3'); P.rect(0, 58, W, 1, '#e6ecf1'); for (let x = ((t * 30) % 16) - 16; x < W; x += 16) P.rect(Math.round(x), 60, 1, 6, '#8a939c');
+    { const sx = Math.round(((t * 30) % 260) - 40); P.rect(sx, 40, 1, 22, '#8a939c'); P.rect(sx - 6, 34, 13, 8, '#ffffff'); P.rect(sx - 5, 35, 11, 6, '#2e7d32'); P.text(sx - 3, 36, 'A60', '#ffffff'); }
     sun(P, 176, 12);
-    // Bus
-    const bx = 36, by = 36 + blink(t, 4);
-    P.rect(bx + 4, FLOOR + 2, 116, 2, 'rgba(0,0,0,.3)');
-    P.rect(bx - 1, by - 1, 122, 32, OUT); P.rect(bx, by, 120, 30, '#f4d35e'); P.rect(bx, by, 120, 2, '#fff1a8'); P.rect(bx, by + 26, 120, 4, '#d4ac0d');
-    P.rect(bx, by + 20, 120, 4, '#ffffff'); P.rect(bx, by + 21, 120, 2, KMW_RED);
-    P.rect(bx + 110, by + 4, 9, 14, '#8fd3ff'); P.line(bx + 111, by + 5, bx + 117, by + 11, '#d7f0ff'); P.rect(bx + 117, by + 22, 3, 3, '#fff3b0');
+    // Reisebus (fährt nach rechts)
+    const bx = 30, by = 30 + blink(t, 4), bw = 126, bh = 34;
+    P.rect(bx + 4, FLOOR + 3, bw - 4, 2, 'rgba(0,0,0,.3)');
+    // Abgaswolke hinten
+    for (let k = 0; k < 3; k++) { const ph = ((t || 0) * 1.2 + k / 3) % 1; P.disc(bx - 3 - Math.round(ph * 14), by + bh - 3 - Math.round(ph * 4), 1 + Math.round(ph * 2), 'rgba(220,224,230,' + (0.7 - ph * 0.6).toFixed(2) + ')'); }
+    // Dach: Gepäckträger mit Koffern und Rucksack, Klimaanlage
+    P.rect(bx + 10, by - 3, 54, 1, '#5d6670'); for (let x = bx + 12; x < bx + 64; x += 8) P.rect(x, by - 3, 1, 3, '#5d6670');
+    P.rect(bx + 14, by - 8, 10, 5, '#c0392b'); P.rect(bx + 14, by - 8, 10, 1, '#e74c3c'); P.rect(bx + 18, by - 9, 2, 1, '#2b2b2b');
+    P.rect(bx + 26, by - 7, 8, 4, '#2e6fb5'); P.rect(bx + 26, by - 7, 8, 1, '#4d8ad1');
+    P.rect(bx + 36, by - 9, 7, 6, '#27ae60'); P.rect(bx + 37, by - 10, 5, 1, '#1e8449'); P.rect(bx + 38, by - 7, 3, 2, '#1e8449');
+    P.rect(bx + 46, by - 6, 12, 3, '#8e44ad'); P.rect(bx + 46, by - 6, 12, 1, '#a569bd');
+    P.rect(bx + 78, by - 3, 22, 3, '#d0d6de'); P.rect(bx + 78, by - 3, 22, 1, '#eef2f5'); for (let x = bx + 80; x < bx + 98; x += 3) P.px(x, by - 2, '#9aa3ad');
+    // Karosserie mit gerundeter Front
+    P.rect(bx - 1, by - 1, bw + 1, bh + 2, OUT);
+    P.poly([[bx + bw - 1, by - 1], [bx + bw + 3, by + 3], [bx + bw + 4, by + bh + 1], [bx + bw - 1, by + bh + 1]], OUT);
+    P.rect(bx, by, bw, bh, '#f4d35e'); P.poly([[bx + bw - 1, by], [bx + bw + 2, by + 3], [bx + bw + 3, by + bh], [bx + bw - 1, by + bh]], '#f4d35e');
+    P.rect(bx, by, bw, 2, '#fff1a8'); P.rect(bx, by + bh - 5, bw + 3, 5, '#d4ac0d');
+    P.rect(bx, by + 22, bw + 2, 5, '#ffffff'); P.rect(bx, by + 23, bw + 2, 3, KMW_RED);
+    // Fensterband mit Holmen und Köpfen
+    P.rect(bx + 3, by + 4, 98, 14, '#2b3a4a');
     for (let k = 0; k < 7; k++) {
-      const wx = bx + 4 + k * 15; P.rect(wx, by + 4, 12, 12, '#8fd3ff'); P.rect(wx, by + 4, 12, 1, '#5d6778');
-      const c = ['#f0b38f', '#c98468', '#e0a87a'][k % 3], wav = (k + Math.floor(t * 3)) % 3 === 0;
-      P.rect(wx + 3, by + 8, 6, 6, c); P.rect(wx + 3, by + 7, 6, 2, ['#7a4a28', '#1e1410', '#c0703a', '#3a2418'][k % 4]); P.px(wx + 4, by + 10, OUT); P.px(wx + 7, by + 10, OUT);
-      if (k === 2 || k === 5) P.rect(wx + 2, by + 6, 8, 2, '#f4d35e');   // Helm im Fenster
-      if (wav) P.rect(wx + 9, by + 5, 2, 4, c);
-      P.line(wx + 7, by + 5, wx + 10, by + 8, 'rgba(255,255,255,.5)');
+      const wx = bx + 4 + k * 14; P.rect(wx, by + 5, 12, 12, '#8fd3ff'); P.rect(wx, by + 5, 12, 1, '#5d6778'); P.rect(wx, by + 13, 12, 4, '#6fb6e0');
+      P.rect(wx + 1, by + 12, 4, 3, '#2e4a7a');                                                      // Kopfstütze
+      const c = ['#f0b38f', '#c98468', '#e0a87a'][k % 3], wav = (k + Math.floor(t * 3)) % 3 === 0, hair = ['#7a4a28', '#1e1410', '#c0703a', '#3a2418'][k % 4];
+      P.rect(wx + 4, by + 8, 6, 6, c); P.rect(wx + 4, by + 7, 6, 2, hair); P.px(wx + 5, by + 10, OUT); P.px(wx + 8, by + 10, OUT); P.rect(wx + 6, by + 12, 2, 1, '#b5543c');
+      if (k === 2 || k === 5) P.rect(wx + 3, by + 6, 8, 2, '#f4d35e');                                   // Helm im Fenster
+      if (wav) { P.rect(wx + 10, by + 6, 2, 5, c); P.px(wx + 10, by + 5, c); }
+      P.line(wx + 8, by + 5, wx + 11, by + 8, 'rgba(255,255,255,.5)');
     }
-    [bx + 20, bx + 96].forEach(x => { P.disc(x, by + 30, 5, OUT); P.disc(x, by + 30, 3, '#3b3f48'); P.disc(x, by + 30, 1, '#d0d6de'); });
-    P.rect(bx + 26, by + 19, 68, 7, '#ffffff'); logo(P, bx + 50, by + 20);
-  }, 'Ein gelber Reisebus voller winkender KMW-Azubis fährt vor Bergen mit Windrädern.');
+    // Mitteltür
+    P.rect(bx + 102, by + 8, 9, 19, '#2b3a4a'); P.rect(bx + 103, by + 9, 3, 17, '#8fd3ff'); P.rect(bx + 107, by + 9, 3, 17, '#8fd3ff'); P.rect(bx + 103, by + 17, 7, 1, '#2b3a4a');
+    // Frontscheibe mit Fahrer und Zielanzeige
+    P.rect(bx + 103, by + 1, 24, 7, '#1f242b'); P.text(bx + 105, by + 2, 'AZUBI', blink(t, 2) ? '#ffb347' : '#ff9f1c');
+    P.poly([[bx + 112, by + 8], [bx + bw, by + 8], [bx + bw + 2, by + 10], [bx + bw + 2, by + 20], [bx + 112, by + 20]], '#2b3a4a');
+    P.poly([[bx + 113, by + 9], [bx + bw - 1, by + 9], [bx + bw + 1, by + 11], [bx + bw + 1, by + 19], [bx + 113, by + 19]], '#8fd3ff');
+    P.rect(bx + 116, by + 11, 5, 5, '#f0b38f'); P.rect(bx + 116, by + 10, 5, 2, '#5a3a24'); P.px(bx + 120, by + 13, OUT); P.rect(bx + 115, by + 16, 7, 3, '#34495e');   // Fahrer
+    P.rect(bx + 118, by + 17, 6, 1, '#2b2b2b');                                                         // Lenkrad
+    P.line(bx + 114, by + 10, bx + 119, by + 15, 'rgba(255,255,255,.6)');
+    P.rect(bx + bw + 3, by + 7, 3, 1, OUT); P.rect(bx + bw + 5, by + 7, 2, 5, OUT); P.rect(bx + bw + 5, by + 8, 1, 3, '#5d6670');   // Spiegel
+    // Scheinwerfer, Blinker, Stoßstange
+    P.rect(bx + bw, by + 27, 3, 3, '#fff3b0'); P.px(bx + bw + 1, by + 26, '#ffffff'); P.rect(bx + bw, by + 25, 3, 1, '#ff9f1c');
+    if (blink(t, 2)) P.rect(bx + bw + 3, by + 27, 6, 2, 'rgba(255,243,176,.5)');
+    P.rect(bx - 1, by + bh - 1, bw + 5, 2, '#5d6670');
+    P.rect(bx, by + 27, 3, 3, '#c0392b');                                                               // Rücklicht
+    // Radkästen und Räder mit Felgen
+    [bx + 22, bx + 96].forEach(x => {
+      P.disc(x, by + bh, 7, '#2b2b33');
+      P.disc(x, by + bh + 1, 5, OUT); P.disc(x, by + bh + 1, 4, '#3b3f48'); P.disc(x, by + bh + 1, 2, '#c3cbd3'); P.px(x, by + bh + 1, '#5d6670');
+      const a = (t || 0) * 10; P.px(x + Math.round(Math.cos(a) * 3), by + bh + 1 + Math.round(Math.sin(a) * 3), '#8a939c');
+    });
+    P.rect(bx + 34, by + 22, 50, 5, '#ffffff'); logo(P, bx + 52, by + 22);
+  }, 'Ein gelber Reisebus voller winkender KMW-Azubis fährt mit Gepäck auf dem Dach über die Autobahn, im Hintergrund Berge mit Windrädern.');
 
   /* Bestnote in der Zwischenprüfung */
   S.register('KE-001', (ctx, P, t) => {

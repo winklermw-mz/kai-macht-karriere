@@ -111,11 +111,44 @@
   }
   /** Zeichnet eine Figur; flip = schaut nach links. */
   let NOW = 0;   // Zeit der gerade gezeichneten Szene: Figuren atmen und blinzeln von selbst
+  /** Figur als Sprite mit weichem Außenumriss: Statt Schwarz bekommt jede Randkante eine dunkle Variante
+   *  der angrenzenden Farbe (Selective Outline). Innenlinien wie Augen und Mund bleiben unverändert. */
+  const FIG_CACHE = new Map();
+  function figSprite(o) {
+    const key = JSON.stringify(o);
+    let oc = FIG_CACHE.get(key);
+    if (oc) return oc;
+    oc = document.createElement('canvas'); oc.width = 48; oc.height = 62;
+    const c = oc.getContext('2d');
+    figure(PX.create(c), 24, 60, o);
+    softOutline(c, 48, 62);
+    if (FIG_CACHE.size > 400) FIG_CACHE.clear();
+    FIG_CACHE.set(key, oc);
+    return oc;
+  }
+  function softOutline(c, w, hh) {
+    let img; try { img = c.getImageData(0, 0, w, hh); } catch (e) { return; }
+    const d = img.data, src = new Uint8ClampedArray(d), O = [0x1d, 0x10, 0x30];
+    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= hh) ? -1 : (y * w + x) * 4;
+    const clear = i => i < 0 || src[i + 3] < 20;
+    const isOut = i => i >= 0 && src[i + 3] > 200 && Math.abs(src[i] - O[0]) + Math.abs(src[i + 1] - O[1]) + Math.abs(src[i + 2] - O[2]) < 24;
+    const N4 = [[0, -1], [1, 0], [0, 1], [-1, 0]], N8 = N4.concat([[1, -1], [1, 1], [-1, 1], [-1, -1]]);
+    for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
+      const i = at(x, y);
+      if (!isOut(i) || !N4.some(([dx, dy]) => clear(at(x + dx, y + dy)))) continue;
+      let n = -1;
+      for (const [dx, dy] of N8) { const j = at(x + dx, y + dy); if (j >= 0 && src[j + 3] > 200 && !isOut(j)) { n = j; break; } }
+      if (n < 0) continue;
+      // dunkle Variante der Nachbarfarbe, leicht ins Violett des alten Umrisses gezogen
+      for (let k = 0; k < 3; k++) d[i + k] = Math.round(src[n + k] * 0.5 + O[k] * 0.35);
+    }
+    c.putImageData(img, 0, 0);
+  }
+
   function fig(ctx, x, y, o, flip) {
     const ph = (x * 0.37) % 3.4, bob = o.still || NOW <= 0 ? 0 : Math.floor((NOW + ph) * 1.3) % 2, blinkNow = !o.still && NOW > 0 && ((NOW + ph) % 3.4) < 0.16;
     if (blinkNow) o = Object.assign({}, o, { blink: true });
-    const oc = document.createElement('canvas'); oc.width = 48; oc.height = 62;
-    figure(PX.create(oc.getContext('2d')), 24, 60, o);
+    const oc = figSprite(o);
     // Atmen: Oberkörper hebt sich um 1 px, Beine und Füße bleiben stehen
     const cut = 44;   // Zeile im Figurenbild: darunter Hüfte, Beine, Schuhe
     ctx.save(); ctx.imageSmoothingEnabled = false;
@@ -162,6 +195,17 @@
     P.text(x + P.textWidth('K', s) + s, y, 'MW', MW_GREY, s);
     return P.textWidth('KMW', s);
   }
+  /** Einfaches KI-Symbol: Chip mit Anschlusspins und „KI“, optional pulsierend. Mitte cx/cy, Kantenlänge 16. */
+  function kiChip(P, cx, cy, t) {
+    const x = cx - 8, y = cy - 8, glow = t != null && Math.floor(t * 2) % 2;
+    for (let k = 0; k < 3; k++) { const o = 3 + k * 4; P.rect(x + o, y - 3, 2, 3, '#9aa3ad'); P.rect(x + o, y + 16, 2, 3, '#9aa3ad'); P.rect(x - 3, y + o, 3, 2, '#9aa3ad'); P.rect(x + 16, y + o, 3, 2, '#9aa3ad'); }
+    P.rect(x - 1, y - 1, 18, 18, OUT); P.rect(x, y, 16, 16, '#2e4a7a'); P.rect(x, y, 16, 1, '#4d6fa8'); P.rect(x, y, 1, 16, '#4d6fa8'); P.rect(x + 15, y + 1, 1, 15, '#22375c');
+    P.rect(x + 2, y + 2, 12, 12, glow ? '#3d63a0' : '#34548a');
+    P.text(x + 4, y + 6, 'KI', '#ffffff');
+    P.px(x + 2, y + 2, '#8fd3ff');
+  }
+  /** Kleiner Pfeil nach rechts. */
+  function arrowR(P, x, y, c) { P.rect(x, y, 8, 2, c); P.px(x + 7, y - 2, c); P.rect(x + 7, y - 1, 2, 1, c); P.rect(x + 8, y, 2, 2, c); P.rect(x + 7, y + 2, 2, 1, c); P.px(x + 7, y + 3, c); }
   /** Weißes Logo-Schild mit rotem Unterstrich. */
   function logoPlate(P, cx, y, s) {
     s = s || 1;
@@ -362,13 +406,13 @@
       P.rect(bx + 2, by + bh + 3, bw, 1, 'rgba(0,0,0,.3)');
       P.rect(bx - 2, by - 2, bw + 4, bh + 4, OUT); P.rect(bx - 1, by - 1, bw + 2, bh + 2, '#b0b8c0'); P.rect(bx, by, bw, bh, '#f4f6f7');
       P.rect(bx, by, bw, 1, '#ffffff'); P.line(bx + 50, by + 2, bx + 62, by + 14, 'rgba(255,255,255,.9)');
-      const layers = [[bx + 10, [14, 26, 38]], [bx + 28, [10, 20, 30, 40]], [bx + 46, [18, 32]]];
-      for (let i = 0; i < 2; i++) layers[i][1].forEach(a => layers[i + 1][1].forEach(b2 => P.line(layers[i][0], by + a, layers[i + 1][0], by + b2, '#c9d4e0')));
-      layers.forEach(([lx, ys], i) => ys.forEach(yy => { P.disc(lx, by + yy, 2, OUT); P.disc(lx, by + yy, 2, ['#4cc9f0', '#f78fb3', '#95e06c'][i]); P.px(lx - 1, by + yy - 1, '#ffffff'); }));
-      const pulse = Math.floor(t * 3) % 4; P.disc(layers[1][0], by + layers[1][1][pulse], 3, '#ffd166'); P.px(layers[1][0] - 1, by + layers[1][1][pulse] - 1, '#fff3b0');
-      P.rect(bx + 58, by + 6, 1, 34, '#7f8c8d'); P.rect(bx + 58, by + 40, 26, 1, '#7f8c8d');
-      for (let k = 0; k < 24; k++) { const yy = by + 38 - Math.round(30 * (1 - Math.exp(-k / 7))); P.px(bx + 60 + k, yy, KMW_RED); if (k % 3 === 0) dither(P, bx + 60 + k, yy + 1, 1, by + 39 - yy, 'rgba(227,6,19,.15)'); }
-      P.text(bx + 4, by + 2, 'RAG', '#2e6fb5'); logo(P, bx + bw - 15, by + 2);
+      // KI-Chip → Pfeil → Lernkurve: bewusst einfach, damit es in der kleinen Darstellung lesbar bleibt
+      kiChip(P, bx + 20, by + 24, t);
+      arrowR(P, bx + 36, by + 23, blinkT(t, 2) ? '#e30613' : '#9aa3ad');
+      P.rect(bx + 54, by + 8, 1, 32, '#7f8c8d'); P.rect(bx + 54, by + 40, 30, 1, '#7f8c8d');
+      for (let k = 0; k < 28; k++) { const yy = by + 38 - Math.round(28 * (1 - Math.exp(-k / 8))); P.rect(bx + 56 + k, yy, 1, 2, KMW_RED); }
+      P.rect(bx + 82, by + 9, 3, 3, '#ffd166');
+      logo(P, bx + bw - 15, by + 2);
       P.rect(bx + 2, by + bh, bw - 4, 2, '#9aa3ad'); P.rect(bx + 10, by + bh - 1, 4, 1, KMW_RED); P.rect(bx + 16, by + bh - 1, 4, 1, '#2e6fb5');   // Stiftablage
       P.rect(bx + bw / 2 - 1, by + bh + 2, 2, FLOOR - by - bh - 2, '#4a3a5c');
       shadow(P, 52);
@@ -405,8 +449,8 @@
       shadow(P, 98, 13);
       fig(ctx, 98, FEET - 5, A(CHEF, { badge: false, arms: { r: 'up' } }));
       // Podest mit Logo
-      P.rect(84, FEET - 5, 28, 8, OUT); P.rect(85, FEET - 4, 26, 7, '#6d4c41'); P.rect(85, FEET - 4, 26, 1, '#a0694a'); P.rect(85, FEET - 4, 2, 7, '#5a3d33');
-      P.rect(91, FEET - 3, 15, 7, '#ffffff'); logo(P, 92, FEET - 2);
+      P.rect(81, FEET - 5, 34, 10, OUT); P.rect(82, FEET - 4, 32, 9, '#6d4c41'); P.rect(82, FEET - 4, 32, 1, '#a0694a'); P.rect(82, FEET - 4, 2, 9, '#5a3d33');
+      { const lw = P.textWidth('KMW') + 1, lx = Math.round(98 - (lw + 4) / 2); P.rect(lx - 1, FEET - 3, lw + 6, 8, '#3e2a22'); P.rect(lx, FEET - 2, lw + 4, 7, '#ffffff'); logo(P, lx + 2, FEET - 1); }
       shadow(P, 40); shadow(P, 64); shadow(P, 136);
       fig(ctx, 40, FEET - jump, A(AZUBI, { helmet: null, arms: { l: 'up', r: 'up' } }));
       fig(ctx, 64, FEET - (1 - jump), A(HR, { body: '#8e44ad', pants: '#2c3e50', hair: '#c0703a', badge: true, arms: { r: 'up' } }));
@@ -467,7 +511,7 @@
   const LABELS = {
     m1: 'Der Ausbilder überreicht die Abschlussurkunde, Konfetti fliegt.',
     m2: 'Handschlag über dem Schreibtisch mit unterschriebenem Arbeitsvertrag und Werksausweis.',
-    m3x: 'Vortrag vor einem Board mit neuronalem Netz und Lernkurve.',
+    m3x: 'Vortrag vor einem Board: ein KI-Chip und eine steil ansteigende Lernkurve.',
     m3l: 'Die neue Teamleitung auf einem Podest, das Team jubelt.',
     m4: 'Der erfahrene Kollege übergibt einem jungen Kollegen einen dicken Wissensordner.'
   };
@@ -497,8 +541,8 @@
   function paintAt(key, ctx, t, data) { const P = PX.create(ctx); NOW = t || 0; ctx.clearRect(0, 0, W, H); SCENES[key](ctx, P, t, data); vignette(P); NOW = 0; }
   const has = key => !!SCENES[key];
   const kit = { figure, fig, kid, room, outdoor, cloud, sun, heart, window_, sign, garland, confetti, shadow, plant, lite, dark,
-    logo, logoPlate, dither, lamp, photo, mug, turbine, skyline, balloon, table, MW_GREY, A, live, bubble,
+    logo, logoPlate, kiChip, arrowR, dither, lamp, photo, mug, turbine, skyline, balloon, table, MW_GREY, A, live, bubble,
     W, H, FLOOR, FEET, OUT, S, KMW_RED, AZUBI, MEISTER, HR, CHEF, ME };
 
-  FA.ui.scenes = { canvas, register, paintAt, has, kit, W, H, CAPTIONS, keys: Object.keys(SCENES) };
+  FA.ui.scenes = { canvas, register, paintAt, has, kit, W, H, CAPTIONS, LABELS, keys: Object.keys(SCENES), list: () => Object.keys(SCENES) };
 })(globalThis);

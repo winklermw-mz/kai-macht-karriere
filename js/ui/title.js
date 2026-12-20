@@ -76,6 +76,23 @@
 
   /* Kraftwerk im Mittelgrund (rechts), Frontalansicht; Licht von rechts */
   const GY = 176, OUTC = '#1d1030', KMW_RED = '#e30613', KMW_GREY = '#4d4d4d';   // Markenrot laut kmw-ag.de
+  /* KMW-Logo in höherer Pixelauflösung: Buchstaben als Bitmaps, K rot, MW dunkelgrau.
+   * 'X' = Vollfarbe, 'x' = Kantenglättung (halbe Deckkraft), '.' = leer. */
+  const LOGO_GLYPHS = {
+    K: ['XX....XX', 'XX...XXx', 'XX..XXx.', 'XX.XXx..', 'XXXXx...', 'XXXXX...', 'XXx.XX..', 'XX..xXX.', 'XX...xXX', 'XX....XX'],
+    M: ['XX......XX', 'XXX....XXX', 'XXXX..XXXX', 'XXxXXXXxXX', 'XX.xXXx.XX', 'XX..xx..XX', 'XX......XX', 'XX......XX', 'XX......XX', 'XX......XX'],
+    W: ['XX........XX', 'XX........XX', 'XX........XX', 'XX...xx...XX', 'XX..xXXx..XX', 'XX..XXXX..XX', 'XXxXXxxXXxXX', 'XXXXx..xXXXX', 'XXXx....xXXX', 'XXx......xXX']
+  };
+  function logoHD(P, x, y, measureOnly) {
+    let cx = x;
+    ['K', 'M', 'W'].forEach((ch, i) => {
+      const g = LOGO_GLYPHS[ch], col = i === 0 ? KMW_RED : KMW_GREY, soft = i === 0 ? 'rgba(227,6,19,.45)' : 'rgba(77,77,77,.45)';
+      if (!measureOnly) g.forEach((row, r) => [...row].forEach((c, k) => { if (c === 'X') P.px(cx + k, y + r, col); else if (c === 'x') P.px(cx + k, y + r, soft); }));
+      cx += g[0].length + 2;
+    });
+    return cx - x - 2;
+  }
+
   function bld(P, x, top, w, c) {
     const hh = GY - top;
     P.rect(x - 1, top - 1, w + 2, hh + 1, OUTC);
@@ -131,9 +148,10 @@
     for (let k = 0; k < 12; k++) P.rect(ha.x + 3 + k * 5.5, 140, 4, 3, hash(k, 9) < 0.55 ? '#ffd27a' : '#8a6070');   // Lichtband
     P.rect(ha.x + 2, 145, ha.w - 4, 1, '#a57868');
     [[238, 128], [252, 127], [278, 127]].forEach(([x, y]) => { P.rect(x - 1, y - 1, 7, 4, OUTC); P.rect(x, y, 5, 3, '#9a8a98'); P.rect(x + 3, y, 2, 3, '#c9a090'); });   // Dachlüfter
-    const sw = P.textWidth('KMW', 2), sx = ha.x + 44 - Math.round(sw / 2);
-    P.rect(sx - 4, 148, sw + 8, 16, OUTC); P.rect(sx - 3, 149, sw + 6, 14, '#fbf3ec'); P.rect(sx + sw + 1, 150, 2, 12, '#ffffff');
-    P.text(sx, 151, 'K', KMW_RED, 2); P.text(sx + P.textWidth('K', 2) + 2, 151, 'MW', KMW_GREY, 2);   // Logo: K rot, MW dunkelgrau
+    // KMW-Logo als eigene Pixelgrafik (10 px hoch, 2 px Strichstärke) statt der 3×5-Schrift
+    const sw = logoHD(P, 0, 0, true), sx = ha.x + 40 - Math.round(sw / 2);
+    P.rect(sx - 4, 147, sw + 8, 17, OUTC); P.rect(sx - 3, 148, sw + 6, 15, '#fbf3ec'); P.rect(sx - 3, 148, sw + 6, 1, '#ffffff'); P.rect(sx + sw + 1, 149, 2, 13, '#efe4d8');
+    logoHD(P, sx, 150);
     P.rect(sx - 3, 161, sw + 6, 2, KMW_RED);
     P.rect(ha.x + 5, 151, 14, GY - 154, '#8a6a70');                         // Rolltor
     for (let y = 153; y < GY - 3; y += 2) P.rect(ha.x + 5, y, 14, 1, '#7a5a62');

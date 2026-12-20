@@ -208,48 +208,179 @@
     ibubble(P, 58, 8, 30, 16, 1, false, (x, y) => { if (look) { ICON.gear(P, x + 3, y + 3); ICON.warn(P, x + 16, y + 2); } else { ICON.thumb(P, x + 4, y + 3); ICON.check(P, x + 16, y + 4); } });
   }, 'In der Werkstatt zeigt das Tablet: Das Lager der Pumpe wird müde. Der Meister nickt, während der Azubi darunter liegt und schraubt; im Radio läuft Musik.');
 
-  /* Weggabelung: Kai steht an der Abzweigung, links Ziel A, rechts Ziel B */
-  function mini(P, x, y, c, hair) { P.rect(x - 2, y - 6, 5, 6, c); P.rect(x - 2, y - 1, 2, 1, '#2b3140'); P.rect(x + 1, y - 1, 2, 1, '#2b3140'); P.rect(x - 1, y - 10, 3, 4, '#f0b38f'); P.rect(x - 1, y - 10, 3, 1, hair || '#5a3a24'); }
-  function hall(P, x, y, w, h, c, roof) { P.rect(x - 1, y - h - 1, w + 2, h + 2, OUT); P.rect(x, y - h, w, h, c); P.rect(x, y - h, w, 1, lite(c)); if (roof) P.rect(x - 2, y - h - 3, w + 4, 3, roof); }
+  /* Weggabelung: Kai steht an der Abzweigung, links Ziel A, rechts Ziel B.
+   * Die Ziele sind kleine, detaillierte Gebäude mit Licht- und Schattenseite, Fenstern, Türen und Leben davor. */
+  function mini(P, x, y, c, hair, o) {
+    o = o || {};
+    P.rect(x - 2, y - 1, 2, 1, '#2b2b33'); P.rect(x + 1, y - 1, 2, 1, '#2b2b33');                     // Schuhe
+    P.rect(x - 2, y - 4, 2, 3, o.pants || '#3b4252'); P.rect(x + 1, y - 4, 2, 3, o.pants || '#3b4252');   // Beine
+    P.rect(x - 2, y - 8, 5, 4, c); P.rect(x + 2, y - 8, 1, 4, dark(c));                               // Oberkörper
+    P.rect(x - 3, y - 8, 1, 3, c); P.rect(x + 3, y - (o.wave ? 11 : 8), 1, 3, c);                       // Arme
+    if (o.wave) P.px(x + 3, y - 12, '#f0b38f');
+    P.rect(x - 1, y - 11, 3, 3, '#f0b38f'); P.rect(x - 1, y - 12, 3, 1, hair || '#5a3a24'); P.px(x - 1, y - 11, hair || '#5a3a24');
+    if (o.helmet) P.rect(x - 2, y - 12, 5, 1, o.helmet);
+  }
+  function win(P, x, y, w, hh, o) {
+    o = o || {};
+    P.rect(x - 1, y - 1, w + 2, hh + 2, o.frame || '#5d6670');
+    P.rect(x, y, w, hh, o.lit ? '#ffe9a8' : (o.glass || '#9fd3f0'));
+    P.px(x, y, o.lit ? '#fff6d8' : '#e6f6ff'); if (w > 2) P.px(x + 1, y, o.lit ? '#fff6d8' : '#e6f6ff');
+    if (!o.lit) P.px(x + w - 1, y + hh - 1, '#6fa8c8');
+    if (o.cross && w > 3) { P.rect(x + (w >> 1), y, 1, hh, o.frame || '#5d6670'); if (hh > 3) P.rect(x, y + (hh >> 1), w, 1, o.frame || '#5d6670'); }
+  }
+  function bush(P, x, y, c) { c = c || '#3f8f3a'; P.disc(x, y - 2, 3, dark(c)); P.disc(x - 2, y - 2, 2, c); P.disc(x + 1, y - 3, 2, c); P.px(x - 2, y - 4, lite(c)); P.px(x + 1, y - 5, lite(c)); }
+  function tree(P, x, y) { P.rect(x, y - 6, 2, 6, '#6b4a2b'); P.disc(x + 1, y - 10, 5, '#2f7d32'); P.disc(x - 1, y - 11, 3, '#3f9a3f'); P.disc(x + 3, y - 8, 3, '#2a6b2c'); P.px(x - 2, y - 13, '#7cc96f'); P.px(x, y - 14, '#7cc96f'); }
+  /** Quader in Frontalansicht mit Licht- und Schattenkante. */
+  function block(P, x, y, w, hh, c) { P.rect(x - 1, y - 1, w + 2, hh + 2, dark(dark(c))); P.rect(x, y, w, hh, c); P.rect(x, y, w, 1, lite(c)); P.rect(x, y, 1, hh, lite(c)); P.rect(x + w - 2, y + 1, 2, hh - 1, dark(c)); }
   const ZIELE = {
     start: [
-      (P, t) => {   // Lehrwerkstatt: Halle mit Sheddach, Zahnrad dreht
-        hall(P, 14, 66, 40, 16, '#c9cdd1');
-        for (let k = 0; k < 4; k++) P.poly([[14 + k * 10, 50], [24 + k * 10, 50], [24 + k * 10, 44]], k % 2 ? '#7d858f' : '#5f6670');
-        P.rect(30, 56, 8, 10, '#5f6670'); P.rect(18, 55, 8, 5, '#bfe6ff'); P.rect(42, 55, 8, 5, '#bfe6ff');
-        ICON.gear(P, 26, 30 + (blink(t, 2) ? 1 : 0), '#f08a24'); ICON.gear(P, 36, 34, '#7d858f');
+      (P, t) => {   // Lehrwerkstatt der KMW: Halle mit Sheddach, Rolltor, Werkbank und Azubi
+        const x0 = 6, y0 = 64, w = 50, h = 18;
+        // Sheddach: vier Zähne, steile Seite verglast
+        for (let k = 0; k < 4; k++) {
+          const sx = x0 + k * 12 + 1;
+          P.poly([[sx - 1, y0 - h], [sx + 12, y0 - h], [sx + 12, y0 - h - 8]], '#4a5058');
+          P.poly([[sx, y0 - h], [sx + 11, y0 - h], [sx + 11, y0 - h - 7]], '#7b838d');
+          P.rect(sx + 11, y0 - h - 7, 1, 7, '#bfe6ff'); P.rect(sx + 10, y0 - h - 5, 1, 5, '#9fd3f0');
+          P.line(sx + 1, y0 - h - 1, sx + 10, y0 - h - 6, '#9aa3ad');
+        }
+        block(P, x0, y0 - h, w, h, '#d4d9de');
+        for (let x = x0 + 3; x < x0 + w - 2; x += 3) P.rect(x, y0 - h + 2, 1, h - 3, '#c3c9cf');   // Trapezblech
+        P.rect(x0, y0 - h + 1, w, 1, '#e30613');                                                     // rote KMW-Linie
+        // Rolltor halb offen, drinnen Funken an der Werkbank
+        P.rect(x0 + 18, y0 - 13, 15, 13, '#3d4249'); P.rect(x0 + 19, y0 - 12, 13, 6, '#9aa3ad');
+        for (let y = y0 - 12; y < y0 - 6; y += 2) P.rect(x0 + 19, y, 13, 1, '#7d858f');
+        P.rect(x0 + 19, y0 - 6, 13, 6, '#2a2e33'); P.rect(x0 + 21, y0 - 3, 9, 1, '#6d4c41');
+        if (blink(t, 4)) { P.px(x0 + 25, y0 - 5, '#ffd166'); P.px(x0 + 27, y0 - 6, '#ff9f1c'); P.px(x0 + 24, y0 - 6, '#fff3b0'); }
+        P.rect(x0 + 17, y0 - 14, 17, 1, '#f4d35e');                                                  // Warnstreifen
+        for (let x = x0 + 17; x < x0 + 34; x += 4) P.rect(x, y0 - 14, 2, 1, '#2b2b2b');
+        win(P, x0 + 4, y0 - 11, 9, 5, { cross: true }); win(P, x0 + 38, y0 - 11, 8, 5, { cross: true });
+        // Zahnrad-Emblem links, KMW-Schild rechts
+        const g = Math.floor((t || 0) * 3) % 2;
+        P.disc(x0 + 8, y0 - h + 5, 3, '#f08a24'); P.disc(x0 + 8, y0 - h + 5, 1, '#ffffff');
+        for (let a = 0; a < 4; a++) { const ang = a * Math.PI / 2 + g * Math.PI / 4; P.px(x0 + 8 + Math.round(Math.cos(ang) * 4), y0 - h + 5 + Math.round(Math.sin(ang) * 4), '#f08a24'); }
+        { const lw = P.textWidth('KMW') + 1; P.rect(x0 + 34, y0 - h + 2, lw + 4, 8, '#9aa3ad'); P.rect(x0 + 35, y0 - h + 3, lw + 2, 6, '#ffffff'); logo(P, x0 + 36, y0 - h + 3); }
+        // Palette mit Kisten, Werkzeugkiste, Azubi winkt
+        P.rect(x0 + 37, y0 - 1, 9, 1, '#8d6e4a'); P.rect(x0 + 38, y0 - 5, 4, 4, '#c08a4e'); P.rect(x0 + 38, y0 - 5, 4, 1, '#d9a46a'); P.rect(x0 + 42, y0 - 4, 3, 3, '#a8743e');
+        P.rect(x0 + 2, y0 - 3, 6, 3, '#c0392b'); P.rect(x0 + 2, y0 - 3, 6, 1, '#e74c3c'); P.rect(x0 + 4, y0 - 4, 2, 1, '#2b2b2b');
+        mini(P, x0 + 15, y0 + 1, '#2e6fb5', '#7a4a28', { helmet: '#f4d35e', pants: '#24548a', wave: blink(t, 1.5) });
+        bush(P, x0 + 52, y0 + 1);
       },
-      (P, t) => {   // Hochschule: Säulen, Giebel, Doktorhut schwebt
-        P.poly([[144, 46], [168, 36], [192, 46]], OUT); P.poly([[147, 45], [168, 37], [189, 45]], '#e9e1cf');
-        hall(P, 146, 66, 44, 19, '#f4ead8'); for (let k = 0; k < 5; k++) P.rect(150 + k * 9, 49, 3, 15, '#d8ccb4');
-        P.rect(164, 58, 8, 8, '#8d5a3b');
-        const b = blink(t, 1.5); P.rect(160, 22 + b, 16, 3, OUT); P.rect(164, 25 + b, 8, 3, OUT); P.line(175, 23 + b, 178, 30 + b, '#ffd166'); P.rect(177, 30 + b, 2, 2, '#ffd166');
+      (P, t) => {   // Hochschule: Säulenportal mit Giebel, Treppe, Fahne, Studierende
+        const x0 = 142, y0 = 64;
+        tree(P, x0 - 2, y0); tree(P, x0 + 52, y0);
+        block(P, x0 + 2, y0 - 20, 48, 20, '#efe3cc');
+        P.rect(x0 + 1, y0 - 21, 50, 2, '#d8c9ac'); P.rect(x0 + 1, y0 - 21, 50, 1, '#f7efdf');               // Gesims
+        for (let k = 0; k < 2; k++) { win(P, x0 + 5, y0 - 17 + k * 8, 4, 5, { cross: true, frame: '#8a7a60' }); win(P, x0 + 43, y0 - 17 + k * 8, 4, 5, { cross: true, frame: '#8a7a60' }); }
+        // Portikus: Giebel, Gebälk, Säulen
+        P.poly([[x0 + 11, y0 - 21], [x0 + 26, y0 - 30], [x0 + 41, y0 - 21]], '#8a7a60');
+        P.poly([[x0 + 13, y0 - 22], [x0 + 26, y0 - 29], [x0 + 39, y0 - 22]], '#f7efdf');
+        P.disc(x0 + 26, y0 - 25, 2, '#c9a64a'); P.px(x0 + 26, y0 - 25, '#fff3b0');                         // Emblem
+        P.rect(x0 + 11, y0 - 22, 31, 2, '#d8c9ac');
+        for (let k = 0; k < 5; k++) { const cx = x0 + 13 + k * 6; P.rect(cx, y0 - 20, 3, 15, '#f7efdf'); P.rect(cx + 2, y0 - 20, 1, 15, '#d8c9ac'); P.rect(cx - 1, y0 - 20, 5, 1, '#d8c9ac'); P.rect(cx - 1, y0 - 6, 5, 1, '#d8c9ac'); }
+        P.rect(x0 + 15, y0 - 19, 23, 13, 'rgba(90,70,50,.18)');                                              // Schatten hinter den Säulen
+        P.rect(x0 + 24, y0 - 15, 5, 9, '#7a4a2b'); P.rect(x0 + 24, y0 - 15, 5, 1, '#5a3a24'); P.px(x0 + 27, y0 - 10, '#ffd166');
+        for (let k = 0; k < 3; k++) P.rect(x0 + 10 - k * 2, y0 - 5 + k * 2, 33 + k * 4, 2, k % 2 ? '#d8cdb8' : '#e8decb');   // Treppe
+        // Fahne auf dem Dach
+        P.rect(x0 + 26, y0 - 40, 1, 11, '#5f6670');
+        const fw = blink(t, 2); P.rect(x0 + 27, y0 - 40, 7, 4, '#2e6fb5'); P.rect(x0 + 27 + 6, y0 - 40 + fw, 1, 4 - fw, '#24548a'); P.rect(x0 + 27, y0 - 40, 7, 1, '#4d8ad1');
+        // Studierende mit Buch
+        mini(P, x0 + 8, y0 + 2, '#8e44ad', '#c9a36a'); P.rect(x0 + 10, y0 - 6, 2, 3, '#e74c3c');
+        mini(P, x0 + 46, y0 + 2, '#16a085', '#2b1d14', { wave: blink(t, 1.2) });
       }],
     karriere: [
-      (P, t) => {   // Fachlaufbahn: Board mit neuronalem Netz, Lupe
-        P.rect(14, 38, 40, 26, OUT); P.rect(15, 39, 38, 24, '#ffffff'); P.rect(22, 64, 2, 3, OUT); P.rect(44, 64, 2, 3, OUT);
-        const L = [[20, [44, 52, 58]], [33, [42, 50, 56]], [46, [47, 54]]];
-        L.forEach(([x, ys], i) => { if (i < 2) ys.forEach(y => L[i + 1][1].forEach(y2 => P.line(x, y, L[i + 1][0], y2, '#c9ced6'))); });
-        L.forEach(([x, ys], i) => ys.forEach((y, j) => P.disc(x, y, 2, (blink(t, 3) + j + i) % 3 ? '#2e6fb5' : '#ffd166')));
-        ICON.lens(P, 50, 28);
+      (P, t) => {   // Fachlaufbahn: Kompetenzzentrum mit Glasfassade und KI-Chip auf dem Dach
+        const x0 = 8, y0 = 64;
+        block(P, x0, y0 - 24, 44, 24, '#5d6d7e');
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) win(P, x0 + 3 + c * 8, y0 - 21 + r * 7, 6, 5, { frame: '#3d4a57', glass: '#8cc7e8', lit: (r * 5 + c) % 4 === 1 });
+        P.line(x0 + 6, y0 - 21, x0 + 14, y0 - 6, 'rgba(255,255,255,.35)');                                  // Spiegelung
+        P.rect(x0 + 17, y0 - 7, 9, 7, '#2b3640'); P.rect(x0 + 18, y0 - 6, 3, 6, '#8cc7e8'); P.rect(x0 + 22, y0 - 6, 3, 6, '#8cc7e8');   // Glastür
+        P.rect(x0 - 1, y0 - 25, 46, 2, '#3d4a57');
+        // KI-Chip als Dachschild
+        P.rect(x0 + 21, y0 - 29, 2, 4, '#3d4a57');
+        K.kiChip(P, x0 + 22, y0 - 37, t);
+        // Fachexpertin mit Laptop, Bank, Fahrradständer
+        mini(P, x0 + 36, y0 + 2, '#c0392b', '#3a2418'); P.rect(x0 + 37, y0 - 6, 4, 3, '#9aa3ad'); P.rect(x0 + 38, y0 - 6, 2, 2, '#4cc9f0');
+        P.rect(x0 + 2, y0 - 3, 10, 1, '#8d6e4a'); P.rect(x0 + 3, y0 - 2, 1, 2, '#5d4037'); P.rect(x0 + 10, y0 - 2, 1, 2, '#5d4037');
+        bush(P, x0 + 48, y0 + 1, '#4a9a44');
       },
-      (P, t) => {   // Teamleitung: kleines Team auf dem Podest, Fahne
-        P.rect(150, 58, 36, 8, OUT); P.rect(151, 59, 34, 7, '#c9b28f'); P.rect(151, 59, 34, 1, '#ddc8a6');
-        P.rect(182, 30, 1, 28, '#5f6670'); P.rect(183, 30, 9, 6, KMW_RED); P.rect(183, 30 + (blink(t, 2) ? 1 : 0), 9, 1, '#ff8a80');
-        mini(P, 158, 58, '#2e6fb5'); mini(P, 168, 58 - (blink(t, 2) ? 1 : 0), KMW_RED, '#e3c16f'); mini(P, 177, 58, '#27ae60', '#2b2b2b');
-        ICON.heart(P, 164, 38 + (blink(t, 2) ? -1 : 0));
+      (P, t) => {   // Teamleitung: Bürogebäude mit Besprechungsraum, davor das Team beim Abklatschen
+        const x0 = 146, y0 = 64;
+        tree(P, x0 + 48, y0);
+        block(P, x0, y0 - 22, 42, 22, '#e8d9c0');
+        P.rect(x0 - 2, y0 - 24, 46, 3, '#b0523a'); P.rect(x0 - 2, y0 - 24, 46, 1, '#d0705a');            // Dachkante
+        // großes Fenster: Besprechungsraum mit Tisch, Flipchart und Köpfen
+        P.rect(x0 + 4, y0 - 19, 34, 10, '#5d4b3a'); P.rect(x0 + 5, y0 - 18, 32, 8, '#ffe9a8');
+        P.rect(x0 + 9, y0 - 13, 22, 2, '#8d6e4a');
+        [[12, '#2e6fb5'], [18, '#c0392b'], [24, '#27ae60'], [30, '#8e44ad']].forEach(([dx, c], i) => { P.rect(x0 + dx, y0 - 16 + (i === 1 && blink(t, 2) ? -1 : 0), 3, 3, '#f0b38f'); P.rect(x0 + dx - 1, y0 - 13, 5, 2, c); });
+        P.rect(x0 + 34, y0 - 18, 3, 5, '#ffffff'); P.px(x0 + 35, y0 - 16, KMW_RED);
+        win(P, x0 + 4, y0 - 7, 6, 5, { cross: true, frame: '#8a7a60' }); win(P, x0 + 32, y0 - 7, 6, 5, { cross: true, frame: '#8a7a60' });
+        P.rect(x0 + 17, y0 - 8, 8, 8, '#7a4a2b'); P.rect(x0 + 17, y0 - 8, 8, 1, '#5a3a24'); P.px(x0 + 23, y0 - 4, '#ffd166');
+        // Team: Leitung in der Mitte auf der Stufe, Abklatschen
+        P.rect(x0 + 16, y0 + 1, 10, 2, '#c9b28f'); P.rect(x0 + 16, y0 + 1, 10, 1, '#ddc8a6');
+        const j = blink(t, 2);
+        mini(P, x0 + 10, y0 + 2, '#2e6fb5', '#7a4a28', { wave: j });
+        mini(P, x0 + 21, y0 + 1 - j, '#34495e', '#8a8f96', { wave: true });
+        mini(P, x0 + 32, y0 + 2, '#27ae60', '#2b2b2b', { wave: !j });
+        if (j) { P.px(x0 + 17, y0 - 13, '#fff3b0'); P.px(x0 + 16, y0 - 14, '#fff3b0'); P.px(x0 + 18, y0 - 14, '#fff3b0'); }
       }],
     projekt: [
-      (P, t) => {   // Infrastruktur: Kraftwerk mit Schornstein, Strommast, Batteriespeicher
-        hall(P, 10, 66, 24, 14, '#9aa3ad'); P.rect(24, 36, 6, 16, OUT); P.rect(25, 37, 4, 15, '#c9ced6'); P.rect(25, 40, 4, 2, KMW_RED);
-        for (let k = 0; k < 3; k++) { const ph = ((t || 0) * 0.5 + k / 3) % 1; P.disc(27 + Math.round(ph * 6), 33 - Math.round(ph * 14), 2 + Math.round(ph * 2), 'rgba(255,255,255,' + (0.8 - ph * 0.6).toFixed(2) + ')'); }
-        P.line(44, 66, 48, 36, '#5f6670'); P.line(52, 66, 48, 36, '#5f6670'); P.rect(42, 42, 13, 1, '#5f6670'); P.rect(44, 48, 9, 1, '#5f6670'); P.line(45, 56, 51, 50, '#5f6670');
-        P.rect(36, 58, 14, 8, OUT); P.rect(37, 59, 12, 7, '#ecf0f1'); P.rect(39, 61, 8, 3, '#95e06c'); P.rect(39, 61, 2 + (Math.floor((t || 0) * 2) % 4) * 2, 3, '#27ae60');
+      (P, t) => {   // Infrastruktur: Kraftwerksblock mit Schornstein, Trafo, Strommast und Batteriespeicher
+        const x0 = 4, y0 = 64;
+        // Schornstein rot-weiß mit Rauch
+        P.rect(x0 + 21, y0 - 40, 6, 22, '#d9dde1'); P.rect(x0 + 25, y0 - 40, 2, 22, '#b9bfc5');
+        for (let y = y0 - 40; y < y0 - 18; y += 6) P.rect(x0 + 21, y, 6, 3, '#d64535');
+        P.rect(x0 + 20, y0 - 41, 8, 1, '#5f6670');
+        for (let k = 0; k < 3; k++) { const ph = ((t || 0) * 0.45 + k / 3) % 1; P.disc(x0 + 24 + Math.round(ph * 7), y0 - 44 - Math.round(ph * 12), 2 + Math.round(ph * 2), 'rgba(255,255,255,' + (0.85 - ph * 0.65).toFixed(2) + ')'); }
+        // Kesselhaus und Maschinenhalle
+        block(P, x0 + 2, y0 - 20, 20, 20, '#9aa6b2'); block(P, x0 + 22, y0 - 14, 18, 14, '#b4bec8');
+        for (let c = 0; c < 3; c++) win(P, x0 + 5 + c * 5, y0 - 17, 3, 7, { frame: '#5d6670', glass: '#7fb8d8' });
+        win(P, x0 + 25, y0 - 11, 12, 3, { frame: '#5d6670' });
+        P.rect(x0 + 6, y0 - 7, 7, 7, '#5d6670'); P.rect(x0 + 7, y0 - 6, 5, 6, '#7d858f');
+        P.rect(x0 + 24, y0 - 6, 13, 1, KMW_RED);
+        // Rohrbrücke
+        P.rect(x0 + 2, y0 - 22, 38, 1, '#7d858f'); P.rect(x0 + 2, y0 - 23, 38, 1, '#c3cbd3');
+        // Strommast mit Leitung
+        const px = x0 + 50;
+        P.line(px - 4, y0, px, y0 - 30, '#5f6670'); P.line(px + 4, y0, px, y0 - 30, '#5f6670');
+        P.rect(px - 7, y0 - 24, 15, 1, '#5f6670'); P.rect(px - 5, y0 - 17, 11, 1, '#5f6670');
+        P.line(px - 3, y0 - 6, px + 3, y0 - 13, '#5f6670'); P.line(px + 3, y0 - 6, px - 3, y0 - 13, '#5f6670');
+        [-7, 7].forEach(dx => P.px(px + dx, y0 - 23, '#c3cbd3'));
+        for (let x = px - 7; x > x0 + 40; x--) P.px(x, y0 - 22 + Math.round(Math.pow((x - (px - 7)) / 6, 2) * 0.4), '#3d4249');
+        // Batteriespeicher-Container mit Ladeanzeige
+        const lvl = Math.floor((t || 0) * 2) % 4;
+        { const bx = x0 + 58, by = y0 - 8;
+          block(P, bx, by, 14, 8, '#ecf0f1');
+          for (let i = 0; i < 4; i++) P.rect(bx + 2 + i * 3, by + 2, 2, 4, i <= lvl ? '#27ae60' : '#c9d2d8');
+          P.rect(bx, by, 14, 1, KMW_RED);
+        }
       },
-      (P, t) => {   // Digital & Wärme: Rechenzentrum mit LEDs, Wärmepumpe mit Wärmewellen
-        hall(P, 140, 66, 30, 22, '#3d4450'); for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) P.px(144 + c * 5, 49 + r * 4, (r * 5 + c + Math.floor((t || 0) * 4)) % 3 ? '#4cc9f0' : '#95e06c');
-        hall(P, 174, 66, 16, 12, '#ecf0f1'); P.disc(182, 60, 4, OUT); P.disc(182, 60, 3, '#9aa3ad'); const a = (t || 0) * 6; P.line(182, 60, 182 + Math.round(Math.cos(a) * 3), 60 + Math.round(Math.sin(a) * 3), OUT);
-        for (let k = 0; k < 3; k++) { const ph = ((t || 0) * 0.7 + k / 3) % 1, yy = 52 - Math.round(ph * 14); P.px(178 + k * 4 + Math.round(Math.sin(ph * 9) * 1.5), yy, ph < 0.6 ? '#ff8a5c' : '#ffc4a8'); P.px(178 + k * 4 + Math.round(Math.sin(ph * 9 + 1) * 1.5), yy - 1, ph < 0.6 ? '#ff8a5c' : '#ffc4a8'); }
+      (P, t) => {   // Digital & Wärme: Rechenzentrum mit Rückkühlern auf dem Dach und Großwärmepumpe mit Rohren
+        const x0 = 138, y0 = 64;
+        block(P, x0, y0 - 22, 32, 22, '#3f4652');
+        for (let x = x0 + 2; x < x0 + 30; x += 2) P.rect(x, y0 - 19, 1, 6, '#353b45');                      // Lüftungsgitter
+        P.rect(x0 + 2, y0 - 12, 28, 6, '#1f242b');
+        for (let c = 0; c < 9; c++) P.px(x0 + 4 + c * 3, y0 - 10, (c + Math.floor((t || 0) * 4)) % 3 ? '#4cc9f0' : '#95e06c');
+        for (let c = 0; c < 9; c++) P.px(x0 + 4 + c * 3, y0 - 8, (c * 2 + Math.floor((t || 0) * 5)) % 4 ? '#4cc9f0' : '#ffd166');
+        P.rect(x0 + 13, y0 - 5, 6, 5, '#2b3036'); P.px(x0 + 17, y0 - 3, '#95e06c');
+        // Rückkühler mit drehenden Lüftern
+        for (let k = 0; k < 3; k++) {
+          const fx = x0 + 5 + k * 10;
+          P.rect(fx - 4, y0 - 27, 9, 5, '#9aa3ad'); P.rect(fx - 4, y0 - 27, 9, 1, '#c3cbd3');
+          P.disc(fx, y0 - 25, 2, '#5d6670'); const a = (t || 0) * 8 + k;
+          P.line(fx - Math.round(Math.cos(a) * 2), y0 - 25 - Math.round(Math.sin(a) * 2), fx + Math.round(Math.cos(a) * 2), y0 - 25 + Math.round(Math.sin(a) * 2), '#c3cbd3');
+        }
+        // Wärmepumpe: Gehäuse mit großem Ventilator, Rohre rot (warm) und blau (kalt) ins Erdreich
+        const hx = x0 + 37;
+        block(P, hx, y0 - 16, 20, 16, '#ecf0f1');
+        P.disc(hx + 10, y0 - 9, 5, '#5d6670'); P.disc(hx + 10, y0 - 9, 4, '#9aa3ad');
+        const a = (t || 0) * 6;
+        for (let k = 0; k < 3; k++) { const b = a + k * 2.09; P.line(hx + 10, y0 - 9, hx + 10 + Math.round(Math.cos(b) * 4), y0 - 9 + Math.round(Math.sin(b) * 4), '#5d6670'); }
+        P.disc(hx + 10, y0 - 9, 1, '#2b3036');
+        P.rect(hx + 2, y0 - 15, 6, 2, KMW_RED); P.rect(hx + 13, y0 - 15, 5, 1, '#95e06c');
+        P.rect(hx - 4, y0 - 6, 4, 2, '#d64535'); P.rect(hx - 4, y0 - 3, 4, 2, '#2e6fb5'); P.rect(hx - 5, y0 - 6, 2, 6, '#d64535'); P.rect(hx - 3, y0 - 3, 1, 3, '#2e6fb5');
+        // Wärmewellen
+        for (let k = 0; k < 3; k++) { const ph = ((t || 0) * 0.7 + k / 3) % 1, yy = y0 - 18 - Math.round(ph * 12), c = ph < 0.6 ? '#ff8a5c' : '#ffc4a8'; P.px(hx + 5 + k * 5 + Math.round(Math.sin(ph * 9) * 1.5), yy, c); P.px(hx + 5 + k * 5 + Math.round(Math.sin(ph * 9 + 1) * 1.5), yy - 1, c); }
       }]
   };
   S.register('weggabelung', (ctx, P, t, data) => {
@@ -341,7 +472,6 @@
     live(ctx, 150, FEET, A(HR, { glasses: true, arms: { r: 'give' }, body: '#3d4a5c' }), true, t, 2);
     P.line(lx + 4, 41, lx + 11, 45, OUT); P.line(lx + 4, 42, lx + 11, 46, OUT); P.disc(lx, 38, 5, OUT); P.disc(lx, 38, 4, 'rgba(191,230,255,.6)'); P.px(lx - 2, 36, '#ffffff');
     live(ctx, 40, FEET, A(ME, { wow: true, sweat: true, arms: { r: 'phone' }, nophone: true }), false, t, 3);
-    ibubble(P, 4, 8, 26, 16, 1, true, (x, y) => { ICON.warn(P, x + 3, y + 2); ICON.q(P, x + 17, y + 1, KMW_RED); });
   }, 'Sicherheitsprüfung: Eine Prüferin geht mit der Lupe die Checkliste auf dem Laptop durch, rote Kreuze und grüne Haken erscheinen; der Kollege daneben schwitzt.');
 
   /** Ordnet eine Frage- oder Szenariokarte einem Motiv zu (erster passender Tag gewinnt). */
