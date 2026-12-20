@@ -21,17 +21,17 @@
 
   /* Laufbahn-Profile: jede Abzweigung prägt den Rest der Karriere */
   const TRACKS = {
-    ausbildung: { slot: 'start', label: 'Praxisprofi', icon: '🔧',
+    ausbildung: { slot: 'start', label: 'Praxisprofi', icon: '🔧', pro: 'Praxisaufgaben bringen mehr', contra: 'Fragen bringen weniger',
       plus: 'Praxisaufgaben +1 Kompetenz', minus: 'eher leichte Fragen (weniger Punkte je Frage)' },
-    studium: { slot: 'start', label: 'Theoriestark', icon: '🎓',
+    studium: { slot: 'start', label: 'Theoriestark', icon: '🎓', pro: 'Richtige Antworten bringen mehr', contra: 'Schwerere Fragen, Fehler kosten',
       plus: 'jede richtige Antwort +1 Kompetenz', minus: 'schwerere Fragen; falsche Antwort +1 Risiko' },
-    experte: { slot: 'karriere', label: 'Fachexpertise', icon: '🧪',
+    experte: { slot: 'karriere', label: 'Fachexpertise', icon: '🧪', pro: 'Bonus bei KI-Wissensfragen', contra: 'Kein Extra am Zahltag',
       plus: 'Wissensfragen zu KI allgemein +1 Kompetenz', minus: 'keine Führungszulage' },
-    fuehrung: { slot: 'karriere', label: 'Führungsverantwortung', icon: '👔',
+    fuehrung: { slot: 'karriere', label: 'Führungsverantwortung', icon: '👔', pro: 'Szenarien bringen doppelt', contra: 'Riskante Entscheidungen wiegen schwerer',
       plus: 'Szenarien: Kompetenzgewinn doppelt; Zahltag +1', minus: 'Szenarien: jedes Risiko +1 zusätzlich' },
-    infra: { slot: 'projekt', label: 'Großprojekte', icon: '🏗️',
+    infra: { slot: 'projekt', label: 'Großprojekte', icon: '🏗️', pro: 'Großer Bonus bei Erfolg', contra: 'Hohes Risiko bei Fehlschlag',
       plus: 'Projekterfolg +2 Kompetenz extra', minus: 'Fehlschlag +2 Risiko extra' },
-    digital: { slot: 'projekt', label: 'Agil & digital', icon: '💡',
+    digital: { slot: 'projekt', label: 'Agil & digital', icon: '💡', pro: 'Teilerfolg reicht schon', contra: 'Kein Extra-Bonus bei Erfolg',
       plus: 'Teilerfolg zählt als abgeschlossenes Projekt', minus: 'kein Extra-Bonus bei Erfolg' }
   };
   const has = (p, t) => !!p.tracks && Object.values(p.tracks).includes(t);

@@ -208,6 +208,71 @@
     ibubble(P, 58, 8, 30, 16, 1, false, (x, y) => { if (look) { ICON.gear(P, x + 3, y + 3); ICON.warn(P, x + 16, y + 2); } else { ICON.thumb(P, x + 4, y + 3); ICON.check(P, x + 16, y + 4); } });
   }, 'In der Werkstatt zeigt das Tablet: Das Lager der Pumpe wird müde. Der Meister nickt, während der Azubi darunter liegt und schraubt; im Radio läuft Musik.');
 
+  /* Weggabelung: Kai steht an der Abzweigung, links Ziel A, rechts Ziel B */
+  function mini(P, x, y, c, hair) { P.rect(x - 2, y - 6, 5, 6, c); P.rect(x - 2, y - 1, 2, 1, '#2b3140'); P.rect(x + 1, y - 1, 2, 1, '#2b3140'); P.rect(x - 1, y - 10, 3, 4, '#f0b38f'); P.rect(x - 1, y - 10, 3, 1, hair || '#5a3a24'); }
+  function hall(P, x, y, w, h, c, roof) { P.rect(x - 1, y - h - 1, w + 2, h + 2, OUT); P.rect(x, y - h, w, h, c); P.rect(x, y - h, w, 1, lite(c)); if (roof) P.rect(x - 2, y - h - 3, w + 4, 3, roof); }
+  const ZIELE = {
+    start: [
+      (P, t) => {   // Lehrwerkstatt: Halle mit Sheddach, Zahnrad dreht
+        hall(P, 14, 66, 40, 16, '#c9cdd1');
+        for (let k = 0; k < 4; k++) P.poly([[14 + k * 10, 50], [24 + k * 10, 50], [24 + k * 10, 44]], k % 2 ? '#7d858f' : '#5f6670');
+        P.rect(30, 56, 8, 10, '#5f6670'); P.rect(18, 55, 8, 5, '#bfe6ff'); P.rect(42, 55, 8, 5, '#bfe6ff');
+        ICON.gear(P, 26, 30 + (blink(t, 2) ? 1 : 0), '#f08a24'); ICON.gear(P, 36, 34, '#7d858f');
+      },
+      (P, t) => {   // Hochschule: Säulen, Giebel, Doktorhut schwebt
+        P.poly([[144, 46], [168, 36], [192, 46]], OUT); P.poly([[147, 45], [168, 37], [189, 45]], '#e9e1cf');
+        hall(P, 146, 66, 44, 19, '#f4ead8'); for (let k = 0; k < 5; k++) P.rect(150 + k * 9, 49, 3, 15, '#d8ccb4');
+        P.rect(164, 58, 8, 8, '#8d5a3b');
+        const b = blink(t, 1.5); P.rect(160, 22 + b, 16, 3, OUT); P.rect(164, 25 + b, 8, 3, OUT); P.line(175, 23 + b, 178, 30 + b, '#ffd166'); P.rect(177, 30 + b, 2, 2, '#ffd166');
+      }],
+    karriere: [
+      (P, t) => {   // Fachlaufbahn: Board mit neuronalem Netz, Lupe
+        P.rect(14, 38, 40, 26, OUT); P.rect(15, 39, 38, 24, '#ffffff'); P.rect(22, 64, 2, 3, OUT); P.rect(44, 64, 2, 3, OUT);
+        const L = [[20, [44, 52, 58]], [33, [42, 50, 56]], [46, [47, 54]]];
+        L.forEach(([x, ys], i) => { if (i < 2) ys.forEach(y => L[i + 1][1].forEach(y2 => P.line(x, y, L[i + 1][0], y2, '#c9ced6'))); });
+        L.forEach(([x, ys], i) => ys.forEach((y, j) => P.disc(x, y, 2, (blink(t, 3) + j + i) % 3 ? '#2e6fb5' : '#ffd166')));
+        ICON.lens(P, 50, 28);
+      },
+      (P, t) => {   // Teamleitung: kleines Team auf dem Podest, Fahne
+        P.rect(150, 58, 36, 8, OUT); P.rect(151, 59, 34, 7, '#c9b28f'); P.rect(151, 59, 34, 1, '#ddc8a6');
+        P.rect(182, 30, 1, 28, '#5f6670'); P.rect(183, 30, 9, 6, KMW_RED); P.rect(183, 30 + (blink(t, 2) ? 1 : 0), 9, 1, '#ff8a80');
+        mini(P, 158, 58, '#2e6fb5'); mini(P, 168, 58 - (blink(t, 2) ? 1 : 0), KMW_RED, '#e3c16f'); mini(P, 177, 58, '#27ae60', '#2b2b2b');
+        ICON.heart(P, 164, 38 + (blink(t, 2) ? -1 : 0));
+      }],
+    projekt: [
+      (P, t) => {   // Infrastruktur: Kraftwerk mit Schornstein, Strommast, Batteriespeicher
+        hall(P, 10, 66, 24, 14, '#9aa3ad'); P.rect(24, 36, 6, 16, OUT); P.rect(25, 37, 4, 15, '#c9ced6'); P.rect(25, 40, 4, 2, KMW_RED);
+        for (let k = 0; k < 3; k++) { const ph = ((t || 0) * 0.5 + k / 3) % 1; P.disc(27 + Math.round(ph * 6), 33 - Math.round(ph * 14), 2 + Math.round(ph * 2), 'rgba(255,255,255,' + (0.8 - ph * 0.6).toFixed(2) + ')'); }
+        P.line(44, 66, 48, 36, '#5f6670'); P.line(52, 66, 48, 36, '#5f6670'); P.rect(42, 42, 13, 1, '#5f6670'); P.rect(44, 48, 9, 1, '#5f6670'); P.line(45, 56, 51, 50, '#5f6670');
+        P.rect(36, 58, 14, 8, OUT); P.rect(37, 59, 12, 7, '#ecf0f1'); P.rect(39, 61, 8, 3, '#95e06c'); P.rect(39, 61, 2 + (Math.floor((t || 0) * 2) % 4) * 2, 3, '#27ae60');
+      },
+      (P, t) => {   // Digital & Wärme: Rechenzentrum mit LEDs, Wärmepumpe mit Wärmewellen
+        hall(P, 140, 66, 30, 22, '#3d4450'); for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) P.px(144 + c * 5, 49 + r * 4, (r * 5 + c + Math.floor((t || 0) * 4)) % 3 ? '#4cc9f0' : '#95e06c');
+        hall(P, 174, 66, 16, 12, '#ecf0f1'); P.disc(182, 60, 4, OUT); P.disc(182, 60, 3, '#9aa3ad'); const a = (t || 0) * 6; P.line(182, 60, 182 + Math.round(Math.cos(a) * 3), 60 + Math.round(Math.sin(a) * 3), OUT);
+        for (let k = 0; k < 3; k++) { const ph = ((t || 0) * 0.7 + k / 3) % 1, yy = 52 - Math.round(ph * 14); P.px(178 + k * 4 + Math.round(Math.sin(ph * 9) * 1.5), yy, ph < 0.6 ? '#ff8a5c' : '#ffc4a8'); P.px(178 + k * 4 + Math.round(Math.sin(ph * 9 + 1) * 1.5), yy - 1, ph < 0.6 ? '#ff8a5c' : '#ffc4a8'); }
+      }]
+  };
+  S.register('weggabelung', (ctx, P, t, data) => {
+    const motiv = (data && data.motiv) || 'start';
+    K.outdoor(P, null, null, { t });
+    K.cloud(P, 70, 12, 22); K.cloud(P, 118 + Math.round(((t || 0) * 2) % 20), 20, 16);
+    // Weg: von unten, teilt sich nach links und rechts
+    const sand = '#d9c49a', rand = '#b8a175';
+    P.poly([[86, 84], [114, 84], [106, 72], [94, 72]], rand); P.poly([[88, 84], [112, 84], [105, 72], [95, 72]], sand);
+    P.poly([[95, 73], [60, 64], [40, 66], [40, 69], [94, 77]], rand); P.poly([[95, 74], [60, 65], [41, 67], [41, 68], [94, 76]], sand);
+    P.poly([[105, 73], [140, 64], [160, 66], [160, 69], [106, 77]], rand); P.poly([[105, 74], [140, 65], [159, 67], [159, 68], [106, 76]], sand);
+    ZIELE[motiv][0](P, t); ZIELE[motiv][1](P, t);
+    // Wegweiser mit A (links) und B (rechts)
+    P.rect(121, 34, 3, 40, OUT); P.rect(122, 34, 1, 40, '#8d5a3b');
+    P.poly([[106, 41], [111, 36], [121, 36], [121, 46], [111, 46]], OUT); P.rect(111, 37, 10, 8, '#ffd166'); P.poly([[107, 41], [111, 37], [111, 45]], '#ffd166'); P.rect(111, 37, 10, 1, '#fff3b0'); P.text(114, 39, 'A', OUT);
+    P.poly([[124, 49], [134, 49], [139, 54], [134, 59], [124, 59]], OUT); P.rect(124, 50, 10, 8, '#ffd166'); P.poly([[134, 50], [138, 54], [134, 58]], '#ffd166'); P.rect(124, 50, 10, 1, '#fff3b0'); P.text(127, 52, 'B', OUT);
+    // Kai schaut abwechselnd nach links und rechts
+    const look = Math.floor((t || 0) * 0.7) % 2 === 1;
+    K.shadow(P, 90, 9);
+    live(ctx, 90, FEET, A(motiv === 'start' ? AZUBI : ME, { arms: { r: 'phone' }, nophone: true }), look, t, 2);
+    ibubble(P, 58, 10, 16, 15, 1, true, (x, y) => ICON.q(P, x + 5, y + 2));
+  }, 'Kai steht an einer Weggabelung mit Wegweiser A und B und überlegt, welcher Weg der richtige ist.');
+
   /* 6 – Besprechung: Roadmap mit Symbolen, Buzzword-Bingo, ein Schläfer */
   S.register('thema-besprechung', (ctx, P, t) => {
     room(P, '#ece6dc', { lamps: [50, 150], floor: '#8d6e63' });

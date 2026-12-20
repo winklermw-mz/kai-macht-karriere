@@ -205,7 +205,7 @@
       let id = opts[0];
       if (opts.length > 1) {
         const fork = E.nodeOf(p).fork;
-        const i = await M.choose({ fork, sub: p.name + ' · ' + remaining + ' Feld(er) übrig', kind: 'start' });
+        const i = await M.choose({ fork, sub: p.name, kind: 'abzweigung' });
         id = opts[i];
         ui.log(p.name + ' wählt: ' + fork.options[i].label + (fork.options[i].track ? ' – Profil „' + E.TRACKS[fork.options[i].track].label + '"' : ''));
       }

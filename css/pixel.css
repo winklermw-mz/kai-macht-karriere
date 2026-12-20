@@ -255,3 +255,8 @@ canvas.portrait { width: 24px; height: 28px; image-rendering: pixelated; display
 .sum-chip { font-size: .8rem; padding: .15rem .5rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
 .card.summary .actions { margin-top: .2rem; }
 @media (max-width: 560px) { .sum-tiles { grid-template-columns: repeat(2, 1fr); } .sum-facts { grid-template-columns: repeat(2, 1fr); } }
+
+/* Abzweigung: Vor- und Nachteil kompakt */
+.option .proco { display: flex; flex-wrap: wrap; gap: .3rem .9rem; margin-top: .35rem; font-size: .88rem; }
+.option .proco .pro { color: #9fe3b4; }
+.option .proco .contra { color: #ff9eb1; }

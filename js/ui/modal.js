@@ -6,7 +6,7 @@
   const { h } = FA.ui;
   const B = FA.board;
 
-  const META = Object.assign({}, B.TYPES, { folge: { icon: '⏳', label: 'Spätfolge' }, netzwerk: { icon: '🤝', label: 'Netzwerk' }, party: { icon: '🎉', label: 'Party' }, pruefung: { icon: '🔎', label: 'Sicherheitsprüfung' } });
+  const META = Object.assign({}, B.TYPES, { folge: { icon: '⏳', label: 'Spätfolge' }, netzwerk: { icon: '🤝', label: 'Netzwerk' }, party: { icon: '🎉', label: 'Party' }, pruefung: { icon: '🔎', label: 'Sicherheitsprüfung' }, abzweigung: { icon: '🔀', label: 'Abzweigung' } });
 
   /** Öffnet einen modalen Dialog. build(close) liefert den Inhalt; close(wert) schließt. */
   function show(build, opts) {
@@ -325,20 +325,27 @@
       tip);
   }
 
-  /** Wegewahl an einer Abzweigung. fork = {titel, options:[{label, desc}]}. Resolve: gewählter Index. */
+  /** Wegewahl an einer Abzweigung. fork = {titel, motiv, options:[{label, desc, track}]}. Resolve: gewählter Index. */
   function choose({ fork, sub, kind }) {
+    const S = FA.ui.scenes, T = FA.engine.TRACKS;
+    const pic = S && S.has && S.has('weggabelung') ? S.canvas('weggabelung', { data: { motiv: fork.motiv } }) : null;
+    if (pic) pic.classList.add('vignette');
     return show(close => h('div', { class: 'card' },
       head(kind || 'start', sub || 'Abzweigung', null),
       h('div', { class: 'card-body' },
-        h('h2', { class: 'card-title' }, '🔀 ' + fork.titel),
-        h('div', { class: 'options' }, fork.options.map((o, i) => h('button', { class: 'option', type: 'button', onclick: () => close(i) },
-          h('span', { class: 'letter', 'aria-hidden': 'true' }, 'AB'[i]),
-          h('span', { class: 'otext' }, h('strong', null, o.label), h('br'), o.desc,
-            o.track && FA.engine.TRACKS[o.track] ? h('span', { class: 'track' },
-              h('b', null, FA.engine.TRACKS[o.track].icon + ' Profil „' + FA.engine.TRACKS[o.track].label + '"'),
-              h('span', { class: 'plus' }, '＋ ' + FA.engine.TRACKS[o.track].plus),
-              h('span', { class: 'minus' }, '－ ' + FA.engine.TRACKS[o.track].minus)) : null)))),
-        h('p', { class: 'hint' }, 'Dein Profil gilt für den Rest der Karriere.'))));
+        pic,
+        h('h2', { class: 'card-title' }, fork.titel),
+        h('div', { class: 'options' }, fork.options.map((o, i) => {
+          const tr = o.track && T[o.track];
+          return h('button', { class: 'option', type: 'button', onclick: () => close(i) },
+            h('span', { class: 'letter', 'aria-hidden': 'true' }, 'AB'[i]),
+            h('span', { class: 'otext' },
+              h('strong', null, (tr ? tr.icon + ' ' : '') + o.label), h('br'), o.desc,
+              tr ? h('span', { class: 'proco' },
+                h('span', { class: 'pro' }, '👍 ' + tr.pro),
+                h('span', { class: 'contra' }, '👎 ' + tr.contra)) : null));
+        })),
+        h('p', { class: 'hint' }, 'Die Wahl gilt bis zum Ruhestand.'))));
   }
 
   /** Projektkarte: reale KMW-Fakten plus KI-Herausforderung. evaluate(index) -> {dk, dr, feedback, ergebnis}. */
