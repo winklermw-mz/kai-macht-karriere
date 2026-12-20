@@ -42,7 +42,7 @@
     'end-dozent': 'Neuronales Netz durch einfaches KI-Symbol ersetzt',
     'end-reise': 'Wohnmobil, Markise, Campingstuhl und Strand-Vordergrund neu gezeichnet',
     'end-garten': 'Laube, Hochbeet und Hängematte neu gezeichnet, Vordergrund mit Details',
-    titelbild: 'KMW-Logo als feinere Pixelgrafik',
+    titelbild: 'In doppelter Auflösung neu gezeichnet (768 × 432), feineres KMW-Logo',
     'party-fruehling': 'Mehr Details: Maibaum mit Kranz, Biertisch, Grillmeister, Campus im Hintergrund',
     'party-sommer': 'Foodtruck neu gezeichnet, Ausflugsschiff, Sonnenschirm, Gäste',
     'party-herbst': 'Weinstand steht jetzt auf dem Boden, Winzerin, Fass-Stehtisch, Weinberg',
