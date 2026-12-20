@@ -14,6 +14,8 @@
   const CH = OY + Math.round((B.W + B.H) * K / 2) + SLAB + 14;
   const projFlat = (x, y, e) => [Math.round(OX + (x - y) * K), Math.round(OY + (x + y) * K / 2 - e)];
   const proj = (x, y) => projFlat(x, y, elev(x, y));
+  /** Fester Bildschirm-Versatz für eine Verschiebung auf dem Brett (ohne Höhe) – für mehrteilige bewegte Objekte. */
+  const soff = (dx, dy) => [Math.round((dx - dy) * K), Math.round((dx + dy) * K / 2)];
 
   /* ---------- Jahreszeit und Baufortschritt folgen der Karriere ---------- */
   const SEASON_OF = { start: 'fruehling', ausbildung: 'fruehling', studium: 'fruehling', festanstellung: 'sommer', experte: 'sommer', fuehrung: 'sommer',
@@ -38,7 +40,7 @@
   const PROJECTS = { bhkw: 1, motorenkraftwerk: 2, batteriespeicher: 3, 'green-rocks': 4, grosswaermepumpe: 5, campus: 6 };
   const PROJECT_NAMES = { bhkw: 'Blockheizkraftwerk (BHKW)', motorenkraftwerk: 'Motorenkraftwerk', batteriespeicher: 'Batteriespeicher', 'green-rocks': 'Rechenzentrum Green Rocks', grosswaermepumpe: 'Großwärmepumpe', campus: 'KMW Campus' };
   /* Phasenschilder: [Text, Lane, Phase] – stehen am Anfang des jeweiligen Abschnitts */
-  const ZONES = [['Ausbildung', 'A', 'ausbildung', 0.6], ['Studium', 'S', 'studium', 0.5], ['Festanstellung', 'F', 'festanstellung', 0.72], ['Fachlaufbahn', 'X', 'experte', 0.5],
+  const ZONES = [['Ausbildung', 'A', 'ausbildung', 0.6], ['Studium', 'S', 'studium', 0.6], ['Festanstellung', 'F', 'festanstellung', 0.72], ['Fachlaufbahn', 'X', 'experte', 0.5],
     ['Teamleitung', 'L', 'fuehrung', 0.15, 60], ['Weiterbildung', 'W', 'weiterbildung', 0.5], ['Projekte', 'C', 'projekt', 0.6], ['Geschäftsleitung', 'R', 'geschaeftsleitung', 0.4]];
 
   /* ---------- Hilfen ---------- */
@@ -89,7 +91,7 @@
   const terrain = (x, y) => { const i = Math.floor(x / G), j = Math.floor(y / G); return i >= 0 && j >= 0 && i < NX && j < NY ? TER[j][i] : 'out'; };
 
   /* ---------- Sammellisten für Animation, Tooltips, Beschriftung ---------- */
-  let HOT, STACKS, TURBINES, WATER, LABELS, OCC, SHIP_PATH, BADGES = [], COWS = [], HIKERS = [], KONTAKT_POS = [], SMOKE = [], FLUTTER = [];
+  let NOSIGN = [], HOT, STACKS, TURBINES, WATER, LABELS, OCC, SHIP_PATH, BADGES = [], COWS = [], HIKERS = [], KONTAKT_POS = [], SMOKE = [], FLUTTER = [];
 
   /* ---------- Boden ---------- */
   /** Bodenkachel als Viereck mit Eckhöhen; Hänge zur linken Seite hell, zur rechten dunkler. */
@@ -338,7 +340,7 @@
     bld(P, add, 1120, 758, 30, 88, 22, '#c9a77a', { win: { rows: 2, color: '#7a6a4a', step: 4, gap: 7 }, after: b => { for (let k = 0; k < 4; k++) { const x = b.f[0] + 3 + k * 7, y = b.f[1] + 2 - k * 3.5; P.rect(x, y - 1, 5, 8, '#6b5a3c'); P.rect(x, y - 1, 5, 1, '#4d402a'); } } });
     for (let k = 0; k < 6; k++) onTop(P, add, 1123, 762 + k * 14, 24, 10, 1, '#2b4d7a', 22, { noSnow: true, win: { rows: 1, color: '#7fa6d6', step: 2 } });
     bld(P, add, 1120, 848, 30, 58, 30, '#e4ebf0', { win: { rows: 4, color: '#5aa0cf', step: 3, gap: 5 }, after: b => P.rect(b.l[0] + 1, b.l[1] + 2, Math.abs(b.f[0] - b.l[0]) - 2, 1, '#e30613') });
-    hot(1115, 750, 1158, 910, 30, '⑥ KMW Campus', BUILD < 2 ? 'Neuer Standort mit rund 16.000 m², davon 2.500 m² Werkstatt und 1.500 m² Verwaltung, erwartet 2027.' : 'Neuer Standort mit rund 16.000 m², davon 2.500 m² Werkstatt und 1.500 m² Verwaltung – eröffnet.');
+    hot(1115, 750, 1158, 910, 30, '⑥ KMW Campus', BUILD < 2 ? 'Neuer Standort mit rund 16.000 m², davon 2.500 m² Werkstatt und 1.500 m² Verwaltung, erwartet 2029.' : 'Neuer Standort mit rund 16.000 m², davon 2.500 m² Werkstatt und 1.500 m² Verwaltung – eröffnet.');
     if (BUILD < 2) {   // Verwaltungskopf eingerüstet, Kran
       add(1150 + 906 + 6, () => { const C = [proj(1118, 846), proj(1152, 846), proj(1152, 908)]; C.forEach(([x, y]) => P.line(x, y - 1, x, y - 34, '#e67e22')); [6, 12, 18, 24, 30].forEach(k => { P.line(C[0][0], C[0][1] - k, C[1][0], C[1][1] - k, '#e67e22'); P.line(C[1][0], C[1][1] - k, C[2][0], C[2][1] - k, '#e67e22'); }); });
       towerCrane(P, add, 1110, 836, 64, 30);
@@ -444,11 +446,12 @@
     });
     const RZ = [1164, 1250, 1336];
     RZ.forEach((x, i) => {
-      const y = 852, w = 76, d = 54, done = i === 0 || (i === 1 && BUILD >= 1) || BUILD >= 2;
+      const j = RZ.length - 1 - i;   // Bauabschnitt: zuerst das rechte Gebäude (RZ 3 im Plan ist der erste Bau), dann nach links
+      const y = 852, w = 76, d = 54, done = j === 0 || (j === 1 && BUILD >= 1) || BUILD >= 2;
       if (done) {
-        bld(P, add, x, y, w, d, 26, '#eef2f5', { after: facade(i * 2) });
+        bld(P, add, x, y, w, d, 26, '#eef2f5', { after: facade(j * 2) });
         fans(P, add, x + 4, y + 4, 6, 4, 12, 26, '#9aa5ad');
-      } else if (i === 1 || BUILD === 1) {   // Rohbau mit Gerüst
+      } else if (j === 1 || BUILD === 1) {   // Rohbau mit Gerüst
         bld(P, add, x, y, w, d, 14, '#c9ced2', { after: b => { for (let k = 2; k < b.H; k += 4) { P.line(b.l[0], b.l[1] + k, b.f[0], b.f[1] + k, '#e67e22'); P.line(b.f[0], b.f[1] + k, b.r[0], b.r[1] + k, '#e67e22'); } } });
         towerCrane(P, add, x + w + 2, y + 10, 60, 34);
       } else {   // Baufeld mit Bauzaun
@@ -458,7 +461,7 @@
       }
     });
     hot(1160, 840, 1415, 910, 46, '④ Rechenzentrum Green Rocks', 'Gemeinsam mit Green Mountain: drei Gebäude mit je 18 MW IT-Leistung, das erste ist fertig. Gekühlt mit Rheinwasser, die Abwärme geht über die Großwärmepumpe in die Fernwärme.');
-    projBadge(1214, 885, 34, 4);
+    projBadge(1376, 885, 34, 4);
 
     /* BHKW (Kraftwerk 5) – Projekt ① */
     bld(P, add, 1388, 642, 58, 58, 22, '#d4e3ec', { win: { rows: 3, color: '#7fa6c0', step: 3, gap: 7 } });
@@ -482,7 +485,7 @@
 
     /* Westside – Gewerbe rechts vom GuD */
     [[1440, 760, 46, 60, 12, '#c3c9ce'], [1440, 840, 58, 62, 9, '#d3d7da'], [1500, 845, 34, 56, 14, '#b9c0c6']].forEach(([x, y, w, d, h, c]) => bld(P, add, x, y, w, d, h, c, { win: { rows: 1, color: '#7d8c99', step: 4 }, after: b => { for (let q = 4; q < Math.abs(b.r[0] - b.f[0]) - 2; q += 6) P.rect(b.f[0] + q, b.f[1] - q / 2 + 2, 2, 4, '#6b747c'); } }));
-    hot(1435, 755, 1540, 905, 20, 'Westside', 'Hallen und Büros anderer Unternehmen auf der Ingelheimer Aue.');
+    hot(1435, 755, 1540, 905, 20, 'Westside', 'Auf dem ehemaligen Gelände von Polycasa ist noch viel Fläche für neue Ideen.');
 
     /* Umspannwerk */
     [[1556, 770], [1556, 800]].forEach(([x, y]) => bld(P, add, x, y, 18, 16, 8, '#7f8c8d', { win: { rows: 1, color: '#c0c6c8', step: 2 } }));
@@ -496,9 +499,19 @@
     for (let x = 940; x < 1590; x += 70) lamp(P, add, x, 924);
     for (let y = 650; y < 880; y += 60) lamp(P, add, 1058, y);
 
-    /* Baseballfeld der Mainz Athletics (rechte obere Ecke, Grün-Gelb) */
+    /* Solarpark in der rechten oberen Ecke */
     {
-      const H = [1497, 104], R = 92, at = (dx, dy) => proj(H[0] + dx, H[1] + dy);
+      const x0 = 1478, y0 = 22, rows = 6, len = 96;
+      OCC.push([x0 - 10, y0 - 10, x0 + len + 16, y0 + rows * 14 + 10]);
+      for (let r = 0; r < rows; r++) bld(P, add, x0, y0 + r * 14, len, 7, 3, '#2b4d7a', { noOcc: true, noSnow: true, win: { rows: 1, color: '#7fa6d6', step: 3 }, after: b => P.line(b.t[0], b.t[1] + 1, b.r[0], b.r[1] + 1, '#a9c6e8') });
+      transformer(P, add, x0 + len + 6, y0 + 36);
+      fenceLine(P, add, [x0 - 4, y0 + rows * 14 + 2], [x0 + len + 4, y0 + rows * 14 + 2]);
+      hot(x0, y0, x0 + len, y0 + rows * 14, 10, 'Solarpark', 'Noch mehr Sonne für die Aue: Freiflächen-Photovoltaik gehört zum Ausbau der Erneuerbaren.');
+    }
+
+    /* Baseballfeld der Mainz Athletics im Anstieg zum Hügel (Grün-Gelb); das Feld liegt auf dem Hang */
+    {
+      const H = [140, 320], R = 92, at = (dx, dy) => proj(H[0] + dx, H[1] + dy);
       OCC.push([H[0] - 34, H[1] - R - 6, H[0] + R + 6, H[1] + 22]);
       const arc = []; for (let k = 0; k <= 12; k++) { const a = -Math.PI / 2 + k * Math.PI / 24; arc.push([Math.cos(a) * R, Math.sin(a) * R]); }
       add(H[0] + H[1] - 200, () => {
@@ -520,54 +533,9 @@
       // Backstop und kleine Tribüne hinter Home Plate, zwei Flutlichtmasten, Anzeigetafel
       bld(P, add, H[0] - 28, H[1] - 6, 18, 24, 8, '#d9dde0', { noOcc: true, roof: [4, '#1f6b3a'], win: { rows: 1, color: '#ffd23f', step: 3 } });
       add(H[0] + H[1] + 2, () => { const a1 = at(-6, 6), a2 = at(6, 6), a3 = at(-6, -6); P.line(a3[0], a3[1] - 10, a1[0], a1[1] - 10, '#8c979f'); P.line(a1[0], a1[1] - 10, a2[0], a2[1] - 10, '#8c979f'); [a1, a2, a3].forEach(([x, y]) => P.rect(x, y - 10, 1, 10, '#8c979f')); });
-      [[-22, -46], [56, -12]].forEach(([dx, dy]) => { const [x, y] = at(dx, dy); add(H[0] + dx + H[1] + dy + 4, () => { P.rect(x, y - 40, 1, 40, '#8c979f'); P.rect(x - 3, y - 43, 7, 3, '#5f6469'); for (let k = 0; k < 3; k++) P.px(x - 2 + k * 2, y - 42, '#fff6c4'); }); });
+      [[-24, 26], [-40, -24]].forEach(([dx, dy]) => { const [x, y] = at(dx, dy); add(H[0] + dx + H[1] + dy + 4, () => { P.rect(x, y - 40, 1, 40, '#8c979f'); P.rect(x - 3, y - 43, 7, 3, '#5f6469'); for (let k = 0; k < 3; k++) P.px(x - 2 + k * 2, y - 42, '#fff6c4'); }); });
       { const [x, y] = at(68, -68); add(H[0] + H[1] + R + 2, () => { P.rect(x - 1, y - 18, 1, 8, '#5f6469'); P.rect(x + 9, y - 18, 1, 8, '#5f6469'); P.rect(x - 3, y - 26, 15, 9, '#13202c'); P.rect(x - 2, y - 25, 13, 7, '#1f6b3a'); P.rect(x, y - 23, 3, 3, '#ffd23f'); P.rect(x + 5, y - 23, 3, 3, '#ffd23f'); }); }
       hot(H[0] - 30, H[1] - R, H[0] + R, H[1] + 20, 40, 'Ballpark der Mainz Athletics', 'Baseball in Mainz: Die Athletics wurden 1988 gegründet, waren 2007 und 2016 Deutscher Meister und spielen seit 2011 im Ballpark am Hartmühlenweg.');
-    }
-
-    /* MEWA ARENA (Mainz 05) im Anstieg zum Hügel: rote Bögen, eine umlaufende Tribüne */
-    {
-      const x0 = 150, y0 = 236, w = 108, d = 78, hh = 6;
-      // Wände reichen bis zum tiefsten Geländepunkt hinunter (kein Sockel nötig)
-      const drop = Math.max(0, Math.round(elev(x0, y0) - elev(x0 + w, y0 + d)));
-      const mix = (a, b, f) => [Math.round(a[0] + (b[0] - a[0]) * f), Math.round(a[1] + (b[1] - a[1]) * f)];
-      const ring = (b, f, dy) => { const c = [(b.t[0] + b.f[0]) / 2, (b.t[1] + b.f[1]) / 2]; return [b.t, b.r, b.f, b.l].map(p => { const q = mix(p, c, f); return [q[0], q[1] + (dy || 0)]; }); };
-      bld(P, add, x0, y0, w, d, hh + drop, '#c8102e', { lift: -drop, noSnow: true, after: b => {
-        // Bögen an den Fassaden
-        [[b.l, b.f], [b.f, b.r]].forEach(([a, z], side) => {
-          const len = Math.abs(z[0] - a[0]);
-          for (let q = 4; q < len - 3; q += 7) { const x = a[0] + Math.sign(z[0] - a[0]) * q, y = a[1] + (z[1] - a[1]) * q / len; P.rect(x, y + 5, 4, b.H - 7, side ? '#8f0b20' : '#a50d25'); P.rect(x + 1, y + 4, 2, 1, side ? '#8f0b20' : '#a50d25'); }
-          P.line(a[0], a[1] + 2, z[0], z[1] + 2, '#ffffff');
-        });
-        // Dachkante (weiß), darunter die Ränge, die in Stufen zum tiefer liegenden Spielfeld abfallen
-        P.poly(ring(b, 0), '#eef1f3');
-        const DEPTH = 9, ROWS = 7, f0 = 0.1, f1 = 0.38;
-        P.poly(ring(b, f0), '#2b2f35');                                                     // Schatten unter dem Dach
-        for (let k = 0; k <= ROWS; k++) {
-          const f = f0 + (f1 - f0) * k / ROWS, dy = Math.round(DEPTH * k / ROWS);
-          const r = ring(b, f, dy);
-          P.poly(r, k % 2 ? '#4a4f57' : '#5c626b');
-          // Zuschauer als bunte Punkte auf der Reihe (nur an den gut sichtbaren hinteren Seiten)
-          if (k < ROWS) for (const [p, q] of [[r[3], r[0]], [r[0], r[1]]]) { const n = Math.max(2, Math.round(Math.abs(q[0] - p[0]) / 3)); for (let j = 1; j < n; j++) { if (hash(j * 7 + k, x0) < 0.45) continue; const m = mix(p, q, j / n); P.px(m[0], m[1] + 1, ['#ffffff', '#f4d35e', '#e30613', '#ffffff', '#c8102e'][(j + k) % 5]); } }
-        }
-        const pitch = ring(b, f1 + 0.03, DEPTH);
-        P.poly(ring(b, f1, DEPTH), '#3c4148');                                              // Bande
-        P.poly(pitch, SEASON === 'winter' ? '#cfe0cf' : '#3f9a3a');
-        for (let k = 1; k < 6; k++) { const f = k / 6, p1 = mix(pitch[0], pitch[1], f), p2 = mix(pitch[3], pitch[2], f); if (k % 2) P.line(p1[0], p1[1], p2[0], p2[1], SEASON === 'winter' ? '#dbe8db' : '#47a541'); }
-        const m1 = mix(pitch[0], pitch[3], 0.5), m2 = mix(pitch[1], pitch[2], 0.5); P.line(m1[0], m1[1], m2[0], m2[1], '#ffffff');
-        const c = mix(m1, m2, 0.5); P.ellipse(c[0], c[1], 3, 1, '#ffffff'); P.px(c[0], c[1], '#3f9a3a');
-        [m1, m2].forEach(([gx, gy], i) => P.rect(gx - 1 + (i ? -1 : 1), gy - 1, 2, 2, '#ffffff'));
-        // Anzeigetafel unter dem Dach an der hinteren Ecke
-        { const [ax, ay] = mix(b.t, mix(b.t, b.f, 0.5), 0.2); P.rect(ax - 1, ay - 9, 1, 6, '#5f6469'); P.rect(ax + 12, ay - 9, 1, 6, '#5f6469');
-          P.rect(ax - 3, ay - 17, 19, 9, '#13202c'); P.rect(ax - 2, ay - 16, 17, 7, '#1c2a3a'); P.rect(ax - 2, ay - 16, 17, 1, '#c8102e');
-          P.text(ax, ay - 14, '2-1', '#ffd166'); }
-        // Vordere Dachkante noch einmal darüber, damit die nahen Ränge unter dem Dach verschwinden
-        const o = ring(b, 0), inn = ring(b, f0);
-        P.poly([o[1], o[2], o[3], inn[3], inn[2], inn[1]], '#eef1f3'); P.line(inn[3][0], inn[3][1], inn[2][0], inn[2][1], '#c9ced3'); P.line(inn[2][0], inn[2][1], inn[1][0], inn[1][1], '#c9ced3');
-      } });
-      // Fahnen auf dem Dach
-      [[x0 + w, y0], [x0, y0 + d]].forEach(([fx, fy], i) => { const [sx, sy] = proj(fx, fy); add(fx + fy + 200, () => { P.rect(sx, sy - hh - 12, 1, 12, '#9aa5ad'); P.rect(sx + 1, sy - hh - 12, 5, 3, i % 2 ? '#ffffff' : '#c8102e'); }); });
-      hot(x0, y0, x0 + w, y0 + d, hh + 10, 'MEWA ARENA (1. FSV Mainz 05)', 'Das Stadion von Mainz 05 mit den markanten roten Bögen, eröffnet 2011, rund 33.000 Plätze.');
     }
 
     /* Hafenbrücke über das Becken */
@@ -586,17 +554,72 @@
       add(x + y, () => P.tree(sx, sy, 3 + Math.floor(hash(x, 4) * 2), hash(x, 5) * 0.6));
     }
 
-    /* Mainz am linken Rand neben dem Start: Dom und Altstadt */
-    const SAND = '#b5603f', D = (x, y) => [x, y];
-    bld(P, add, ...D(62, 694), 108, 34, 20, SAND, { roof: [9, '#4f5a63'], win: { rows: 1, color: '#5a2e22', step: 6 } });   // Langhaus
-    bld(P, add, ...D(100, 672), 30, 76, 22, SAND, { roof: [9, '#4f5a63'], dz: 2 });   // Querhaus
-    bld(P, add, ...D(28, 690), 34, 42, 26, SAND, { roof: [8, '#4f5a63'] });   // Westchor
-    bld(P, add, ...D(35, 698), 20, 26, 22, '#a9583a', { lift: 26, dz: 3, noOcc: true, after: b => { const x = (b.t[0] + b.f[0]) / 2, y = b.t[1] + 2; P.poly([[x - 6, y + 4], [x, y - 14], [x + 6, y + 4]], '#5a6670'); P.poly([[x, y - 14], [x + 6, y + 4], [x, y + 6]], '#46515a'); P.px(x, y - 15, '#d4ac0d'); } });   // großer Westturm
-    bld(P, add, ...D(170, 697), 22, 28, 34, SAND, { dz: 3, after: b => { const x = (b.t[0] + b.f[0]) / 2, y = b.t[1] + 2; P.poly([[x - 5, y + 3], [x, y - 10], [x + 5, y + 3]], '#5a6670'); } });   // Ostturm
-    [[162, 686], [162, 724]].forEach(([x, y]) => bld(P, add, x, y, 8, 8, 30, SAND, { dz: 4, noOcc: true, after: b => { const x0 = (b.t[0] + b.f[0]) / 2; P.poly([[x0 - 3, b.t[1] + 4], [x0, b.t[1] - 6], [x0 + 3, b.t[1] + 4]], '#5a6670'); } }));
-    hot(25, 670, 195, 750, 60, 'Mainzer Dom', 'Der Hohe Dom St. Martin – Wahrzeichen der Stadt Mainz aus rotem Sandstein.');
-    const HOUSES = [[15, 760, '#f3e6cf', '#b5543c'], [50, 770, '#e9d8bd', '#8c3b2a'], [15, 795, '#f0dccd', '#b5543c'], [205, 700, '#efe1c6', '#7a4a3a'], [215, 735, '#f3e6cf', '#8c3b2a'], [15, 630, '#e9d8bd', '#b5543c'], [50, 640, '#f0dccd', '#8c3b2a'], [15, 600, '#efe1c6', '#b5543c'], [90, 765, '#f3e6cf', '#7a4a3a'], [15, 830, '#e9d8bd', '#8c3b2a']];
-    HOUSES.forEach(([x, y, w, r], i) => { if (!nearRoad(x + 14, y + 12, 36)) bld(P, add, x, y, 28, 24, 12 + (i % 3) * 5, w, { roof: [7, r], win: { rows: 2, color: '#7f9db3' }, after: b => { if (i % 2 === 0) { const cx = b.t[0] + 4, cy = b.t[1] + 2; P.rect(cx, cy - 4, 2, 5, '#7a4a3a'); P.rect(cx, cy - 4, 2, 1, '#5a3428'); SMOKE.push([cx + 1, cy - 5, i]); } } }); });
+    /* Mainz am linken Rand neben dem Start: Dom St. Martin (rote Sandsteinbasilika mit sechs Türmen) und Altstadt */
+    {
+      const SAND = '#b5603f', SAND2 = '#c9764f', ROOF = '#55616b', COPPER = '#5f9e8f';
+      const arches = (n, c) => b => { [[b.l, b.f], [b.f, b.r]].forEach(([a, z]) => { const len = Math.abs(z[0] - a[0]); for (let q = 3; q < len - 2; q += n) { const x = a[0] + Math.sign(z[0] - a[0]) * q, y = a[1] + (z[1] - a[1]) * q / len; P.rect(x, y + 4, 2, Math.max(2, b.H - 8), c || '#4a2418'); P.px(x, y + 3, SAND2); } P.line(a[0], a[1] + 2, z[0], z[1] + 2, SAND2); }); };
+      // Langhaus mit Seitenschiffen
+      bld(P, add, 72, 690, 56, 30, 9, SAND, { roof: [4, ROOF], after: arches(5) });
+      bld(P, add, 76, 696, 48, 18, 15, SAND, { roof: [6, ROOF], dz: 1, noOcc: true, after: arches(6) });
+      // Westquerhaus und Westchor (Dreikonchenanlage, hier als gestufte Blöcke)
+      bld(P, add, 56, 684, 16, 42, 16, SAND, { roof: [6, ROOF], after: arches(6) });
+      bld(P, add, 46, 694, 10, 22, 13, SAND, { roof: [5, ROOF], after: arches(5) });
+      // Westvierungsturm: Sandsteinsockel, zwei Galerie-Geschosse, gestufter Helm mit Laterne
+      bld(P, add, 58, 697, 12, 16, 10, SAND, { lift: 16, dz: 6, noOcc: true, after: arches(4, '#3a1a12') });
+      bld(P, add, 60, 699, 8, 12, 8, SAND2, { lift: 26, dz: 7, noOcc: true, after: arches(3, '#3a1a12') });
+      bld(P, add, 61, 701, 6, 8, 6, SAND, { lift: 34, dz: 8, noOcc: true, after: b => {
+        const x = (b.t[0] + b.f[0]) / 2, y = b.t[1] + 1;
+        P.poly([[x - 5, y + 3], [x - 3, y - 3], [x + 3, y - 3], [x + 5, y + 3]], '#4a565f');        // geschwungene Haube
+        P.rect(x - 2, y - 7, 4, 4, SAND2); P.rect(x - 1, y - 6, 1, 2, '#3a1a12');                  // Laterne
+        P.poly([[x - 3, y - 7], [x, y - 13], [x + 3, y - 7]], '#4a565f'); P.rect(x, y - 16, 1, 3, '#d4ac0d'); P.rect(x - 1, y - 15, 3, 1, '#d4ac0d');
+      } });
+      // Ostchor mit achteckigem Ostturm (spitzer Helm)
+      bld(P, add, 128, 694, 12, 22, 14, SAND, { roof: [5, ROOF], after: arches(5) });
+      bld(P, add, 129, 699, 9, 12, 9, SAND2, { lift: 14, dz: 6, noOcc: true, after: b => {
+        arches(3, '#3a1a12')(b);
+        const x = (b.t[0] + b.f[0]) / 2, y = b.t[1] + 1;
+        P.poly([[x - 5, y + 3], [x, y - 13], [x + 5, y + 3]], '#4a565f'); P.poly([[x, y - 13], [x + 5, y + 3], [x, y + 5]], '#3c474f'); P.px(x, y - 14, '#d4ac0d');
+      } });
+      // Vier runde Treppentürme mit Kegeldächern
+      [[50, 688], [50, 726], [136, 690], [136, 722]].forEach(([x, y], i) => {
+        const [cx, cy] = proj(x, y), hh = i < 2 ? 26 : 24;
+        add(x + y + 30, () => { P.cylinder(cx, cy, 3, hh, SAND, { band: 7, bandColor: SAND2 }); P.rect(cx, cy - hh + 6, 1, 2, '#3a1a12'); P.rect(cx, cy - hh + 13, 1, 2, '#3a1a12'); P.poly([[cx - 4, cy - hh - 1], [cx, cy - hh - 9], [cx + 4, cy - hh - 1]], i < 2 ? '#4a565f' : COPPER); });
+      });
+      // Marktplatz mit Heunensäule vor dem Ostchor
+      bld(P, add, 146, 700, 24, 20, 1, '#d8cfc0', { flat: true, outline: false, noOcc: true, dz: -20 });
+      { const [cx, cy] = proj(158, 710); add(158 + 710 + 4, () => { P.rect(cx, cy - 10, 2, 10, '#c9a37a'); P.rect(cx - 1, cy - 11, 4, 1, '#a07a52'); P.rect(cx - 1, cy, 4, 1, '#8f7b66'); }); }
+      hot(40, 680, 172, 740, 46, 'Mainzer Dom St. Martin', 'Über 1000 Jahre alt: Die romanische Basilika aus rotem Sandstein mit sechs Türmen ist das Wahrzeichen von Mainz. Davor der Marktplatz mit der Heunensäule.');
+    }
+    /* Johannes Gutenberg-Universität rechts vom Dom: Forum mit Durchgang, Studierende */
+    {
+      // Forum universitatis: langer Bau mit hellem Mittelrisalit und Durchgang (Haupteingang der JGU)
+      bld(P, add, 204, 694, 20, 64, 14, '#e6dcc8', { roof: [6, '#8c3b2a'], win: { rows: 2, color: '#6d8ca3', step: 3 }, after: b => {
+        const len = Math.abs(b.r[0] - b.f[0]), pt = (q, dy) => [Math.round(b.f[0] + (b.r[0] - b.f[0]) * q / len), Math.round(b.f[1] + (b.r[1] - b.f[1]) * q / len) + dy];
+        const m = len / 2;
+        for (let q = m - 5; q <= m + 5; q++) { const [x, y] = pt(q, 0); P.rect(x, y + 1, 1, b.H - 1, '#f3ece0'); }            // Risalit
+        for (let q = m - 3; q <= m + 3; q++) { const [x, y] = pt(q, 0), arch = Math.abs(q - m) >= 3 ? 9 : Math.abs(q - m) >= 2 ? 7 : 6; P.rect(x, y + arch, 1, b.H - arch, '#2b2620'); }   // Durchgang mit Rundbogen
+        for (let q = m - 2; q <= m + 2; q++) { const [x, y] = pt(q, 0); P.px(x, y + b.H - 1, '#c9a37a'); }                       // Licht vom Innenhof
+        const [gx, gy] = pt(m, 0); P.poly([[gx - 6, gy + 1], [gx, gy - 4], [gx + 6, gy + 1]], '#8c3b2a'); P.line(gx - 6, gy + 1, gx + 6, gy + 1, '#f3ece0');   // Giebel
+      } });
+      { const [fx, fy] = proj(228, 700); add(228 + 700 + 4, () => { P.rect(fx, fy - 20, 1, 20, '#9aa5ad'); P.rect(fx + 1, fy - 20, 6, 4, '#c00a2e'); P.rect(fx + 1, fy - 18, 6, 1, '#ffffff'); }); }
+      [[232, 722, '#2e6fb5'], [236, 734, '#e67e22'], [230, 760, '#27ae60']].forEach(([x, y, c]) => { const [px, py] = proj(x, y); add(x + y, () => { P.rect(px, py - 4, 2, 3, c); P.rect(px, py - 6, 2, 2, '#f2c9a0'); P.px(px, py - 1, '#2b3140'); }); });
+      [[200, 690, 250, 762, 30], [40, 680, 172, 740, 50]].forEach(([x0, y0, x1, y1, hh]) => { const c = [proj(x0, y0), proj(x1, y0), proj(x1, y1), proj(x0, y1)]; NOSIGN.push([Math.min(...c.map(q => q[0])), Math.min(...c.map(q => q[1])) - hh, Math.max(...c.map(q => q[0])), Math.max(...c.map(q => q[1]))]); });   // keine Schilder über Dom und Uni
+      hot(200, 690, 250, 762, 26, 'Johannes Gutenberg-Universität Mainz', 'Benannt nach dem Erfinder des Buchdrucks mit beweglichen Lettern: Hier beginnt der Weg über das Studium.');
+    }
+    const HOUSES = [[15, 760, '#f3e6cf', '#b5543c'], [50, 770, '#e9d8bd', '#8c3b2a'], [15, 795, '#f0dccd', '#b5543c'], [15, 630, '#e9d8bd', '#b5543c'], [50, 640, '#f0dccd', '#8c3b2a'], [15, 600, '#efe1c6', '#b5543c'], [90, 765, '#f3e6cf', '#7a4a3a'], [15, 830, '#e9d8bd', '#8c3b2a']];
+    /** Fachwerk: Schwellen und Rähm, Ständer im 6-px-Raster, Streben im Erdgeschoss, Fenster in den Gefachen. */
+    const fachwerk = b => [[b.l, b.f], [b.f, b.r]].forEach(([a, z], side) => {
+      const len = Math.abs(z[0] - a[0]), sg = Math.sign(z[0] - a[0]), H = b.H, mid = Math.round(H / 2), beam = side ? '#4a2e1f' : '#5c3a26';
+      const pt = (q, dy) => [a[0] + sg * q, Math.round(a[1] + (z[1] - a[1]) * q / len) + dy];
+      [1, mid, H - 1].forEach(dy => { const p0 = pt(0, dy), p1 = pt(len, dy); P.line(p0[0], p0[1], p1[0], p1[1], beam); });
+      for (let q = 0; q <= len; q += 6) { const p0 = pt(q, 1), p1 = pt(q, H - 1); P.line(p0[0], p0[1], p1[0], p1[1], beam); }
+      for (let q = 0, k = 0; q + 6 <= len; q += 6, k++) {
+        const w1 = pt(q + 3, 3); P.rect(w1[0] - 1, w1[1], 2, Math.max(2, mid - 4), side ? '#6f8ea6' : '#86a9c2');                    // Obergeschoss-Fenster
+        if (k % 2 === 0) { const p0 = pt(q, H - 1), p1 = pt(q + 6, mid); P.line(p0[0], p0[1], p1[0], p1[1], beam); }                // Strebe
+        else { const w2 = pt(q + 3, mid + 2); P.rect(w2[0] - 1, w2[1], 2, Math.max(2, H - mid - 4), side ? '#6f8ea6' : '#86a9c2'); }
+      }
+    });
+    HOUSES.forEach(([x, y, w, r], i) => { if (!nearRoad(x + 14, y + 12, 36)) bld(P, add, x, y, 28, 24, 14 + (i % 3) * 4, '#f4ead8', { roof: [7, r], after: b => { fachwerk(b); if (i % 2 === 0) { const cx = b.t[0] + 4, cy = b.t[1] + 2; P.rect(cx, cy - 4, 2, 5, '#7a4a3a'); P.rect(cx, cy - 4, 2, 1, '#5a3428'); SMOKE.push([cx + 1, cy - 5, i]); } } }); });
 
     /* Schrebergarten am Ruhestand */
     const GX0 = 8, GY0 = 12, GX1 = 98, GY1 = 78;
@@ -646,9 +669,16 @@
       const [sx, sy] = proj(n.x, n.y), d = n.x + n.y;
       if (n.key === 'weg') { add(d, () => P.box(sx, sy - 3, 3, 3, 2, PX.pal(COL.weg))); return; }
       if (n.key === 'start') {
-        bld(P, add, 10, 935, 52, 46, 14, '#e8d9b8', { roof: [9, '#2e86c1'], win: { rows: 1, color: '#6d8ca3' } });
+        // Schule: zweigeschossiger Bau mit Uhrtürmchen, Schulhof mit Basketballkorb, Fahnenmast und Schulbus
+        bld(P, add, 8, 940, 46, 36, 16, '#f0d9a8', { roof: [7, '#b5543c'], win: { rows: 2, color: '#6d8ca3', step: 3, gap: 7 }, after: b => { const x = (b.l[0] + b.f[0]) / 2, y = (b.l[1] + b.f[1]) / 2; P.rect(x - 2, y + 9, 5, 7, '#7a4a2b'); P.rect(x - 3, y + 8, 7, 1, '#5a3a22'); } });
+        bld(P, add, 24, 950, 10, 12, 6, '#f6e7c1', { lift: 23, dz: 4, noOcc: true, after: b => { const x = (b.t[0] + b.f[0]) / 2, y = b.t[1] + 3; P.disc(x, y + 4, 2, '#ffffff'); P.px(x, y + 3, '#13202c'); P.px(x + 1, y + 4, '#13202c'); P.poly([[x - 5, y + 1], [x, y - 5], [x + 5, y + 1]], '#b5543c'); P.rect(x, y - 8, 1, 3, '#d4ac0d'); } });
+        bld(P, add, 56, 952, 18, 22, 1, '#c9c0b0', { flat: true, outline: false, noOcc: true, dz: -30 });
+        { const [hx, hy] = proj(70, 958); add(70 + 958 + 2, () => { P.rect(hx, hy - 12, 1, 12, '#5f6469'); P.rect(hx - 3, hy - 13, 4, 3, '#ffffff'); P.rect(hx - 2, hy - 11, 2, 1, '#e67e22'); }); }
+        { const [fx, fy] = proj(60, 944); add(60 + 944 + 2, () => { P.rect(fx, fy - 20, 1, 20, '#9aa5ad'); P.rect(fx + 1, fy - 20, 6, 4, '#2e6fb5'); }); }
+        { const [bx2, by2] = proj(62, 978); add(62 + 978 + 3, () => { P.box(bx2, by2, 6, 3, 5, PX.pal('#f4c430')); P.rect(bx2 - 5, by2 - 5, 3, 1, '#13202c'); }); }
+        HOT.push((() => { const [sx2, sy2] = proj(30, 958); return { box: [sx2 - 28, sy2 - 34, sx2 + 28, sy2 + 8], title: 'Schule', text: 'Hier beginnt alles: Mit dem Schulabschluss startet dein Weg – Ausbildung oder Studium?' }; })());
         add(d, () => P.box(sx, sy - 6, 6, 6, 4, PX.pal(COL.start)));
-        LABELS.push([sx, sy - 44, 'Start', { bg: '#4a6882', up: true }]);
+        { const [lx, ly] = proj(31, 958); LABELS.push([lx, ly - 52, 'Start', { bg: '#4a6882', up: true }]); }
         return;
       }
       if (n.key === 'ziel') {
@@ -835,7 +865,7 @@
 
   /* ---------- Statische Ebene ---------- */
   function drawStatic(ctx) {
-    HOT = []; STACKS = []; TURBINES = []; WATER = []; LABELS = []; OCC = []; BADGES = []; COWS = []; HIKERS = []; KONTAKT_POS = []; SMOKE = []; FLUTTER = [];
+    NOSIGN = []; HOT = []; STACKS = []; TURBINES = []; WATER = []; LABELS = []; OCC = []; BADGES = []; COWS = []; HIKERS = []; KONTAKT_POS = []; SMOKE = []; FLUTTER = [];
     IDBUF = new Int32Array(CW * CH).fill(-1); OBJS = []; curObj = -1;
     const P = PX.create(markingCtx(ctx));
     ctx.clearRect(0, 0, CW, CH);
@@ -899,7 +929,7 @@
         if (strict && dist > maxStrict) break;
         const [sx, sy] = proj(x, y), x1 = Math.round(sx - fw / 2), y1 = Math.round(sy - fh), r = [x1, y1, x1 + fw, y1 + fh];
         if (!onMap(r[0] + 4, r[3]) || !onMap(r[2] - 4, r[3])) continue;
-        if (NB.some(b => hit(r, b)) || placed.slice(hb.length).some(b => hit(r, b))) continue;
+        if (NB.some(b => hit(r, b)) || NOSIGN.some(b => hit(r, b)) || placed.slice(hb.length).some(b => hit(r, b))) continue;
         if (strict && (RB.some(b => hit(r, b)) || OCC.some(o => x > o[0] && x < o[2] && y > o[1] && y < o[3]))) continue;
         return drawSign(t, r, color);
       }
@@ -1026,9 +1056,10 @@
     }
     // Lkw auf der Gaßnerallee (hin und zurück)
     let u = (t * 0.03) % 2; if (u > 1) u = 2 - u;
-    const tx = 900 + u * 680, [bx, by] = proj(tx - 18, 906);
-    at(tx + 8, 910); PM.box(bx, by, 5, 2, 7, PX.pal('#c0392b'));
-    const [cx2, cy2] = proj(tx + 6, 906); PM.box(cx2, cy2, 2, 2, 5, PX.pal('#ecf0f1'));
+    // Position nur einmal runden, Teile mit festem Versatz – sonst „wobbeln“ Aufbau und Führerhaus gegeneinander
+    const tx = 930 + u * 650, [lx, ly] = proj(tx, 906), [o1x, o1y] = soff(-18, 0), [o2x, o2y] = soff(6, 0);
+    at(tx + 8, 910); PM.box(lx + o1x, ly + o1y, 5, 2, 7, PX.pal('#c0392b'));
+    PM.box(lx + o2x, ly + o2y, 2, 2, 5, PX.pal('#ecf0f1'));
     // Hubschrauber auf großer Runde, mit Schatten am Boden
     {
       const a = t * 0.07, hx = CW / 2 + Math.cos(a) * 380, hy = CH / 2 - 30 + Math.sin(a) * 150, dir = -Math.sin(a) >= 0 ? 1 : -1;
@@ -1099,11 +1130,12 @@
     if (SHIP_PATH.length > 2) [0, 0.55].forEach((o, k) => {
       let u = (t * 0.01 + o) % 2; if (u > 1) u = 2 - u;
       const f = u * (SHIP_PATH.length - 1), i = Math.min(SHIP_PATH.length - 2, Math.floor(f)), a = SHIP_PATH[i], b = SHIP_PATH[i + 1], r = f - i;
-      const x = a[0] + (b[0] - a[0]) * r, y = a[1] + (b[1] - a[1]) * r, [bx, by] = proj(x - 25, y - 7);
+      const x = a[0] + (b[0] - a[0]) * r, y = a[1] + (b[1] - a[1]) * r, [sx0, sy0] = proj(x, y);   // einmal gerundet, Teile mit festem Versatz
+      const [hx, hy] = soff(-25, -7);
       at(x + 25, y + 7);
-      PM.box(bx, by + 2, 10, 3, 3, PX.pal('#34495e'));
-      if (k === 0) [0, 1, 2].forEach(c => { const [cx, cy] = proj(x - 18 + c * 13, y - 5); PM.box(cx, cy - 1, 2, 2, 4, PX.pal(['#c0392b', '#2e86c1', '#27ae60'][c])); });
-      else { const [cx, cy] = proj(x + 12, y - 5); PM.box(cx, cy - 1, 2, 2, 6, PX.pal('#ecf0f1')); }
+      PM.box(sx0 + hx, sy0 + hy + 2, 10, 3, 3, PX.pal('#34495e'));
+      if (k === 0) [0, 1, 2].forEach(c => { const [cx, cy] = soff(-18 + c * 13, -5); PM.box(sx0 + cx, sy0 + cy - 1, 2, 2, 4, PX.pal(['#c0392b', '#2e86c1', '#27ae60'][c])); });
+      else { const [cx, cy] = soff(12, -5); PM.box(sx0 + cx, sy0 + cy - 1, 2, 2, 6, PX.pal('#ecf0f1')); }
     });
     STACKS.forEach(([x, y, s]) => {
       for (let k = 0; k < 4; k++) {
@@ -1123,6 +1155,8 @@
     life(P, t, PM, at);
     seasonLife(P, PM, at, t);
     contactFigures(P, PM, at, t, extra.contacts || []);
+    if (SEASON === 'fruehling' || SEASON === 'sommer') hotAirBalloon(P, t);
+    if (SEASON !== 'winter') glider(P, t);
     seasonFx(P, t);
     tokens.forEach(tk => {
       const n = B.nodes[tk.node], off = tk.count > 1 ? OFF[tk.idx % 4] : [0, 0], hop = tk.hop == null ? 9 : tk.hop;
@@ -1199,6 +1233,36 @@
       ctx.drawImage(img, x, y, i % 2 ? 140 : 180, i % 2 ? 60 : 76);
     }
     ctx.restore();
+  }
+
+  /* ---------- Heißluftballon: zieht langsam über den oberen Teil der Karte ---------- */
+  const BALLOON = [
+    '....oooooo....', '..oorwrwrwoo..', '.orwrwrwrwrwo.', 'orwrwrwrwrwrwo', 'orwrwrwrwrwrwo', 'orwrwrwrwrwrwo',
+    '.orwrwrwrwrwo.', '..orwrwrwrwo..', '...orwrwrwo...', '....oyyyyo....', '.....o..o.....', '.....o..o.....', '....obbbbo....', '....obbbbo....', '.....oooo.....'];
+  function hotAirBalloon(P, t) {
+    // Flugbahn über die obere Kartenhälfte (Brettkoordinaten), ca. 80 px über dem Boden; Schatten am Boden darunter
+    const u = (t * 0.004) % 1, bx = -150 + u * 1850, by = 720 - u * 720;
+    const [gx, gy] = proj(bx, by), x = Math.round(gx - 7), y = Math.round(gy - 95 + Math.sin(t * 0.35) * 5);
+    if (bx > 0 && bx < B.W && by > 0 && by < B.H) P.ellipse(gx, gy - 2, 5, 2, 'rgba(0,0,0,.14)');
+    P.sprite(x, y, BALLOON, { o: '#13202c', r: '#e30613', w: '#ffffff', y: '#ffd166', b: '#8d5a3b' });
+    P.px(x + 4, y + 2, 'rgba(255,255,255,.6)'); P.px(x + 3, y + 3, 'rgba(255,255,255,.6)');
+    if (Math.floor(t * 3) % 5 === 0) { P.px(x + 6, y + 10, '#ff9f1c'); P.px(x + 7, y + 10, '#ffd166'); P.px(x + 7, y + 9, '#ff9f1c'); }   // Brenner faucht
+  }
+
+  /* ---------- Segelflieger: kreist in der Thermik über der Karte (Frühling bis Herbst) ---------- */
+  function glider(P, t) {
+    const [gx, gy] = proj(880, 330), a = t * 0.22, cx = gx + Math.cos(a) * 80, cy = gy - 120 + Math.sin(a) * 26 + Math.sin(t * 0.05) * 8;
+    let hx = -Math.sin(a) * 80, hy = Math.cos(a) * 26; const hl = Math.hypot(hx, hy) || 1; hx /= hl; hy /= hl;   // Flugrichtung im Bild
+    const px = -hy, py = hx * 0.55;                                                                              // Flügel quer dazu, perspektivisch gestaucht
+    const L = (x0, y0, x1, y1, c) => P.line(Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1), c);
+    P.ellipse(gx + Math.cos(a) * 80, gy + Math.sin(a) * 26, 4, 1, 'rgba(0,0,0,.10)');                             // Schatten am Boden
+    L(cx - hx * 7, cy - hy * 7 + 1, cx + hx * 6, cy + hy * 6 + 1, '#6f7a84');                                       // Rumpf-Unterseite
+    L(cx + hx * 2 - px * 15, cy + hy * 2 - py * 15, cx + hx * 2 + px * 15, cy + hy * 2 + py * 15, '#ffffff');      // lange Tragflächen
+    L(cx + hx * 2 - px * 15, cy + hy * 2 - py * 15 + 1, cx + hx * 2 + px * 15, cy + hy * 2 + py * 15 + 1, '#6f7a84');
+    L(cx - hx * 7, cy - hy * 7, cx + hx * 6, cy + hy * 6, '#ffffff');                                               // Rumpf
+    L(cx - hx * 7 - px * 4, cy - hy * 7 - py * 4, cx - hx * 7 + px * 4, cy - hy * 7 + py * 4, '#ffffff');          // Höhenleitwerk
+    P.px(Math.round(cx + hx * 4), Math.round(cy + hy * 4), '#4cc9f0');                                              // Haube
+    P.px(Math.round(cx - px * 14 + hx * 2), Math.round(cy - py * 14 + hy * 2), '#e30613'); P.px(Math.round(cx + px * 14 + hx * 2), Math.round(cy + py * 14 + hy * 2), '#e30613');   // rote Flügelspitzen
   }
 
   /* ---------- Leben je Jahreszeit ---------- */
