@@ -1,4 +1,4 @@
-/* Kai unterwegs – kleine Pixelszenen für die Meilenstein-Popups (200×84 px, 3× skaliert).
+/* Kai macht Karriere – kleine Pixelszenen für die Meilenstein-Popups (200×84 px, 3× skaliert).
    m1 Urkunde · m2 Handschlag und Vertrag · m3x Fachvortrag · m3l Team · m4 Wissensübergabe */
 (function (root) {
   'use strict';

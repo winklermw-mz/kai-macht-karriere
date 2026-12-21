@@ -1,4 +1,4 @@
-/* Kai unterwegs – Kapitelkarten: beim ersten Betreten einer Lebensphase erscheint eine kurze Titelkarte
+/* Kai macht Karriere – Kapitelkarten: beim ersten Betreten einer Lebensphase erscheint eine kurze Titelkarte
    mit Kapitelnummer, Jahreszeit und Motto. Schließt sich nach wenigen Sekunden oder per Klick/Enter. */
 (function (root) {
   'use strict';

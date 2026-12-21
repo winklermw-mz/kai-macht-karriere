@@ -1,4 +1,4 @@
-/* Kai unterwegs – Abzeichen (über mehrere Spiele, nur lokal im Browser gespeichert, keine Übertragung).
+/* Kai macht Karriere – Abzeichen (über mehrere Spiele, nur lokal im Browser gespeichert, keine Übertragung).
    DOM-frei: der Speicher wird übergeben (Browser: localStorage, Tests: Objekt im Speicher). */
 (function (root) {
   'use strict';

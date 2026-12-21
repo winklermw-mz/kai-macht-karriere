@@ -1,4 +1,4 @@
-/* Kai unterwegs – Pinnwand mit den Meilenstein-Polaroids als PNG (z. B. für ein Teams-Posting). */
+/* Kai macht Karriere – Pinnwand mit den Meilenstein-Polaroids als PNG (z. B. für ein Teams-Posting). */
 (function (root) {
   'use strict';
   const FA = root.FA;
@@ -40,7 +40,7 @@
     P.rect(Math.round(w / 2 - tw / 2) - 7, 9, tw + 14, 20, OUT); P.rect(Math.round(w / 2 - tw / 2) - 6, 10, tw + 12, 18, '#fbf3ec');
     P.rect(Math.round(w / 2 - tw / 2) - 6, 26, tw + 12, 2, RED);
     P.text(Math.round(w / 2 - tw / 2), 13, title, RED, 2);
-    const sub = 'KAI UNTERWEGS · WERTUNG ' + info.score + ' · ' + info.rounds + ' RUNDEN · ' + info.date, sw = P.textWidth(sub);
+    const sub = 'KAI MACHT KARRIERE · WERTUNG ' + info.score + ' · ' + info.rounds + ' RUNDEN · ' + info.date, sw = P.textWidth(sub);
     P.text(Math.round(w / 2 - sw / 2), 34, sub, '#fff3e0');
     const foot = 'KRAFTWERKE MAINZ-WIESBADEN · DAS KI-LERNSPIEL', fw = P.textWidth(foot);
     P.text(Math.round(w / 2 - fw / 2), hh - 12, foot, '#5a3a22');
@@ -63,7 +63,7 @@
     });
     return out;
   }
-  const fileName = name => 'kai-unterwegs-werdegang' + (name ? '-' + String(name).trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : '') + '.png';
+  const fileName = name => 'kai-macht-karriere-werdegang' + (name ? '-' + String(name).trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : '') + '.png';
   /** Speichert die Pinnwand als PNG-Download. Resolve: Dateiname. */
   function download(p, info) {
     info = Object.assign({ date: new Date().toLocaleDateString('de-DE') }, info);

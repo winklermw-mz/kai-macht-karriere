@@ -1,4 +1,4 @@
-/* Kai unterwegs – Brettansicht: isometrische Pixelkarte (Canvas) mit Kamera, Seitenleiste mit Drehrad. */
+/* Kai macht Karriere – Brettansicht: isometrische Pixelkarte (Canvas) mit Kamera, Seitenleiste mit Drehrad. */
 (function (root) {
   'use strict';
   const FA = root.FA;
@@ -219,7 +219,7 @@
       refs.beam = h('div', { class: 'debug-beam-row' }, refs.beamSel, refs.beamBtn, h('label', { class: 'debug-beam-trigger' }, refs.beamTrigger, ' Feld auslösen'));
     }
     const side = h('aside', { class: 'side' },
-      h('header', { class: 'brand' }, h('h1', null, 'Kai ', h('span', null, 'unterwegs')), h('p', null, 'Deine Karriere bei den Kraftwerken Mainz-Wiesbaden – und die KI begleitet dich.')),
+      h('header', { class: 'brand' }, h('h1', null, 'Kai ', h('span', null, 'macht Karriere')), h('p', null, 'Deine Karriere bei den Kraftwerken Mainz-Wiesbaden – und die KI begleitet dich.')),
       h('div', { class: 'turn' }, refs.turnName, h('div', { class: 'wheel' }, wheel.el), refs.result, h('div', { class: 'roll-row' }, refs.rollBtn, refs.wishBtn), refs.force || null, refs.beam || null, refs.status),
       refs.players,
       h('footer', { class: 'toolbar' },

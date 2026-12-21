@@ -1,4 +1,4 @@
-/* Kai unterwegs – Brettdefinition: Karriere bei der KMW als Graph mit organischem Pfad.
+/* Kai macht Karriere – Brettdefinition: Karriere bei der KMW als Graph mit organischem Pfad.
    Die Felder liegen gleichmäßig verteilt auf Catmull-Rom-Kurven (Koordinaten in einem 1600x1000-Raum).
    Abzweigungen: Start (Ausbildung | Studium), Probezeit-Meilenstein (Fachlaufbahn | Teamleitung),
    Projektphase (Infrastruktur | Digital & Wärme).

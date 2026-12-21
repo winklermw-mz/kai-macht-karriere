@@ -1,4 +1,4 @@
-/* Kai unterwegs – Dialoge (Karten, Setup, Regeln, Endwertung) auf Basis von <dialog>.
+/* Kai macht Karriere – Dialoge (Karten, Setup, Regeln, Endwertung) auf Basis von <dialog>.
    Alle Funktionen liefern ein Promise, das nach dem Schließen mit dem Ergebnis auflöst. */
 (function (root) {
   'use strict';
@@ -398,7 +398,7 @@
           close(b ? [a, b === a ? b + ' 2' : b] : [a]);
         }
       },
-        h('h2', { class: 'card-title' }, 'Willkommen bei Kai unterwegs'),
+        h('h2', { class: 'card-title' }, 'Willkommen bei Kai macht Karriere'),
         h('p', { class: 'q' }, 'Du beginnst deine Karriere bei der KMW: von der Ausbildung oder dem Studium über Festanstellung, Fachlaufbahn oder Teamleitung, Weiterbildung und große Projekte bis in die Geschäftsleitung und den Ruhestand. Auf jedem Abschnitt begleiten dich Fragen und Probleme rund um KI. Sammle Kompetenz, vermeide Risiko und komm gut in den Feierabend.'),
         h('p', { class: 'q' }, 'An drei Abzweigungen wählst du deine Laufbahn. Jede Wahl gibt dir ein Profil mit Vor- und Nachteilen.'),
         h('label', { class: 'field-label', for: 'pname' }, 'Wie heißt du?'), input,
@@ -415,7 +415,7 @@
 
   function rules() {
     return info({
-      kind: 'start', sub: 'Spielregeln', title: 'So funktioniert Kai unterwegs',
+      kind: 'start', sub: 'Spielregeln', title: 'So funktioniert Kai macht Karriere',
       body: [
         h('ul', { class: 'rules' },
           h('li', null, h('b', null, 'Ziel: '), 'Vom Schulabschluss bis in den Ruhestand. Gewertet wird Kompetenz minus Risiko.'),

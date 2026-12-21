@@ -1,4 +1,4 @@
-/* Kai unterwegs – Titelbild: Sonnenuntergang über der Ingelheimer Aue, Mainzer Silhouette,
+/* Kai macht Karriere – Titelbild: Sonnenuntergang über der Ingelheimer Aue, Mainzer Silhouette,
    Kraftwerk und zwei Arbeiter (Azubi und erfahrener Kollege).
    Pixelart in 768×432 px (doppelte Auflösung gegenüber der ersten Fassung), ganzzahlig skaliert.
    Unbewegte Ebenen werden einmal in Offscreen-Canvas gezeichnet; pro Bild kommen nur Wolken,
@@ -352,6 +352,16 @@
     c.restore();
     for (let k = 4; k < L - 8; k += 5) P.px(Math.round(gx + ux * k + nx * 0.5), Math.round(gy + uy * k + ny * 0.5), '#c3ccd5');   // Prägung
   }
+  /** Gliedmaße als gerades Segment mit Breite w; liefert die beiden Seitenkanten für Licht und Schatten. */
+  function limb(P, x0, y0, x1, y1, w, col) {
+    const L = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / L * w / 2, ny = (x1 - x0) / L * w / 2;
+    P.poly([[x0 + nx, y0 + ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny], [x0 - nx, y0 - ny]], col);
+    P.disc(Math.round(x0), Math.round(y0), Math.floor(w / 2), col); P.disc(Math.round(x1), Math.round(y1), Math.floor(w / 2), col);
+    return { a: [[x0 + nx, y0 + ny], [x1 + nx, y1 + ny]], b: [[x0 - nx, y0 - ny], [x1 - nx, y1 - ny]] };
+  }
+  function edge(P, seg, inset, col) {   // Linie parallel zu einer Seitenkante, um inset nach innen versetzt
+    const [[ax, ay], [bx, by]] = seg; P.line(Math.round(ax), Math.round(ay), Math.round(bx), Math.round(by), col);
+  }
   function worker(o) {
     const cw = 120, chh = 120, cv = document.createElement('canvas'); cv.width = cw; cv.height = chh;
     const c = cv.getContext('2d'), P = PX.create(c), x = 60, y = 112;   // Fußpunkt
@@ -359,18 +369,18 @@
     const lite = col => shade(col, 1.3), dark = col => shade(col, 0.74), deep = col => shade(col, 0.6);
     const sleeve = o.sleeve || o.body;
     const R = (dx, dy, w, hh, col) => P.rect(x + dx * 2, y + dy * 2, w * 2, hh * 2, col);   // Raster der ersten Fassung, doppelt
-    // Werkzeug hinter dem Körper
-    if (o.item === 'wrench') wrench(c, P, x - 19, y - 34, x - 38, y - 72);
     // Stiefel
     R(-7, -4, 6, 4, '#3b2a24'); R(1, -4, 6, 4, '#3b2a24');
     // Beine
     R(-6, -18, 6, 14, o.pants); R(0, -18, 6, 14, o.pants);
     // Rumpf, Arme
     R(-8, -34, 16, 17, o.body);
-    R(-11, -33, 3, 14, sleeve); R(-11, -19, 3, 3, S);
-    if (o.point) {   // gerader, schräg nach oben gestreckter Arm mit erhobenem Daumen
-      P.poly([[x + 16, y - 66], [x + 22, y - 66], [x + 36, y - 88], [x + 30, y - 91]], sleeve);
-      P.rect(x + 30, y - 98, 7, 8, S); P.rect(x + 33, y - 103, 3, 6, S);
+    let armL = null, armR = null;
+    if (o.item === 'wrench') {   // Arm angewinkelt: Oberarm hängt, Unterarm vor der Brust, Faust hält den Schlüssel
+      armL = { up: limb(P, x - 19, y - 63, x - 22, y - 45, 7, sleeve), lo: limb(P, x - 22, y - 45, x - 11, y - 55, 6, sleeve) };
+    } else { R(-11, -33, 3, 14, sleeve); R(-11, -19, 3, 3, S); }
+    if (o.point) {   // Daumen hoch: Oberarm leicht abgespreizt, Unterarm angewinkelt nach oben
+      armR = { up: limb(P, x + 19, y - 63, x + 26, y - 49, 7, sleeve), lo: limb(P, x + 26, y - 49, x + 30, y - 70, 6, sleeve) };
     }
     else { R(8, -33, 3, 14, sleeve); R(8, -19, 3, 3, S); }
     // Hals, Ohren, Kopf, Helm
@@ -417,16 +427,30 @@
       [[-7, -27], [5, -25]].forEach(([dx, dy]) => P.rect(X(dx), Y(dy), 3, 1, dark(o.body)));
     }
     // Ärmel: Falten, Bündchen, Lichtkante
-    P.rect(X(-11), Y(-20), 6, 2, dark(sleeve)); P.rect(X(-11), Y(-33), 1, 26, dark(sleeve)); P.rect(X(-11) + 2, Y(-27), 3, 1, dark(sleeve));
-    if (o.point) {
-      P.line(x + 21, y - 66, x + 35, y - 88, lite(sleeve)); P.line(x + 22, y - 66, x + 36, y - 88, lite(sleeve));   // Lichtkante
-      P.line(x + 17, y - 67, x + 30, y - 89, dark(sleeve));                                                         // Schattenkante
-      P.rect(x + 29, y - 91, 8, 2, dark(sleeve));                                                                   // Bündchen
-      P.rect(x + 30, y - 94, 6, 1, Sd); P.rect(x + 30, y - 92, 6, 1, Sd); P.rect(x + 35, y - 98, 2, 7, Sl); P.px(x + 35, y - 103, RIM); P.rect(x + 33, y - 103, 1, 5, Sl);   // Finger, Daumen
+    if (!armL) { P.rect(X(-11), Y(-20), 6, 2, dark(sleeve)); P.rect(X(-11), Y(-33), 1, 26, dark(sleeve)); P.rect(X(-11) + 2, Y(-27), 3, 1, dark(sleeve)); P.rect(X(-11), Y(-17), 6, 1, Sd); P.px(X(-11) + 2, Y(-16), Sd); P.px(X(-11) + 4, Y(-16), Sd); }
+    if (armR) {
+      edge(P, armR.lo.b, 0, lite(sleeve));
+      P.line(x + 24, y - 51, x + 28, y - 50, dark(sleeve));            // Ellbogenfalte
+      P.rect(x + 26, y - 72, 9, 3, dark(sleeve)); P.rect(x + 26, y - 72, 9, 1, sleeve);                   // Bündchen
+      // Faust mit erhobenem Daumen (👍): Daumen kurz und kräftig an der Innenseite, Finger eingerollt als Querfalten
+      const HAND = [
+        '.ln.........',
+        '.lSSd.......',
+        '.lSSd.......',
+        '.lSSd.......',
+        '.SSSdSSSd...',
+        'dSSSSSSSSSd.',
+        'dSSSddddSSl.',
+        'dSSSSSSSSSl.',
+        'dSSSddddSSl.',
+        'dSSSSSSSSSl.',
+        'dSSSddddSSl.',
+        '.dSSSSSSSd..',
+        '..ddddddd...'
+      ], HC = { S, d: Sd, l: Sl, n: '#f8d0b8' };
+      HAND.forEach((row, r) => [...row].forEach((ch, k) => { if (HC[ch]) P.px(x + 25 + k, y - 82 + r, HC[ch]); }));
     }
     else { P.rect(X(10), Y(-33), 2, 26, lite(sleeve)); P.rect(X(8), Y(-20), 6, 2, dark(sleeve)); P.px(X(10) + 1, Y(-18), RIM); P.rect(X(8), Y(-17), 6, 1, Sd); }
-    // Hände: Fingerandeutung
-    P.rect(X(-11), Y(-17), 6, 1, Sd); P.px(X(-11) + 2, Y(-16), Sd); P.px(X(-11) + 4, Y(-16), Sd);
 
     // Gesicht
     P.rect(X(-4), Y(-44), 2, 20, Sd); P.rect(X(4), Y(-43), 2, 16, Sl); P.px(X(5), Y(-40), RIM); P.px(X(5), Y(-39), RIM);
@@ -462,6 +486,16 @@
       P.rect(X(-17), Y(-27), 16, 1, '#a88a7a'); P.rect(X(-16), Y(-25), 12, 16, '#f4f1e6'); P.rect(X(-15), Y(-27) - 1, 8, 4, '#b0b8c0'); P.rect(X(-15), Y(-27) - 1, 8, 1, '#e0e6ea');
       for (let k = 0; k < 5; k++) { P.rect(X(-16) + 4, Y(-23) + k * 3, 7, 1, '#9aa3ad'); P.rect(X(-16) + 1, Y(-23) + k * 3 - 1, 2, 2, k < 3 ? '#27ae60' : '#d0d6de'); }
       P.rect(X(-11), Y(-20), 6, 6, S); P.rect(X(-11), Y(-20) + 5, 6, 1, Sd);
+    }
+    if (armL) {
+      edge(P, armL.up.b, 0, dark(sleeve)); edge(P, armL.up.a, 0, lite(sleeve)); edge(P, armL.lo.a, 0, lite(sleeve));
+      P.line(x - 23, y - 47, x - 19, y - 46, dark(sleeve));                                               // Ellbogenfalte
+      // Schlüssel liegt über der Schulter: von der Faust schräg nach oben hinter den Kopf
+      wrench(c, P, x - 6, y - 50, x - 30, y - 96);
+      // Faust umschließt den Griff
+      P.rect(x - 15, y - 61, 9, 8, S); P.rect(x - 15, y - 61, 2, 8, Sd); P.rect(x - 8, y - 60, 2, 6, Sl);
+      for (let k = 0; k < 3; k++) P.rect(x - 14, y - 59 + k * 2, 6, 1, Sd);
+      P.rect(x - 16, y - 56, 4, 3, dark(sleeve)); P.rect(x - 16, y - 56, 4, 1, sleeve);                   // Bündchen
     }
     outline(c, cw, chh);
     return cv;
@@ -510,7 +544,7 @@
       const btn = h('button', { class: 'btn primary title-start', type: 'button' }, 'Los geht\u2019s');
       const box = h('div', { class: 'title-screen' }, cv,
         h('div', { class: 'title-text' },
-          h('h1', { class: 'title-name' }, 'Kai unterwegs'),
+          h('h1', { class: 'title-name' }, 'Kai macht Karriere'),
           h('p', { class: 'title-sub' }, 'Das KI-Lernspiel der Kraftwerke Mainz-Wiesbaden'),
           btn,
           h('p', { class: 'title-hint' }, 'Klick, Enter oder Leertaste')));

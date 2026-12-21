@@ -1,4 +1,4 @@
-/* Kai unterwegs – Spielablauf (verbindet Engine und Oberfläche).
+/* Kai macht Karriere – Spielablauf (verbindet Engine und Oberfläche).
    URL-Parameter für die Entwicklung:  ?seed=123  (reproduzierbar)   ?debug  (Drehwert erzwingen, Figur beamen) */
 (function (root) {
   'use strict';

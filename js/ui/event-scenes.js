@@ -1,4 +1,4 @@
-/* Kai unterwegs – Pixelszenen für persönliche Lebensereignisse (Schlüssel = Karten-ID). */
+/* Kai macht Karriere – Pixelszenen für persönliche Lebensereignisse (Schlüssel = Karten-ID). */
 (function (root) {
   'use strict';
   const FA = root.FA;

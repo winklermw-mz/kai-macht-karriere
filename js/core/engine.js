@@ -1,4 +1,4 @@
-/* Kai unterwegs – Spiel-Engine (ohne DOM, komplett testbar)
+/* Kai macht Karriere – Spiel-Engine (ohne DOM, komplett testbar)
 
    Ablauf eines Zuges (orchestriert vom UI):
      beginTurn -> spin -> [options -> stepTo]* -> resolveField -> evaluateXxx / applyEvent -> endTurn

@@ -1,4 +1,4 @@
-/* Kai unterwegs – Themen-Vignetten für Fragen und Szenarien (Pixelart, 200×84).
+/* Kai macht Karriere – Themen-Vignetten für Fragen und Szenarien (Pixelart, 200×84).
  * Jede Karte bekommt über ihre Tags eines von sechs Motiven: Leitwarte, Datenschutz, Informationssicherheit,
  * KI-Arbeitsplatz, Werkstatt und Besprechung. Mit etwas Augenzwinkern und kleinen Easter-Eggs. */
 (function (root) {

@@ -1,4 +1,4 @@
-# Kai unterwegs – das KI-Lernspiel der KMW (Prototyp)
+# Kai macht Karriere – das KI-Lernspiel der KMW (Prototyp)
 
 Ein Brettspiel im Browser für das KI-Selbststudium aller Mitarbeitenden der Kraftwerke Mainz-Wiesbaden.
 Du gehst mit Kai durch eine Karriere bei der KMW: von der Ausbildung oder dem Studium über Festanstellung,

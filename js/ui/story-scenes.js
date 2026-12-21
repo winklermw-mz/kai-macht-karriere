@@ -1,4 +1,4 @@
-/* Kai unterwegs – Pixelszenen für Ruhestands-Enden, Spätfolgen, Kollegen-Netzwerk und Kapitelkarten. */
+/* Kai macht Karriere – Pixelszenen für Ruhestands-Enden, Spätfolgen, Kollegen-Netzwerk und Kapitelkarten. */
 (function (root) {
   'use strict';
   const FA = root.FA;
