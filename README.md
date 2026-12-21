@@ -64,7 +64,3 @@ Bei „Bewegung reduzieren“ im Betriebssystem stehen alle Animationen still.
 - **Spielstand:** Ein Spiel lässt sich nicht speichern und später fortsetzen.
 - **Bildschirm:** Das Layout ist für Desktop im Querformat ausgelegt.
 - **Debugmodus:** `index.html?debug` öffnen. Unter dem Rad lässt sich dann der Drehwert festlegen und die aktuelle Figur auf ein beliebiges Feld beamen – über die Feldauswahl oder per Umschalt+Klick auf ein Feld der Karte. Beamen kostet keinen Zug; mit „Feld auslösen“ startet sofort die Aktion des Zielfelds. Mit `?seed=123` werden Spiele reproduzierbar.
-
-## Szenengalerie zur Durchsicht
-
-`galerie.html` (per Doppelklick öffnen) zeigt alle Bilder des Spiels auf einer Seite: Titelbild, Spielkarte je Jahreszeit, Kapitelkarten, Meilensteine, Abzweigungen, Themenbilder, Lebensereignisse, Netzwerk, Feiern, Spätfolgen, Sicherheitsprüfung und Endungen – jeweils animiert, mit Einsatzort und Bildbeschreibung. Pro Bild lassen sich ein Status (offen, passt, ändern, streichen) und eine Anmerkung erfassen. Die Anmerkungen bleiben im Browser gespeichert, lassen sich als Markdown exportieren und erscheinen beim Drucken bzw. PDF-Export unter dem jeweiligen Bild. Neue Szenen erscheinen automatisch im Abschnitt „Weitere Bilder“, bis sie einem Abschnitt zugeordnet sind.
