@@ -275,8 +275,9 @@
       const prof = E.profile(p);
       refs.players.append(h('li', { class: 'profile' },
         h('span', { class: 'profile-title' }, 'Laufbahn-Profil'),
-        prof.length ? h('ul', null, prof.map(t => h('li', { title: '+ ' + t.plus + ' / − ' + t.minus },
-          h('span', { 'aria-hidden': 'true' }, t.icon + ' '), h('b', null, t.label), h('small', null, '＋ ' + t.plus), h('small', { class: 'minus' }, '－ ' + t.minus))))
+        prof.length ? h('div', { class: 'tracks' }, prof.map(t => h('span', { class: 'track-chip', tabindex: 0,
+          title: t.label + '\n👍 ' + (t.pro || t.plus) + '\n👎 ' + (t.contra || t.minus),
+          'aria-label': t.label + ': Vorteil ' + (t.pro || t.plus) + ', Nachteil ' + (t.contra || t.minus) }, t.icon + ' ' + t.label)))
           : h('p', null, 'Entsteht an den Abzweigungen.')));
       setTokens(state, visual);
     }
