@@ -6,7 +6,7 @@ Fachlaufbahn oder Teamleitung, Weiterbildung, Projekte und Geschäftsleitung bis
 Auf jedem Abschnitt begegnen dir Fragen, Szenarien und Ereignisse rund um KI.
 
 **Start:** `index.html` per Doppelklick öffnen. Es wird nichts installiert und keine Internetverbindung benötigt.
-Nach dem Titelbild – Azubi und erfahrener Kollege vor dem Kraftwerk im Sonnenuntergang – geht es mit „Los geht’s“ los.
+Nach dem Titelbild (statisches Bild `img/titel.jpg`, 1536 × 1024 px) – Azubi und erfahrener Kollege vor dem Kraftwerk im Sonnenuntergang – geht es mit „Los geht’s“ los. Das Bild füllt den Bildschirm, Schriftzug und Figuren bleiben dabei immer sichtbar; auf sehr breiten Bildschirmen füllt eine unscharfe Kopie des Bildes die Ränder.
 
 ## So wird gespielt
 
