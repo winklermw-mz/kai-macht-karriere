@@ -499,19 +499,9 @@
     for (let x = 940; x < 1590; x += 70) lamp(P, add, x, 924);
     for (let y = 650; y < 880; y += 60) lamp(P, add, 1058, y);
 
-    /* Solarpark in der rechten oberen Ecke */
+    /* Baseballfeld der Mainz Athletics in der rechten oberen Ecke (Grün-Gelb), Außenfeld zur Ecke hin */
     {
-      const x0 = 1478, y0 = 22, rows = 6, len = 96;
-      OCC.push([x0 - 10, y0 - 10, x0 + len + 16, y0 + rows * 14 + 10]);
-      for (let r = 0; r < rows; r++) bld(P, add, x0, y0 + r * 14, len, 7, 3, '#2b4d7a', { noOcc: true, noSnow: true, win: { rows: 1, color: '#7fa6d6', step: 3 }, after: b => P.line(b.t[0], b.t[1] + 1, b.r[0], b.r[1] + 1, '#a9c6e8') });
-      transformer(P, add, x0 + len + 6, y0 + 36);
-      fenceLine(P, add, [x0 - 4, y0 + rows * 14 + 2], [x0 + len + 4, y0 + rows * 14 + 2]);
-      hot(x0, y0, x0 + len, y0 + rows * 14, 10, 'Solarpark', 'Noch mehr Sonne für die Aue: Freiflächen-Photovoltaik gehört zum Ausbau der Erneuerbaren.');
-    }
-
-    /* Baseballfeld der Mainz Athletics im Anstieg zum Hügel (Grün-Gelb); das Feld liegt auf dem Hang */
-    {
-      const H = [140, 320], R = 92, at = (dx, dy) => proj(H[0] + dx, H[1] + dy);
+      const H = [1496, 104], R = 92, at = (dx, dy) => proj(H[0] + dx, H[1] + dy);
       OCC.push([H[0] - 34, H[1] - R - 6, H[0] + R + 6, H[1] + 22]);
       const arc = []; for (let k = 0; k <= 12; k++) { const a = -Math.PI / 2 + k * Math.PI / 24; arc.push([Math.cos(a) * R, Math.sin(a) * R]); }
       add(H[0] + H[1] - 200, () => {
@@ -538,6 +528,62 @@
       hot(H[0] - 30, H[1] - R, H[0] + R, H[1] + 20, 40, 'Ballpark der Mainz Athletics', 'Baseball in Mainz: Die Athletics wurden 1988 gegründet, waren 2007 und 2016 Deutscher Meister und spielen seit 2011 im Ballpark am Hartmühlenweg.');
     }
 
+    /* Teich mit Steg und Angler am Hang (Boot und Pose im dynamischen Layer); im Winter zugefroren */
+    {
+      const C = [POND.x, POND.y], at = (dx, dy) => proj(C[0] + dx, C[1] + dy), ice = SEASON === 'winter';
+      OCC.push([C[0] - POND.rx - 14, C[1] - POND.ry - 14, C[0] + POND.rx + 14, C[1] + POND.ry + 14]);
+      const ring = (rx, ry) => { const pts = []; for (let k = 0; k < 28; k++) { const a = k / 28 * 2 * Math.PI, w = 1 + Math.sin(a * 3 + 0.7) * 0.07; pts.push(at(Math.cos(a) * rx * w, Math.sin(a) * ry * w)); } return pts; };
+      add(C[0] + C[1] - 200, () => {
+        P.poly(ring(POND.rx + 6, POND.ry + 6), ice ? '#d9d2c4' : '#9a7a52');                   // Ufer aus Kies und Erde
+        P.poly(ring(POND.rx + 2, POND.ry + 2), ice ? '#b9d6e6' : '#2f6f9e');                   // tiefe Uferkante
+        P.poly(ring(POND.rx, POND.ry), ice ? '#cfe6f2' : '#3f88c0');
+        P.poly(ring(POND.rx - 14, POND.ry - 11), ice ? '#e4f2f9' : '#4c97cc');
+        if (ice) [[-20, -6], [14, 8], [24, -14]].forEach(([dx, dy]) => { const [x, y] = at(dx, dy); P.line(x, y, x + 7, y + 2, '#ffffff'); P.px(x + 2, y + 2, '#a9cde0'); });
+        else [[-22, -10], [8, 10], [26, -16], [-6, 18]].forEach(([dx, dy]) => { const [x, y] = at(dx, dy); P.rect(x, y, 4, 1, '#bfe3f7'); });
+        if (SEASON === 'fruehling' || SEASON === 'sommer') [[-34, 16], [-28, 22], [-38, 24], [30, 22]].forEach(([dx, dy], i) => { const [x, y] = at(dx, dy); P.ellipse(x, y, 2, 1, '#4f9a3a'); if (i % 2 === 0) { P.px(x, y - 1, '#f7b6d2'); P.px(x + 1, y - 1, '#ffffff'); } });
+        // Schilf mit Rohrkolben
+        if (!ice) [[-POND.rx + 2, -12], [-POND.rx + 6, 10], [POND.rx - 10, -24], [16, POND.ry - 2], [-10, -POND.ry + 2]].forEach(([dx, dy]) => {
+          const [x, y] = at(dx, dy), c = SEASON === 'herbst' ? '#b08a3a' : '#4f8a2e';
+          for (let k = 0; k < 5; k++) { const hh = 5 + (k % 3) * 2; P.rect(x + k * 2 - 4, y - hh, 1, hh, c); if (k % 2) P.rect(x + k * 2 - 4, y - hh - 2, 1, 3, '#7a4a2a'); }
+        });
+        else [[-POND.rx + 6, 10], [POND.rx - 10, -24]].forEach(([dx, dy]) => { const [x, y] = at(dx, dy); for (let k = 0; k < 4; k++) P.rect(x + k * 2 - 3, y - 4, 1, 4, '#c9b98a'); });
+      });
+      // Steg aus Holzbohlen und Angler am Stegende
+      bld(P, add, C[0] + POND.rx - 26, C[1] + 4, 30, 8, 1, '#a57a4c', { noOcc: true, noSnow: true, after: b => { for (let q = 3; q < 28; q += 3) { const u = q / 30, x = b.l[0] + (b.f[0] - b.l[0]) * u, y = b.l[1] + (b.f[1] - b.l[1]) * u; P.line(x, y - 1, x + 6, y + 2, '#7a5634'); } } });
+      { const [ax, ay] = at(POND.rx - 22, 8); add(C[0] + C[1] + 40, () => {
+        // sitzender Angler mit Hut, Eimer daneben; im Winter mit Mütze am Eisloch
+        const y0 = ay - 3;
+        P.rect(ax - 1, y0 - 2, 4, 2, '#3b4a6b'); P.rect(ax + 2, y0, 1, 2, '#3b4a6b');                       // Beine
+        P.rect(ax - 1, y0 - 6, 3, 4, ice ? '#c0392b' : '#4f7a3a'); P.px(ax + 1, y0 - 5, ice ? '#a93226' : '#3f6a2e');   // Jacke
+        P.rect(ax - 1, y0 - 9, 3, 3, '#f0c8a0'); P.rect(ax - 2, y0 - 10, 5, 1, ice ? '#2e6fb5' : '#c9a96a'); P.rect(ax - 1, y0 - 11, 3, 1, ice ? '#2e6fb5' : '#c9a96a');   // Hut bzw. Mütze
+        P.rect(ax - 5, y0 - 2, 3, 3, '#8a96a0'); P.rect(ax - 5, y0 - 2, 3, 1, '#b8c2ca');                   // Eimer
+        P.line(ax + 2, y0 - 5, ax - 10, y0 - 15, '#5a3d24');                                                // Angelrute
+      }); }
+    }
+
+    /* Westside: Weihnachtsbaum auf der freien Fläche (nur im Winter; Lichter blinken im dynamischen Layer) */
+    if (SEASON === 'winter') {
+      const [tx, ty] = proj(XMAS.x, XMAS.y);
+      OCC.push([XMAS.x - 10, XMAS.y - 10, XMAS.x + 10, XMAS.y + 10]);
+      add(XMAS.x + XMAS.y, () => {
+        P.ellipse(tx + 2, ty, 9, 3, 'rgba(0,0,0,.15)');
+        P.rect(tx - 2, ty - 5, 4, 5, '#6b4a2b'); P.rect(tx - 5, ty - 2, 10, 3, '#c0392b'); P.rect(tx - 5, ty - 2, 10, 1, '#e74c3c');   // Stamm und Kübel
+        for (let i = 0; i < 4; i++) {
+          const w = 13 - i * 3, y = ty - 6 - i * 8;
+          P.poly([[tx - w - 1, y + 1], [tx, y - 11], [tx + w + 1, y + 1]], '#1c4a2a');
+          P.poly([[tx - w, y], [tx, y - 10], [tx + w, y]], '#2f6e3c'); P.poly([[tx - w, y], [tx, y - 10], [tx, y]], '#3f8a4a');
+          P.line(tx - w + 1, y - 1, tx - 2, y - 8, '#f3f7fa'); P.rect(tx - w + 1, y, w * 2 - 1, 1, '#eef3f7');   // Schnee auf den Zweigen
+        }
+        [[-8, -9, '#e30613'], [6, -11, '#ffd166'], [-4, -19, '#4cc9f0'], [5, -22, '#e30613'], [-2, -29, '#ffd166'], [3, -34, '#e30613'], [-6, -13, '#9b59b6'], [9, -7, '#4cc9f0']].forEach(([dx, dy, c]) => { P.rect(tx + dx, ty + dy, 2, 2, c); P.px(tx + dx, ty + dy, '#ffffff'); });
+        for (let k = -9; k <= 9; k++) P.px(tx + k, ty - 14 + Math.round(Math.abs(k) * 0.55), '#c9a227');   // Lametta-Girlande
+        for (let k = -6; k <= 6; k++) P.px(tx + k, ty - 26 + Math.round(Math.abs(k) * 0.6), '#c9a227');
+        P.poly([[tx, ty - 48], [tx + 2, ty - 44], [tx - 2, ty - 44]], '#ffd166'); P.poly([[tx - 3, ty - 45], [tx + 3, ty - 45], [tx, ty - 42]], '#ffd166'); P.px(tx, ty - 45, '#fff6c4');   // Stern
+        // Geschenke
+        [[-11, '#2e6fb5', '#ffd166'], [8, '#27ae60', '#e30613'], [12, '#e30613', '#ffffff']].forEach(([dx, c, r], i) => { const x = tx + dx, y = ty - 3 + (i === 2 ? 2 : 0); P.rect(x, y - 4, 5, 4, c); P.rect(x + 2, y - 4, 1, 4, r); P.rect(x, y - 2, 5, 1, r); P.px(x + 1, y - 5, r); P.px(x + 3, y - 5, r); });
+      });
+      hot(XMAS.x - 14, XMAS.y - 14, XMAS.x + 14, XMAS.y + 14, 40, 'Weihnachtsbaum', 'Frohe Weihnachten von der Ingelheimer Aue!');
+    }
+
     /* Hafenbrücke über das Becken */
     bld(P, add, 1168, 470, 16, 140, 3, '#6b737b', {
       lift: 10, dz: 40, noOcc: true, after: b => {
@@ -551,7 +597,7 @@
       const y = 928 + Math.round(hash(x, 3) * 6);
       if (terrain(x, y) === 'water') continue;
       const [sx, sy] = proj(x, y);
-      add(x + y, () => P.tree(sx, sy, 3 + Math.floor(hash(x, 4) * 2), hash(x, 5) * 0.6));
+      add(x + y, () => P.tree(sx, sy, 3 + Math.floor(hash(x, 4) * 2), hash(x, 5) * 0.6, SEASON));
     }
 
     /* Mainz am linken Rand neben dem Start: Dom St. Martin (rote Sandsteinbasilika mit sechs Türmen) und Altstadt */
@@ -639,7 +685,7 @@
     // Gartenlaube
     bld(P, add, 14, 18, 26, 22, 10, '#c98d4f', { roof: [6, '#b5543c'], win: { rows: 1, color: '#f6e7c1', step: 5 }, after: b => P.rect(b.f[0] - 3, b.f[1] + 2, 2, 6, '#6b4a2b') });
     // Apfelbaum, Blumen, Gartenzwerg
-    { const [tx, ty] = proj(24, 62); add(24 + 62 + 5, () => { P.tree(tx, ty, 5, 0.1); [[-3, -11], [2, -13], [1, -8], [-1, -14]].forEach(([dx, dy]) => P.px(tx + dx, ty + dy, '#e53935')); }); }
+    { const [tx, ty] = proj(24, 62); add(24 + 62 + 5, () => { P.tree(tx, ty, 5, 0.1, SEASON); if (SEASON !== 'winter') [[-3, -11], [2, -13], [1, -8], [-1, -14]].forEach(([dx, dy]) => P.px(tx + dx, ty + dy, SEASON === 'fruehling' ? '#ffd1e0' : '#e53935')); }); }   // Blüten im Frühling, Äpfel im Sommer und Herbst
     { const [fx, fy] = proj(38, 70); add(38 + 70, () => [[0, 0, '#ffd166'], [3, 1, '#f78fb3'], [6, 0, '#ffffff'], [9, 1, '#b392f0'], [12, 0, '#ffd166']].forEach(([dx, dy, c]) => { P.px(fx + dx - 6, fy + dy - 3, '#3f8a3c'); P.px(fx + dx - 6, fy + dy - 4, c); })); }
     { const [zx, zy] = proj(40, 46); add(40 + 46 + 2, () => P.sprite(zx - 2, zy - 7, ['..r..', '.rrr.', 'rrrrr', '.sss.', '.www.', 'bbbbb', '.b.b.'], { r: '#e53935', s: '#f2c9a0', w: '#ffffff', b: '#2e6fb5' })); }
     add(GX1 + GY1 + 1, () => { fence(GX1, GY0, GX1, GY1); fence(GX0, GY1, 60, GY1); fence(78, GY1, GX1, GY1); });
@@ -1157,6 +1203,8 @@
     contactFigures(P, PM, at, t, extra.contacts || []);
     if (SEASON === 'fruehling' || SEASON === 'sommer') hotAirBalloon(P, t);
     if (SEASON !== 'winter') glider(P, t);
+    pondLife(P, t);
+    if (SEASON === 'winter') { xmasLights(P, t); santa(P, t); }
     seasonFx(P, t);
     tokens.forEach(tk => {
       const n = B.nodes[tk.node], off = tk.count > 1 ? OFF[tk.idx % 4] : [0, 0], hop = tk.hop == null ? 9 : tk.hop;
@@ -1236,17 +1284,102 @@
   }
 
   /* ---------- Heißluftballon: zieht langsam über den oberen Teil der Karte ---------- */
+  /* Teich am Hang (statt des früheren Baseballfelds) und Weihnachtsbaum auf der Westside */
+  const POND = { x: 165, y: 285, rx: 56, ry: 40 }, XMAS = { x: 1515, y: 768 };
+  /* Heißluftballon in Blau mit weißem Band und buntem „M“ – angelehnt an die Mainzer Stadtwerke */
   const BALLOON = [
-    '....oooooo....', '..oorwrwrwoo..', '.orwrwrwrwrwo.', 'orwrwrwrwrwrwo', 'orwrwrwrwrwrwo', 'orwrwrwrwrwrwo',
-    '.orwrwrwrwrwo.', '..orwrwrwrwo..', '...orwrwrwo...', '....oyyyyo....', '.....o..o.....', '.....o..o.....', '....obbbbo....', '....obbbbo....', '.....oooo.....'];
+    '......oooooooo......',
+    '....olbbbbbbbBBo....',
+    '...olbbbbbbbbbBBo...',
+    '..olbbbbbbbbbbbBBo..',
+    '.olbbbbbbbbbbbbbBBo.',
+    'owwwwwwwwwwwwwwwwggo',
+    'owwwww1wwwww5wwwwggo',
+    'owwwww12www45wwwwggo',
+    'owwwww1w2w4w5wwwwggo',
+    'owwwww1ww3ww5wwwwggo',
+    'owwwww1wwwww5wwwwggo',
+    'owwwwwwwwwwwwwwwwggo',
+    '.olbbbbbbbbbbbbbBBo.',
+    '..olbbbbbbbbbbbBBo..',
+    '...olbbbbbbbbbBBo...',
+    '....olbbbbbbbBBo....',
+    '.....olbbbbbBBo.....',
+    '......olbbbBBo......',
+    '.......oooooo.......',
+    '.......o....o.......',
+    '.......o....o.......',
+    '......okkkkkko......',
+    '......okKkkKko......',
+    '.......oooooo.......'
+  ];
   function hotAirBalloon(P, t) {
     // Flugbahn über die obere Kartenhälfte (Brettkoordinaten), ca. 80 px über dem Boden; Schatten am Boden darunter
     const u = (t * 0.004) % 1, bx = -150 + u * 1850, by = 720 - u * 720;
-    const [gx, gy] = proj(bx, by), x = Math.round(gx - 7), y = Math.round(gy - 95 + Math.sin(t * 0.35) * 5);
+    const [gx, gy] = proj(bx, by), x = Math.round(gx - 10), y = Math.round(gy - 100 + Math.sin(t * 0.35) * 5);
     if (bx > 0 && bx < B.W && by > 0 && by < B.H) P.ellipse(gx, gy - 2, 5, 2, 'rgba(0,0,0,.14)');
-    P.sprite(x, y, BALLOON, { o: '#13202c', r: '#e30613', w: '#ffffff', y: '#ffd166', b: '#8d5a3b' });
-    P.px(x + 4, y + 2, 'rgba(255,255,255,.6)'); P.px(x + 3, y + 3, 'rgba(255,255,255,.6)');
-    if (Math.floor(t * 3) % 5 === 0) { P.px(x + 6, y + 10, '#ff9f1c'); P.px(x + 7, y + 10, '#ffd166'); P.px(x + 7, y + 9, '#ff9f1c'); }   // Brenner faucht
+    P.sprite(x, y, BALLOON, { o: '#13202c', b: '#0a5aa0', B: '#063f73', l: '#3f8fd6', w: '#ffffff', g: '#cfd8e2',
+      1: '#e30613', 2: '#f39200', 3: '#ffcc00', 4: '#3aaa35', 5: '#009fe3', k: '#a0703f', K: '#7a5230' });
+    P.px(x + 5, y + 2, 'rgba(255,255,255,.7)'); P.px(x + 4, y + 3, 'rgba(255,255,255,.7)'); P.px(x + 3, y + 4, 'rgba(255,255,255,.5)');
+    if (Math.floor(t * 3) % 5 === 0) { P.px(x + 9, y + 19, '#ff9f1c'); P.px(x + 10, y + 19, '#ffd166'); P.px(x + 10, y + 18, '#ff9f1c'); }   // Brenner faucht
+  }
+
+  /* ---------- Teich: Ruderboot treibt, Pose des Anglers wippt (Frühling bis Herbst) ---------- */
+  function pondLife(P, t) {
+    if (SEASON === 'winter') {   // Eisloch mit Angelschnur, Ruderboot kieloben am Ufer
+      const [hx, hy] = proj(POND.x + POND.rx - 32, POND.y + 2); P.ellipse(hx, hy, 2, 1, '#2f6f9e'); P.line(hx - 4, hy - 9, hx, hy, '#8a8f96');
+      const [bx, by] = proj(POND.x - POND.rx - 4, POND.y - 18); P.ellipse(bx, by - 1, 6, 2, '#8d5a3b'); P.rect(bx - 5, by - 2, 10, 1, '#a8774a'); P.rect(bx - 4, by - 3, 8, 1, '#f3f7fa');
+      return;
+    }
+    const a = t * 0.05, bx0 = POND.x - 24 + Math.cos(a) * 10, by0 = POND.y - 8 + Math.sin(a) * 8, [bx, by] = proj(bx0, by0), bob = Math.round(Math.sin(t * 1.6));
+    const row = Math.floor(t * 2) % 2;
+    P.ellipse(bx, by + 1, 8, 2, 'rgba(0,0,0,.18)');
+    P.poly([[bx - 7, by - 2 + bob], [bx + 7, by - 2 + bob], [bx + 5, by + 1 + bob], [bx - 5, by + 1 + bob]], '#8d5a3b');      // Rumpf
+    P.rect(bx - 6, by - 3 + bob, 12, 1, '#c08a4e'); P.rect(bx - 1, by - 3 + bob, 2, 1, '#6b4a2b');
+    P.rect(bx - 1, by - 7 + bob, 3, 4, '#e74c3c'); P.rect(bx - 1, by - 10 + bob, 3, 3, '#f0c8a0'); P.rect(bx - 2, by - 11 + bob, 5, 1, '#2e6fb5');   // Ruderer mit Kappe
+    P.line(bx - 2, by - 5 + bob, bx - 9, by + (row ? -1 : 2) + bob, '#c9a96a'); P.line(bx + 3, by - 5 + bob, bx + 10, by + (row ? -1 : 2) + bob, '#c9a96a');   // Ruder
+    if (row) { P.px(bx - 10, by + 1 + bob, '#d6eef9'); P.px(bx + 11, by + 1 + bob, '#d6eef9'); }
+    // Pose und Schnur des Anglers
+    const [px, py] = proj(POND.x + POND.rx - 36, POND.y - 6), [ax, ay] = proj(POND.x + POND.rx - 22, POND.y + 8), dip = Math.floor(t * 0.7) % 6 === 0 ? 1 : 0;
+    P.line(ax - 10, ay - 18, px, py - 1 + dip, 'rgba(230,230,230,.7)'); P.px(px, py - 1 + dip, '#e30613'); P.px(px, py + dip, '#ffffff');
+    if (dip) { P.px(px - 2, py + 1, '#d6eef9'); P.px(px + 2, py + 1, '#d6eef9'); }
+  }
+
+  /* ---------- Winter: Lichter am Weihnachtsbaum, Weihnachtsmann mit Schlitten und Rentieren ---------- */
+  function xmasLights(P, t) {
+    const [tx, ty] = proj(XMAS.x, XMAS.y);
+    [[-10, -7], [-3, -11], [7, -9], [-7, -17], [2, -20], [8, -16], [-4, -27], [4, -29], [0, -36], [-2, -38]].forEach(([dx, dy], i) => {
+      const on = (Math.floor(t * 3) + i) % 3 !== 0; P.px(tx + dx, ty + dy, on ? ['#fff3b0', '#ff6b6b', '#7fd8ff'][i % 3] : '#2f6e3c');
+    });
+    if (Math.floor(t * 2) % 2) { P.px(tx - 2, ty - 46, '#fff6c4'); P.px(tx + 2, ty - 46, '#fff6c4'); P.px(tx, ty - 49, '#fff6c4'); }
+  }
+  function santa(P, t) {
+    const u = (t * 0.012) % 1, x = Math.round(CW + 80 - u * (CW + 220)), y = Math.round(130 + u * 170 + Math.sin(t * 1.3) * 6);
+    // Funkelspur hinter dem Schlitten
+    for (let k = 0; k < 10; k++) { const sx = x + 16 + k * 5, sy = y - 2 + Math.round(Math.sin(t * 3 + k) * 2); if ((Math.floor(t * 6) + k) % 3) P.px(sx, sy, k < 4 ? '#fff6c4' : '#ffe08a'); }
+    // Rentiere (nach links fliegend), vorne Rudolph mit roter Nase
+    for (let i = 0; i < 4; i++) {
+      const rx = x - 14 - i * 10, ry = y - 2 + Math.round(Math.sin(t * 6 + i) * 1), g = (Math.floor(t * 6) + i) % 2;
+      P.rect(rx - 3, ry - 4, 7, 3, '#8d5a3b'); P.rect(rx - 3, ry - 2, 7, 1, '#6b4228'); P.px(rx + 3, ry - 5, '#d8c0a0');   // Körper, Stummelschwanz
+      P.rect(rx - 5, ry - 7, 2, 3, '#8d5a3b'); P.rect(rx - 7, ry - 7, 2, 2, '#a06a42');                                   // Hals und Kopf
+      P.px(rx - 6, ry - 9, '#c9a227'); P.px(rx - 5, ry - 10, '#c9a227'); P.px(rx - 4, ry - 9, '#c9a227'); P.px(rx - 7, ry - 10, '#c9a227');   // Geweih
+      P.px(rx - 6, ry - 7, '#13202c');
+      if (i === 3) P.px(rx - 8, ry - 6, Math.floor(t * 4) % 2 ? '#ff3b30' : '#c0392b'); else P.px(rx - 8, ry - 6, '#3b2a24');
+      if (g) { P.line(rx - 2, ry - 1, rx - 4, ry + 2, '#6b4228'); P.line(rx + 2, ry - 1, rx + 4, ry + 2, '#6b4228'); }
+      else { P.line(rx - 2, ry - 1, rx - 1, ry + 2, '#6b4228'); P.line(rx + 2, ry - 1, rx + 1, ry + 2, '#6b4228'); }
+      P.rect(rx - 2, ry - 4, 1, 3, '#c0392b');                                                                            // Geschirr
+    }
+    P.line(x - 2, y - 5, x - 47, y - 5, '#c9a227');                                                                        // Zügel
+    // Schlitten mit goldener Kufe, Geschenkesack, Weihnachtsmann
+    P.rect(x + 6, y - 12, 7, 7, '#8d5a3b'); P.rect(x + 7, y - 13, 5, 1, '#a8774a'); P.px(x + 9, y - 14, '#c9a227');       // Sack
+    P.rect(x - 1, y - 6, 15, 5, '#c0392b'); P.rect(x - 1, y - 6, 15, 1, '#e74c3c'); P.rect(x + 11, y - 9, 3, 4, '#c0392b'); // Schlittenkasten
+    P.rect(x, y - 5, 13, 1, '#ffd166');
+    P.line(x - 3, y + 1, x + 14, y + 1, '#c9a227'); P.px(x - 4, y, '#c9a227'); P.px(x - 4, y - 1, '#c9a227'); P.px(x - 3, y - 2, '#c9a227');   // Kufe
+    P.line(x + 2, y - 1, x + 2, y + 1, '#c9a227'); P.line(x + 10, y - 1, x + 10, y + 1, '#c9a227');
+    P.rect(x + 2, y - 11, 6, 6, '#c0392b'); P.rect(x + 2, y - 7, 6, 1, '#ffffff');                                        // Mantel mit Pelzbesatz
+    P.rect(x + 3, y - 14, 4, 3, '#f0c8a0'); P.rect(x + 3, y - 12, 4, 2, '#ffffff'); P.px(x + 4, y - 13, '#13202c');       // Gesicht, Bart
+    P.rect(x + 3, y - 16, 4, 2, '#c0392b'); P.rect(x + 2, y - 15, 6, 1, '#ffffff'); P.px(x + 7, y - 17, '#c0392b'); P.px(x + 8, y - 17, '#ffffff');   // Mütze
+    if (Math.floor(t * 1.5) % 2) { P.px(x + 1, y - 13, '#f0c8a0'); P.px(x, y - 14, '#f0c8a0'); }                          // winkt
   }
 
   /* ---------- Segelflieger: kreist in der Thermik über der Karte (Frühling bis Herbst) ---------- */
